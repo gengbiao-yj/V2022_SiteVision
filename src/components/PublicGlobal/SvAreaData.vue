@@ -40,10 +40,16 @@ const countyList = reactive<Array<DataArea>>([]); // 区
 const formItemChange = (val: string, type: number) => {
   if (type === 101) {
     emit('update:province', val);
-    getAreaList(val, 102);
+    emit('update:city', '');
+    emit('update:county', '');
+    val && getAreaList(val, 102);
+    !val && (cityList.length = 0);
+    !val && (countyList.length = 0);
   } else if (type === 102) {
     emit('update:city', val);
-    getAreaList(val, 103);
+    emit('update:county', '');
+    val && getAreaList(val, 103);
+    !val && (countyList.length = 0);
   } else if (type === 103) {
     emit('update:county', val);
   }
@@ -91,6 +97,7 @@ export default {
       placeholder=""
       clearable
       :size="props.size"
+      @clear="formItemChange('', 101)"
       @change="val => formItemChange(val, 101)"
     >
       <el-option
@@ -108,6 +115,7 @@ export default {
       placeholder=""
       clearable
       :size="props.size"
+      @clear="formItemChange('', 102)"
       @change="val => formItemChange(val, 102)"
     >
       <el-option
@@ -125,6 +133,7 @@ export default {
       placeholder=""
       clearable
       :size="props.size"
+      @clear="formItemChange('', 103)"
       @change="val => formItemChange(val, 103)"
     >
       <el-option

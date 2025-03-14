@@ -3,6 +3,8 @@
  * @author GengBiao
  */
 import { Position } from 'geojson';
+import { LngLatLike } from 'mapbox-gl';
+import * as turf from '@turf/turf';
 
 export const CoordinateTransform = {
   // eslint-disable-next-line @typescript-eslint/no-loss-of-precision
@@ -186,6 +188,10 @@ export const CoordinateTransform = {
   }
 };
 
+/**
+ * 计算多边形中心点
+ * @param points
+ */
 export const calculateCenter = (points: Position[]) => {
   let area = 0.0; //多边形面积
   let Gx = 0.0,
@@ -203,4 +209,68 @@ export const calculateCenter = (points: Position[]) => {
   Gx = Gx / area;
   Gy = Gy / area;
   return [Gy, Gx];
+};
+
+/**
+ * 计算圆圈坐标genjson数据
+ * @param {Array} center 中心点 [lng,lat]
+ * @param {Number} radiusInKm 半径 Km
+ * @param {Number} points 圆圈的等分顶点数
+ */
+export const createGeoJSONCircle = (
+  center: [number, number],
+  radiusInKm: number,
+  points = 32
+) => {
+  const coords = {
+    latitude: center[1],
+    longitude: center[0]
+  };
+  const km = radiusInKm;
+  const ret = [];
+  const distanceX = km / (111.32 * Math.cos((coords.latitude * Math.PI) / 180));
+  const distanceY = km / 110.574;
+  let theta, x, y;
+  for (let i = 0; i < points; i++) {
+    theta = (i / points) * (2 * Math.PI);
+    x = distanceX * Math.cos(theta);
+    y = distanceY * Math.sin(theta);
+    ret.push([coords.longitude + x, coords.latitude + y]);
+  }
+  ret.push(ret[0]);
+  return ret;
+};
+
+/**
+ *  测量面积
+ * @param coords
+ * @param points
+ */
+export const getArea = (points: Position[], coords?: LngLatLike) => {
+  let pts = coords ? points.concat([coords] as Position[]) : [...points];
+  pts = pts.concat([pts[0]]);
+  const polygon = turf.polygon([pts]);
+  const area: number = turf.area(polygon);
+  if (Math.floor(area) < 1000) {
+    return Math.round(area) + 'm²';
+  } else {
+    return (area / 1000000).toFixed(2) + 'km²';
+  }
+};
+
+/**
+ * 测量距离
+ * @param points
+ * @param coords
+ */
+export const getLength = (points: Position[], coords: LngLatLike) => {
+  const _points = points.concat([coords] as Position[]);
+  const line = turf.lineString(_points);
+  let len: number | string = turf.length(line);
+  if (len < 1) {
+    len = Math.round(len * 1000) + 'm';
+  } else {
+    len = len.toFixed(2) + 'km';
+  }
+  return len;
 };

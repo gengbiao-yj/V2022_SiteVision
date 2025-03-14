@@ -87,10 +87,26 @@ export const SmartReportType: Array<MenuItem> = [
   { label: '自定义', value: 'userDefined' }
 ];
 
-// 数据管理
+// 菜单栏-数据管理
 export const DataTableType: Array<MenuItem> = [
-  { label: 'tableType.pipeline', path: '/Main/DataList/Pipeline' },
-  { label: 'tableType.store', path: '/Main/DataList/Store' },
-  { label: 'tableType.competitor', path: '/Main/DataList/Competitor' },
-  { label: 'tableType.businessCircle', path: '/Main/DataList/BusinessCircle' }
+  {
+    label: 'tableType.pipeline',
+    path: '/Main/DataList/Pipeline',
+    value: 'PPProject'
+  },
+  {
+    label: 'tableType.store',
+    path: '/Main/DataList/Store',
+    value: 'Store'
+  },
+  {
+    label: 'tableType.competitor',
+    path: '/Main/DataList/Competitor',
+    value: 'Competitor'
+  },
+  {
+    label: 'tableType.businessCircle',
+    path: '/Main/DataList/BusinessCircle',
+    value: 'CurrentTA'
+  }
 ];

@@ -1,6 +1,40 @@
 import type { App, DirectiveBinding } from 'vue';
+import { storage } from '@/utils';
 
 export function setupGlobalDirective(app: App) {
+  //  页面级展示权限（用于菜单栏等涉及页面的显示隐藏）
+  app.directive('pageAuth', (el, binding: DirectiveBinding<string>) => {
+    const authority = storage.getSession('authority').value;
+    const hasAuth =
+      Array.isArray(authority) &&
+      authority.some(e => e.pageCode === binding.value);
+    // 直接移除 DOM 元素
+    if (!hasAuth && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  });
+  //  按钮级权限（用于页面内部按钮的展示隐藏）
+  app.directive('btnAuth', (el, binding: DirectiveBinding<string[]>) => {
+    if (Array.isArray(binding.value) && binding.value.length === 2) {
+      const authority = storage.getSession('authority').value;
+      const arg0 = binding.value[0] as string;
+      const arg1 = binding.value[1] as string;
+      const page = authority.find((e: any) => e.pageCode === arg0);
+      const hasAuth =
+        Array.isArray(authority) &&
+        !!page &&
+        Array.isArray(page.btnList) &&
+        page.btnList.some((a: any) => a.actionCode === arg1);
+      // 直接移除 DOM 元素
+      if (!hasAuth && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    } else {
+      if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    }
+  });
   //  元素旋转
   app.directive('rotate', (el, binding: DirectiveBinding<boolean>) => {
     el.style.transition = 'all ease-in-out 0.3s';

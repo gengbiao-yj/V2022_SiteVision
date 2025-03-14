@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "serve:dev": "cross-env NODE_ENV=devProxy vue-cli-service serve --mode dev",
+    "serve:dev": "cross-env vue-cli-service serve --mode dev",
     "serve:uat": "cross-env NODE_ENV=uatProxy vue-cli-service serve --mode uat",
     "serve:prod": "cross-env NODE_ENV=prodProxy vue-cli-service serve --mode prod",
     "build:dev": "vue-cli-service build --mode dev",

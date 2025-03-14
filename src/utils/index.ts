@@ -1,6 +1,12 @@
 import { DataCrypto, StorageUtils } from '@/utils/storage';
 import { checkMail, checkPhone, checkNewPassword } from '@/utils/validator';
-import { CoordinateTransform, calculateCenter } from '@/utils/map';
+import {
+  CoordinateTransform,
+  calculateCenter,
+  getArea,
+  getLength,
+  createGeoJSONCircle
+} from '@/utils/map';
 
 const cryptoData = new DataCrypto();
 const storage = new StorageUtils();
@@ -148,5 +154,8 @@ export {
   getNewDate,
   dataURLToBlob,
   CoordinateTransform,
-  calculateCenter
+  calculateCenter,
+  getArea,
+  getLength,
+  createGeoJSONCircle
 };

@@ -81,15 +81,15 @@ export default {
       </div>
     </div>
     <div class="content">
-      <sv-replace-img
-        :edit="personSwitch"
-        :src="personInfo.avatar"
-        :size="70"
-        shape="square"
-        class="mg-b-10 mg-l-20"
-        @success="e => (personInfo.avatar = e)"
-      >
-      </sv-replace-img>
+      <!--      <sv-replace-img-->
+      <!--        :edit="personSwitch"-->
+      <!--        :src="personInfo.avatar"-->
+      <!--        :size="70"-->
+      <!--        shape="square"-->
+      <!--        class="mg-b-10 mg-l-20"-->
+      <!--        @success="e => (personInfo.avatar = e)"-->
+      <!--      >-->
+      <!--      </sv-replace-img>-->
       <el-form
         ref="rulesRef"
         label-position="left"
@@ -100,60 +100,60 @@ export default {
       >
         <el-form-item label="用户名：" prop="userName">
           <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.userName
-            }}</span>
+            <div v-if="!personSwitch" class="tx-align-r w-100">
+              {{ personInfo.userName }}
+            </div>
             <el-input v-else v-model="personInfo.userName" clearable />
           </transition>
         </el-form-item>
-        <el-form-item label="姓名：" prop="loginName">
-          <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.loginName
-            }}</span>
-            <el-input v-else v-model="personInfo.loginName" clearable />
-          </transition>
-        </el-form-item>
+        <!--        <el-form-item label="姓名：" prop="loginName">-->
+        <!--          <transition name="inOut" mode="out-in" appear>-->
+        <!--            <div v-if="!personSwitch" class="tx-align-r w-100">{{-->
+        <!--              personInfo.loginName-->
+        <!--            }}</div>-->
+        <!--            <el-input v-else v-model="personInfo.loginName" clearable />-->
+        <!--          </transition>-->
+        <!--        </el-form-item>-->
         <el-form-item label="手机号：" prop="phone">
           <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.phone
-            }}</span>
+            <div v-if="!personSwitch" class="tx-align-r w-100">
+              {{ personInfo.phone }}
+            </div>
             <el-input v-else v-model="personInfo.phone" clearable />
           </transition>
         </el-form-item>
-        <el-form-item label="邮箱：" prop="mail">
-          <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.mail
-            }}</span>
-            <el-input v-else v-model="personInfo.mail" clearable />
-          </transition>
-        </el-form-item>
-        <el-form-item label="直接上级：">
-          <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.leader
-            }}</span>
-            <el-input v-else v-model="personInfo.leader" clearable />
-          </transition>
-        </el-form-item>
-        <el-form-item label="部门：">
-          <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.dept
-            }}</span>
-            <el-input v-else v-model="personInfo.dept" clearable />
-          </transition>
-        </el-form-item>
-        <el-form-item label="职务：">
-          <transition name="inOut" mode="out-in" appear>
-            <span v-if="!personSwitch" class="pd-l-10">{{
-              personInfo.position
-            }}</span>
-            <el-input v-else v-model="personInfo.position" clearable />
-          </transition>
-        </el-form-item>
+        <!--        <el-form-item label="邮箱：" prop="mail">-->
+        <!--          <transition name="inOut" mode="out-in" appear>-->
+        <!--            <div v-if="!personSwitch" class="tx-align-r w-100">{{-->
+        <!--              personInfo.mail-->
+        <!--            }}</div>-->
+        <!--            <el-input v-else v-model="personInfo.mail" clearable />-->
+        <!--          </transition>-->
+        <!--        </el-form-item>-->
+        <!--        <el-form-item label="直接上级：">-->
+        <!--          <transition name="inOut" mode="out-in" appear>-->
+        <!--            <div v-if="!personSwitch" class="tx-align-r w-100">{{-->
+        <!--              personInfo.leader-->
+        <!--            }}</div>-->
+        <!--            <el-input v-else v-model="personInfo.leader" clearable />-->
+        <!--          </transition>-->
+        <!--        </el-form-item>-->
+        <!--        <el-form-item label="部门：">-->
+        <!--          <transition name="inOut" mode="out-in" appear>-->
+        <!--            <div v-if="!personSwitch" class="tx-align-r w-100">{{-->
+        <!--              personInfo.dept-->
+        <!--            }}</div>-->
+        <!--            <el-input v-else v-model="personInfo.dept" clearable />-->
+        <!--          </transition>-->
+        <!--        </el-form-item>-->
+        <!--        <el-form-item label="职务：">-->
+        <!--          <transition name="inOut" mode="out-in" appear>-->
+        <!--            <div v-if="!personSwitch" class="tx-align-r w-100">{{-->
+        <!--              personInfo.position-->
+        <!--            }}</div>-->
+        <!--            <el-input v-else v-model="personInfo.position" clearable />-->
+        <!--          </transition>-->
+        <!--        </el-form-item>-->
       </el-form>
     </div>
     <div v-show="personSwitch" class="footer">

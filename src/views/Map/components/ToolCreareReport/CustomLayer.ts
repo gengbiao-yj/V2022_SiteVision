@@ -5,10 +5,11 @@ import { Position } from 'geojson';
 import {
   CreateCycleLayer,
   CreateFillLayer,
+  CreateImgMarkerLayer,
   CreateLineLayer,
-  getArea,
   map
 } from '@/views/Map/utils';
+import { calculateCenter, getArea } from '@/utils';
 import { LngLatLike, MapMouseEvent, Marker, MarkerOptions } from 'mapbox-gl';
 import { ElMessageBox } from 'element-plus/es';
 
@@ -17,6 +18,7 @@ let ppPosition = [] as Position[][];
 let MAPointLayer: CreateCycleLayer; // 面积测量点位图层
 let MALineLayer: CreateLineLayer; // 面积测量线段图层
 let MAFillLayer: CreateFillLayer; // 面积测量填充图层
+let customMarkerLayer: CreateImgMarkerLayer; // 多边形指示图标图层
 let MLTooltip: Marker; // 拖拽线指示标签
 const MLTooltipEl = document.createElement('div');
 MLTooltipEl.setAttribute('class', 'measure-line-result');
@@ -102,7 +104,16 @@ const measureMoveArea = (e: MapMouseEvent) => {
 const MAResTips: Array<Marker | null> = [];
 const getMARes = () => {
   // 增加 tip
-  const endPoint = MApoints[MApoints.length - 1] as LngLatLike;
+  const centerPoint = calculateCenter(MApoints) as any;
+  customMarkerLayer?.features.push({
+    type: 'Feature',
+    geometry: {
+      type: 'Point',
+      coordinates: centerPoint
+    },
+    properties: {}
+  });
+  customMarkerLayer?.changeFeatures();
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-area-close');
   el.innerText = getArea(MApoints) + ' ×';
@@ -111,7 +122,7 @@ const getMARes = () => {
     anchor: 'top',
     offset: [0, 10]
   };
-  const marker = new Marker(option).setLngLat(endPoint).addTo(map.value);
+  const marker = new Marker(option).setLngLat(centerPoint).addTo(map.value);
   MAResTips.push(marker);
 
   // 删除事件
@@ -126,6 +137,7 @@ const getMARes = () => {
     MAPointLayer.clearIndexFeature(index);
     MALineLayer.clearIndexFeature(index);
     MAFillLayer.clearIndexFeature(index);
+    customMarkerLayer.clearIndexFeature(index);
     el?.removeEventListener('click', delFnc);
     el = null;
   };
@@ -151,6 +163,18 @@ export const measureArea = () => {
       'fill-color': '#ff0000',
       'fill-opacity': 0.15
     });
+    customMarkerLayer = new CreateImgMarkerLayer(
+      'customMarkerLayer',
+      { 'icon-opacity': 1 },
+      require('@/assets/img/map/slmcom.png'),
+      0.5
+    );
+    map.value.on('mouseenter', ['bufferAreaMarkerLayer'], () => {
+      map.value.setCursor('pointer');
+    });
+    map.value.on('mouseleave', ['bufferAreaMarkerLayer'], () => {
+      map.value.setCursor('');
+    });
   }
   MLTooltip = new Marker({
     element: MLTooltipEl,
@@ -164,7 +188,7 @@ export const measureArea = () => {
   map.value.once('contextmenu', measureAreaRightClick);
   map.value.on('click', 'maFillLayer', (e: any) => {
     customCoordinates.value = e.features[0].geometry.coordinates;
-    customDrawer.value = true;
+    customDrawer.value = !customDrawer.value;
   });
   btnDisabled.value = true;
 };
@@ -177,12 +201,15 @@ export const clearCustomLayer = () => {
       MAPointLayer?.removeLayer();
       MALineLayer?.removeLayer();
       MAFillLayer?.removeLayer();
+      customMarkerLayer?.removeLayer();
       // @ts-ignore
       MAPointLayer = null;
       // @ts-ignore
       MALineLayer = null;
       // @ts-ignore
       MAFillLayer = null;
+      // @ts-ignore
+      customMarkerLayer = null;
       MAResTips.forEach(e => e?.remove());
       MAResTips.length = 0;
     })

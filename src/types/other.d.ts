@@ -9,7 +9,7 @@ const names = [
   'leftRightWidth800', // 左右布局，浏览器宽度800px判定
   'leftRightWidth700' // 左右布局，浏览器宽度700px判定
 ] as const;
-declare type eventBusName = typeof names[number];
+declare type eventBusName = (typeof names)[number];
 
 /*  storage 封装浏览器存储涉及的类型集合
 ------------------------------------------------ */
@@ -20,9 +20,12 @@ const storageKey = [
   'systemSetting', // 系统设置参数
   'routerTabs', // 导航标签页
   'baseUrl', // BASE_URL
-  'screenshotLst' // 截图暂存列表
+  'screenshotLst', // 截图暂存列表
+  'isAutoLogin', // 是否自动登录
+  'authority', // 权限数据
+  'isLogin' // 权限数据
 ] as const;
-type StorageKeyType = typeof storageKey[number];
+type StorageKeyType = (typeof storageKey)[number];
 
 // session 值类型
 interface SessionStorageValue {
@@ -66,4 +69,44 @@ interface _HTMLDivElement {
 
 interface _SVGElement {
   value: SVGElement;
+}
+
+/*  其他类型
+------------------------------------------------ */
+// 字典项
+interface DictionaryItem {
+  def1: string;
+  dict_Code: string;
+  id: number;
+  isPt: number;
+  logo: string;
+  multipartFile: null;
+  remark: string;
+  reportID: null;
+  selected: null;
+  status: string;
+  type_EnName: string;
+  type_ID: number;
+  type_Name: string;
+}
+
+// 权限项
+interface PermissionItem {
+  actionCode: string;
+  actionName: string;
+  btnList: Array<{
+    actionCode: string;
+    actionName: string;
+    btnList: null;
+    childList: null;
+    id: number;
+    pageCode: string;
+    pageName: string;
+    parentPageCode: string;
+  }>;
+  childList: null;
+  id: number;
+  pageCode: string;
+  pageName: string;
+  parentPageCode: string;
 }

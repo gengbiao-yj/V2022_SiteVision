@@ -5,12 +5,11 @@ import {
   CreateFillLayer,
   CreateImgMarkerLayer,
   CreateLineLayer,
-  getArea,
   map,
   startZoom
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
-import { calculateCenter, CoordinateTransform } from '@/utils';
+import { calculateCenter, getArea, CoordinateTransform } from '@/utils';
 import { mapBoxIsochrone } from '@/apis/amap';
 import type { Position } from 'geojson';
 import { ElMessageBox } from 'element-plus/es';
@@ -80,7 +79,7 @@ const createIsochronousLayer = () => {
   });
   map.value.on('click', 'isochronousFillLayer', (e: any) => {
     isochronousCoordinates.value = e.features[0].geometry.coordinates;
-    isochronousDrawer.value = true;
+    isochronousDrawer.value = !isochronousDrawer.value;
   });
 };
 

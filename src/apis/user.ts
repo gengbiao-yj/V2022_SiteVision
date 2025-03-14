@@ -24,10 +24,28 @@ function saveUser(Data: UserLogin) {
   });
 }
 
+// 获取企业信息
+function getCustInfo(Data: { cusNo: string }) {
+  return http.request<ResponseResult<object>>({
+    url: '/user/getCustInfo',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
 // 用户密码修改
 function changPwd(Data: changePwdParams) {
   return http.request<ResponseResult<object>>({
     url: '/user/changPwd',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取权限
+function getUserAuthorities(Data: { userId: number }) {
+  return http.request<ResponseResult<Array<PermissionItem>>>({
+    url: '/user/getUserAuthorities',
     method: 'post',
     data: qs.stringify(Data)
   });
@@ -93,6 +111,15 @@ function insertCusbrand(Data: BrandInfo) {
     }>
   >({
     url: '/common/insertCusbrand',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 查询字典
+function dataTypeByTypeID(Data: { typeID: number }) {
+  return http.request<ResponseResult<Array<DictionaryItem>>>({
+    url: '/common/dataTypeByTypeID',
     method: 'post',
     data: qs.stringify(Data)
   });
@@ -226,5 +253,8 @@ export {
   getMapStyle,
   saveMapStyle,
   cusAllCityList,
-  saveCusCity
+  saveCusCity,
+  dataTypeByTypeID,
+  getUserAuthorities,
+  getCustInfo
 };

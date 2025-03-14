@@ -1,5 +1,5 @@
 import { ref, Ref, onMounted } from 'vue';
-import mapboxgl, { LngLatLike, Map } from 'mapbox-gl';
+import mapboxgl, { Map } from 'mapbox-gl';
 import { basicStore } from '@/pinia';
 import { AMAP } from '@/plugin/Axios/config';
 import { amapIP } from '@/apis/amap';
@@ -22,7 +22,6 @@ import type {
   Geometry,
   Position
 } from 'geojson';
-import * as turf from '@turf/turf';
 
 /**
  * 继承 MapBox 的 Map 类，并增加封装方法
@@ -39,8 +38,8 @@ class IMap extends Map {
 const mapContainer = ref() as Ref<HTMLDivElement>; // 地图容器
 export const map = ref() as Ref<IMap>; // 地图实例
 export const initZoom = 9.0; // 初始缩放等级
-export const minZoom = 9.0;
-export const maxZoom = 18.0;
+export const minZoom = 3.0;
+export const maxZoom = 17.0;
 export const maxZoomCorrection = 17.4;
 
 /**
@@ -243,8 +242,8 @@ export function UseInitMap() {
       minZoom: 3,
       maxZoom,
       maxBounds: new mapboxgl.LngLatBounds(
-        [59.55988452620085, 12.957610757272292],
-        [142.95624044533258, 53.95034432047234]
+        [50.55988452620085, 1.957610757272292],
+        [148.95624044533258, 58.95034432047234]
       ),
       doubleClickZoom: false, // 禁止双击缩放
       localIdeographFontFamily: "'Noto Sans', 'Noto Sans CJK SC', sans-serif", //字体
@@ -499,38 +498,4 @@ export const createGeoJSONCircle = (
   }
   ret.push(ret[0]);
   return ret;
-};
-
-/**
- *  测量面积
- * @param coords
- * @param points
- */
-export const getArea = (points: Position[], coords?: LngLatLike) => {
-  let pts = coords ? points.concat([coords] as Position[]) : [...points];
-  pts = pts.concat([pts[0]]);
-  const polygon = turf.polygon([pts]);
-  const area: number = turf.area(polygon);
-  if (Math.floor(area) < 1000) {
-    return Math.round(area) + 'm²';
-  } else {
-    return (area / 1000000).toFixed(2) + 'km²';
-  }
-};
-
-/**
- * 测量距离
- * @param points
- * @param coords
- */
-export const getLength = (points: Position[], coords: LngLatLike) => {
-  const _points = points.concat([coords] as Position[]);
-  const line = turf.lineString(_points);
-  let len: number | string = turf.length(line);
-  if (len < 1) {
-    len = Math.round(len * 1000) + 'm';
-  } else {
-    len = len.toFixed(2) + 'km';
-  }
-  return len;
 };

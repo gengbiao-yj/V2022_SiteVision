@@ -12,7 +12,10 @@ export default defineStore('basicPinia', () => {
   }
   function setUserInfo(data: UserLogin) {
     userInfo.value = data;
-    storage.setLocal('userInfo', data, 1000 * 60 * 60 * 12);
+    storage.setLocal('userInfo', data, 1000 * 60 * 60 * 24 * 7);
+  }
+  function setAutoLoginConfig(data: boolean) {
+    storage.setLocal('isAutoLogin', data, 1000 * 60 * 60 * 24 * 7);
   }
   function resetUserInfo() {
     userInfo.value = {} as UserLogin;
@@ -22,10 +25,10 @@ export default defineStore('basicPinia', () => {
   /*  系统设置存取
   ------------------------------------------------ */
   const systemParams = ref<SystemSetType>({
-    primaryColor: '#3861c8',
-    darkHeaderColor: '#4a4a4a',
+    primaryColor: '#0188e2',
+    darkHeaderColor: '#0188e2',
     historyPrimaryCol: [
-      '#3861c8',
+      '#0188e2',
       '#EC5A69',
       '#EC5A90',
       '#EC5ABE',
@@ -52,7 +55,7 @@ export default defineStore('basicPinia', () => {
     ],
     layoutType: 'UpDown',
     primaryAside: false,
-    primaryHeader: false,
+    primaryHeader: true,
     language: 'zhCn',
     languageIcons: ['#zhCn', '#en']
   });
@@ -155,6 +158,7 @@ export default defineStore('basicPinia', () => {
     setLoactionData,
     getLoactionData,
     setScreenshotLst,
-    getScreenshotLst
+    getScreenshotLst,
+    setAutoLoginConfig
   };
 });

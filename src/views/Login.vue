@@ -1,14 +1,10 @@
 <script lang="ts" setup>
-import { login } from '@/apis/user';
-import MD5 from 'js-md5';
-import { ElMessage } from 'element-plus';
-import { basicStore } from '@/pinia';
-import type { FormInstance, FormRules } from 'element-plus';
+import HandleUserLogin from '@/views/components/Login/HandleUserLogin.vue';
+import HandlePhoneLogin from '@/views/components/Login/HandlePhoneLogin.vue';
+import HandleSignIn from '@/views/components/Login/HandleSignIn.vue';
 
-const router = useRouter();
-// const route = useRoute();
-const { setUserInfo, getUserInfo } = basicStore;
-
+const logo = require('@/assets/img/logo.png');
+const isSignIn = ref<boolean>(false);
 /*  计算 tabs 指示条位置
 ------------------------------------------------ */
 onMounted(() => {
@@ -37,83 +33,7 @@ const calcuActiveBarPos = (index: number) => {
 /*  登录方式切换
 ------------------------------------------------ */
 const barClick = (i: number) => {
-  accountForm.account = '';
-  accountForm.passWord = '';
-  noteForm.phone = '';
-  noteForm.noteCode = '';
   calcuActiveBarPos(i);
-};
-
-/*  登录
------------------------------------------------- */
-// 账号表单
-const accountFormRef = ref<FormInstance>();
-const accountFormRules = reactive<FormRules>({
-  account: [{ required: true, message: '请输入账户！', trigger: 'blur' }],
-  passWord: [{ required: true, message: '请输入密码！', trigger: 'blur' }]
-});
-const accountForm = reactive<{ account: string; passWord: string }>({
-  account: '', // 账户
-  passWord: '' // 密码
-});
-// 短信表单
-const noteForm = reactive<{ phone: string; noteCode: string }>({
-  phone: '', // 账户
-  noteCode: '' // 密码
-});
-
-// 登录按钮
-const loginBtnClick = () => {
-  if (activeIndex.value === 0) {
-    accountFormRef.value!.validate((res, fields) => {
-      if (res) {
-        const { account, passWord } = accountForm;
-        apiUserLogin(account.trim(), MD5(passWord.trim()));
-      }
-    });
-  } else if (activeIndex.value === 1) {
-    ElMessage.warning('暂不支持短信登录！');
-  } else {
-    return;
-  }
-};
-/**
- * 登录接口
- * @param count         账号
- * @param password      密码
- * @param user          对接系统用户
- * @param positionID    对接系统部门ID
- */
-const apiUserLogin = async (
-  count: string,
-  password: string,
-  user = 'Admin',
-  positionID = 1
-) => {
-  try {
-    const { data, code, message } = await login({
-      loginName: count,
-      pwd: password,
-      browser: navigator.userAgent,
-      userName: user,
-      positionID: positionID
-    });
-    if (code === 200 && !!data) {
-      setUserInfo(data);
-      const user = getUserInfo();
-      console.log(user.token);
-      ElMessage.success('登录成功,即将进入系统！');
-      let ti = setTimeout(() => {
-        ElMessage.closeAll();
-        router.replace('/Main');
-        clearTimeout(ti);
-      }, 800);
-    } else {
-      ElMessage.error(message);
-    }
-  } catch (error) {
-    console.log(error);
-  }
 };
 </script>
 <script lang="ts">
@@ -133,91 +53,29 @@ export default {
       </div>
       <div class="right-box">
         <div class="login-form">
+          <el-image class="logo-img" fit="contain" :src="logo" />
           <!-- title -->
-          <h1 class="login-title">欢迎登录址见</h1>
+          <h1 class="login-title">{{ isSignIn ? '注册' : '欢迎登录址见' }}</h1>
           <!-- tabs -->
-          <div class="tabs">
+          <div v-show="!isSignIn" class="tabs">
             <div ref="tabsItemBox" class="tabs-item-box">
-              <span class="tabs-item" @click="barClick(0)">账号登录</span>
-              <span class="tabs-item" @click="barClick(1)">短信码登录</span>
+              <span class="tabs-item" @click="barClick(0)">密码登录</span>
+              <span class="tabs-item" @click="barClick(1)">手机号登录</span>
             </div>
             <span ref="tabsActiveBar" class="tabs-active-bar"></span>
           </div>
-          <!-- form -->
-          <div>
-            <el-form
-              v-show="activeIndex === 0"
-              ref="accountFormRef"
-              label-position="top"
-              label-width="100px"
-              :model="accountForm"
-              :rules="accountFormRules"
-            >
-              <el-form-item label="账号" prop="account">
-                <el-input
-                  v-model="accountForm.account"
-                  placeholder="请输入账号/手机号"
-                  size="large"
-                  clearable
-                />
-              </el-form-item>
-              <el-form-item label="密码" prop="passWord">
-                <el-input
-                  v-model="accountForm.passWord"
-                  placeholder="请输入密码"
-                  size="large"
-                  type="password"
-                  show-password
-                  clearable
-                />
-              </el-form-item>
-            </el-form>
-          </div>
-
-          <el-form
-            v-show="activeIndex === 1"
-            label-position="top"
-            label-width="100px"
-            :model="noteForm"
-          >
-            <el-form-item label="手机号">
-              <el-input
-                v-model.number="noteForm.phone"
-                placeholder="请输入11位手机号码"
-                size="large"
-                clearable
-                type="text"
-              />
-            </el-form-item>
-            <el-form-item label="验证码">
-              <el-input
-                v-model="noteForm.noteCode"
-                placeholder="请输入短信验证码"
-                size="large"
-                clearable
-              >
-                <template #append>
-                  <span style="color: #5699ff; cursor: pointer"
-                    >发送验证码</span
-                  >
-                </template>
-              </el-input>
-            </el-form-item>
-          </el-form>
-
-          <label class="alert-msg">
-            <span>注：仅支持已配置的账号登录，未配置请联系公司内管理员</span>
-            <span style="color: #009dff; cursor: pointer"> 忘记密码</span>
-          </label>
-          <!-- 登录按钮 -->
-          <el-button
-            size="large"
-            type="primary"
-            style="width: 100%; margin: 15px auto; color: white"
-            color="#4695ff"
-            @click="loginBtnClick"
-            >登录</el-button
-          >
+          <!-- 密码登录 -->
+          <HandleUserLogin
+            v-show="activeIndex === 0 && !isSignIn"
+            @sign-in="isSignIn = true"
+          />
+          <!-- 手机号登录 -->
+          <HandlePhoneLogin
+            v-show="activeIndex === 1 && !isSignIn"
+            @sign-in="isSignIn = true"
+          />
+          <!-- 注册 -->
+          <HandleSignIn v-show="isSignIn" @sign-in="isSignIn = false" />
         </div>
         <div class="advice-msg">建议使用谷歌浏览器</div>
       </div>
@@ -285,6 +143,12 @@ export default {
         padding: 0 80px;
         @include abs-position(true);
 
+        .logo-img {
+          width: 150px;
+          margin-left: calc(50% - 75px);
+          margin-bottom: 40px;
+        }
+
         .login-title {
           color: #0d162e;
           font: {
@@ -324,17 +188,6 @@ export default {
           //  margin: 15px auto 0 !important;
           //  width: 80% !important;
           //}
-        }
-
-        .alert-msg {
-          width: 100%;
-          text-align: center;
-          font: {
-            size: 12px;
-            weight: 400;
-            family: PingFangSC-Regular, PingFang SC;
-          }
-          color: #999;
         }
       }
 

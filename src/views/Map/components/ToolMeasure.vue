@@ -4,10 +4,9 @@ import {
   map,
   CreateLineLayer,
   CreateCycleLayer,
-  CreateFillLayer,
-  getLength,
-  getArea
+  CreateFillLayer
 } from '@/views/Map/utils';
+import { getLength, getArea } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
 

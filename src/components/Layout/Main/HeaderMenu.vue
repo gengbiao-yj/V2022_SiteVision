@@ -1,6 +1,9 @@
 <!-- 操作菜单 -->
 <script setup lang="ts">
 import { busOn } from '@/utils/hooks';
+import { storage } from '@/utils';
+import SmartRecommend from './SmartRecommend.vue';
+import { DataTableType } from '@/data/headerMenu';
 
 /*  props
 ------------------------------------------------ */
@@ -70,9 +73,9 @@ const judgeMenuPrimary = (
   darkHeader: boolean
 ) => {
   if (darkHeader) {
-    setMenuPrimary('#e8e8e8', '#ffd04b', props.darkHeaderColor);
+    setMenuPrimary('#ffffff', '#ffd04b', props.darkHeaderColor);
   } else if (aside) {
-    setMenuPrimary('#e8e8e8', '#fff', color);
+    setMenuPrimary('#ffffff', '#fff', color);
   } else {
     setMenuPrimary('#303133', color, '#fff');
   }
@@ -104,9 +107,6 @@ watch(
 
 /*  界面渲染
 ------------------------------------------------ */
-// 细分组件
-import SmartRecommend from './SmartRecommend.vue';
-import { DataTableType } from '@/data/headerMenu';
 
 // 智能推荐下拉，展开收缩标志位
 const smartRecommendShow = ref<boolean>(false);
@@ -127,6 +127,12 @@ onBeforeMount(() => {
 watch(route, newV => {
   defaultActive.value = newV.path;
 });
+
+// 菜单权限控制
+const authority = storage.getSession('authority').value;
+const dataTableType = ref(
+  DataTableType.filter(e => authority.some((a: any) => a.pageCode === e.value))
+);
 </script>
 <script lang="ts">
 export default {
@@ -154,7 +160,7 @@ export default {
       :collapse-transition="true"
       @select="menuSelect"
     >
-      <el-menu-item v-if="false">
+      <el-menu-item v-if="true">
         <el-popover
           title=""
           :width="700"
@@ -169,7 +175,7 @@ export default {
               class="select-menu"
               :class="{ 'select-menu-asside': props.isAside === 'vertical' }"
               :style="{
-                color: '#303133'
+                color: textColor
               }"
             >
               <Guide class="svg-16 mg-r-5" />
@@ -188,7 +194,7 @@ export default {
           }}</span></template
         >
         <el-menu-item
-          v-for="(e, i) in DataTableType"
+          v-for="(e, i) in dataTableType"
           :key="`3-${i}`"
           :index="e.path"
         >
@@ -199,14 +205,14 @@ export default {
         </el-menu-item>
       </el-sub-menu>
 
-      <el-menu-item index="/Main/SystemManagement">
+      <el-menu-item v-pageAuth="'SystemManage'" index="/Main/SystemManagement">
         <SetUp class="svg-18 mg-r-5" />
         <template #title
           ><span>{{ $t(`SMS.label`) }}</span></template
         >
       </el-menu-item>
 
-      <el-menu-item index="/Main/ManagementCockpit">
+      <el-menu-item v-pageAuth="'CorpCabin'" index="/Main/ManagementCockpit">
         <DataLine class="svg-18 mg-r-5" />
         <template #title
           ><span>{{ $t(`masterStation.label`) }}</span></template

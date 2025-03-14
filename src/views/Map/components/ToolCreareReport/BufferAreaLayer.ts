@@ -6,12 +6,10 @@ import {
   CreateImgMarkerLayer,
   CreateLineLayer,
   map,
-  startZoom,
-  createGeoJSONCircle,
-  getArea
+  startZoom
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
-import { calculateCenter } from '@/utils';
+import { calculateCenter, getArea, createGeoJSONCircle } from '@/utils';
 import type { Position } from 'geojson';
 import { ElMessageBox } from 'element-plus/es';
 import { Marker, MarkerOptions } from 'mapbox-gl';
@@ -57,7 +55,7 @@ const createBufferAreaLayer = () => {
   });
   map.value.on('click', 'bufferAreaFillLayer', (e: any) => {
     bufferCoordinates.value = e.features[0].geometry.coordinates;
-    bufferDrawer.value = true;
+    bufferDrawer.value = !bufferDrawer.value;
   });
 };
 

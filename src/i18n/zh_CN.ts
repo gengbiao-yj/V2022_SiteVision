@@ -27,7 +27,7 @@ export default {
   },
   // 菜单栏 | 系统维护，对应语言
   SMS: {
-    label: '系统维护',
+    label: '系统管理',
     enterpriseInfo: '企业维护',
     brandMaintenance: '品牌信息',
     userMaintenance: '用户维护',
@@ -118,6 +118,7 @@ export default {
   },
   // 其他
   others: {
-    load: '加载中...'
+    load: '加载中...',
+    searchCriteria: '搜索条件'
   }
 };

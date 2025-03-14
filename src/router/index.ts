@@ -3,9 +3,23 @@ import type { App } from 'vue';
 import utilsRoutes from '@/router/utilsRoutes';
 import businessRoutes from '@/router/businessRoutes';
 import { storage } from '@/utils/index';
+import { getUserAuthorities } from '@/apis/user';
 
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
+
+let checkAuth = false;
+const getAuthority = async () => {
+  const userInfo = storage.getLocal('userInfo');
+  const { data, code } = await getUserAuthorities({
+    userId: userInfo.value.userId
+  });
+  if (code === 200) {
+    checkAuth = true;
+    storage.setSession('authority', data);
+    return data;
+  }
+};
 
 /*  路由切换进度条配置
 ------------------------------------------------ */
@@ -30,12 +44,26 @@ router.beforeEach((to, from, next) => {
   // 登录验证
   if (to.meta.requireAuth) {
     // 登录返回的用户信息包含了 token
-    if (storage.getLocal('userInfo')) {
+    if (
+      (storage.getLocal('userInfo') &&
+        !!storage.getLocal('isAutoLogin').value) ||
+      (storage.getLocal('userInfo') && !!storage.getSession('isLogin').value)
+    ) {
       if (to.meta.title) {
         // document.title = to.meta.title as string;
         document.title = '址见-智慧选址';
       }
-      next();
+      if (from.path === '/Login') {
+        getAuthority().then(() => {
+          next();
+        });
+      } else if (checkAuth) {
+        next();
+      } else {
+        getAuthority().then(() => {
+          next();
+        });
+      }
     } else {
       document.title = '址见-智慧选址';
       next('/Login');

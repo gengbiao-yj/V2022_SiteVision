@@ -148,7 +148,7 @@ export default {
     element-loading-background="rgba(100,100,100,0.4)"
     :element-loading-text="$t(`others.load`)"
   >
-    <sv-table-filter :title="$t(`metaTitle.competitor`)">
+    <sv-table-filter :title="$t(`others.searchCriteria`)">
       <template #form>
         <el-form
           :inline="true"
@@ -186,13 +186,23 @@ export default {
         </el-form>
       </template>
       <template #btn>
-        <el-button type="primary" size="small" @click="searchTable">
+        <el-button
+          v-btnAuth="['Competitor', 'Search']"
+          type="primary"
+          size="small"
+          @click="searchTable"
+        >
           <template #icon>
             <Search />
           </template>
           {{ $t(`btnSwitch.btnSearch`) }}
         </el-button>
-        <el-button type="danger" size="small" @click="resetFilters">
+        <el-button
+          v-btnAuth="['Competitor', 'Clear']"
+          type="danger"
+          size="small"
+          @click="resetFilters"
+        >
           <template #icon>
             <Refresh />
           </template>
@@ -202,13 +212,13 @@ export default {
     </sv-table-filter>
     <sv-table-box>
       <template #btnsBox>
-        <el-button size="small">
+        <el-button v-btnAuth="['Competitor', 'Create']" size="small">
           <template #icon>
             <Plus class="primary-color" />
           </template>
           <span class="primary-color">{{ $t(`btnSwitch.btnNew`) }}</span>
         </el-button>
-        <el-button size="small">
+        <el-button v-btnAuth="['Competitor', 'Export']" size="small">
           <template #icon>
             <Download class="primary-color" />
           </template>

@@ -5,6 +5,9 @@
 /*  资源引入
 ------------------------------------------------ */
 import CryptoJS from 'crypto-js';
+import config from '@/config/index';
+
+const { isCryptoData } = config;
 
 /*  数据加密解密
 ------------------------------------------------ */
@@ -45,17 +48,29 @@ export class StorageUtils {
     return `${process.env.VUE_APP_TITLE}__${key}`;
   }
 
-  // 储存数据
+  /*
+   * 储存数据 sessionStorage
+   * @param value 储存数据
+   * @param key 键值
+   */
   public setSession(key: StorageKeyType, value: any) {
     const storageValue = {
       value
     };
     sessionStorage.setItem(
       this.jointStorageKey(key),
-      cryptoData.Encrypt(storageValue, true)
+      isCryptoData
+        ? cryptoData.Encrypt(storageValue, true)
+        : JSON.stringify(storageValue)
     );
   }
 
+  /*
+   * 储存数据 localStorage
+   * @param expire 过期时间，单位：秒
+   * @param value 储存数据
+   * @param key 键值
+   */
   public setLocal(key: StorageKeyType, value: any, expire: number) {
     const storageValue = {
       value,
@@ -63,7 +78,9 @@ export class StorageUtils {
     };
     localStorage.setItem(
       this.jointStorageKey(key),
-      cryptoData.Encrypt(storageValue, true)
+      isCryptoData
+        ? cryptoData.Encrypt(storageValue, true)
+        : JSON.stringify(storageValue)
     );
   }
 
@@ -71,16 +88,20 @@ export class StorageUtils {
   public getSession(key: StorageKeyType) {
     const value = sessionStorage.getItem(this.jointStorageKey(key));
     if (value) {
-      return cryptoData.Decrypt<SessionStorageValue>(value, true);
+      return isCryptoData
+        ? cryptoData.Decrypt<SessionStorageValue>(value, true)
+        : (JSON.parse(value) as SessionStorageValue);
     } else {
       return { value: null };
     }
   }
 
   public getLocal(key: StorageKeyType): GetLocalStorage {
-    if (localStorage.getItem(this.jointStorageKey(key))) {
-      const value = localStorage.getItem(this.jointStorageKey(key));
-      const decryptVal = cryptoData.Decrypt<LocalStorageValue>(value, true);
+    const value = localStorage.getItem(this.jointStorageKey(key));
+    if (value) {
+      const decryptVal = isCryptoData
+        ? cryptoData.Decrypt<LocalStorageValue>(value, true)
+        : (JSON.parse(value) as LocalStorageValue);
       if (decryptVal.expirationT > Date.now()) {
         return {
           value: decryptVal.value,

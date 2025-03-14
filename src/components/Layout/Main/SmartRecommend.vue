@@ -35,7 +35,12 @@ export default {
         </el-radio-group>
       </el-col>
       <el-col :span="3" :offset="12">
-        <el-button type="primary" style="float: right">确认</el-button>
+        <el-button
+          v-btnAuth="['SmartRecommend', 'Confirm']"
+          type="primary"
+          style="float: right"
+          >确认</el-button
+        >
       </el-col>
     </el-row>
     <!-- POI -->

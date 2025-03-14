@@ -46,7 +46,8 @@ export default {
 </script>
 
 <template>
-  <img src="@/assets/img/logo2.png" />
+  <img v-if="!props.darkHeader" src="@/assets/img/logo.png" />
+  <img v-else src="@/assets/img/logo1.png" />
   <span
     v-show="!isAsideMenuCollapse"
     :style="{ color: props.darkHeader ? '#fff' : '#000' }"

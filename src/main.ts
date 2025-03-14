@@ -14,13 +14,13 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 
 async function bootstrap() {
   const app = createApp(App);
-  setupRouter(app); // 挂载路由
+  app.use(createPinia());
+  setupPiniaStore();
   setupAllIcon(app); // 全量注册 element plus 图标
   setupGlobalDirective(app); // 注册全局指令
   setupComponents(app); // 注册全局组件
-  app.use(createPinia());
+  setupRouter(app); // 挂载路由
   app.use(i18n);
-  setupPiniaStore();
   await router.isReady(); // 路由挂载完成再渲染页面
   app.mount('#app');
 }

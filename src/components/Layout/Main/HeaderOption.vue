@@ -42,6 +42,8 @@ const quitSystem = () => {
   })
     .then(() => {
       router.replace(`/Login`);
+      localStorage.clear();
+      sessionStorage.clear();
     })
     .catch(e => {
       console.log(e);
@@ -83,7 +85,7 @@ export default {
       <FullScreen class="svg-20" :class="{ 'color-white': isDarkHeader }" />
     </span>
     <!-- 设置 -->
-    <span class="svg-item" @click="optionDrawer = true">
+    <span v-if="false" class="svg-item" @click="optionDrawer = true">
       <Setting class="svg-20" :class="{ 'color-white': isDarkHeader }" />
     </span>
     <!-- 用户操作 -->

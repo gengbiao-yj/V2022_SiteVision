@@ -117,6 +117,7 @@ export default {
   },
   // 其他
   others: {
-    load: 'loading...'
+    load: 'loading...',
+    searchCriteria: 'Search Criteria'
   }
 };

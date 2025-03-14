@@ -85,6 +85,16 @@ watch(
     v3 && (reportCoordinates.value = customCoordinates.value);
   }
 );
+watch(
+  () => reportDrawer.value,
+  val => {
+    if (!val) {
+      isochronousDrawer.value = false;
+      bufferDrawer.value = false;
+      customDrawer.value = false;
+    }
+  }
+);
 </script>
 <script lang="ts">
 export default {
