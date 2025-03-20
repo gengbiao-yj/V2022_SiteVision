@@ -10,7 +10,7 @@ function resolve(dir) {
 
 const config = defineConfig({
   transpileDependencies: true,
-  publicPath: process.env.NODE_ENV === 'production' ? '/' : '/',
+  publicPath: process.env.VUE_APP_ROUTER_BASE_PATH,
   outputDir: `dist_${process.env.NODE_ENV}`, // 设置不同环境的打包输出地址
   chainWebpack: config => {
     config.plugin('AutoImport').use(
