@@ -5,7 +5,7 @@
 /*  业务 - User 模块各接口的请求参数泛型
 ------------------------------------------------ */
 // 登录接口
-interface UserLoginParams {
+declare interface UserLoginParams {
   loginName: string; // 账号
   pwd: string; // 密码
   browser: string; // 浏览器信息
@@ -14,7 +14,7 @@ interface UserLoginParams {
 }
 
 // 修改密码接口
-interface changePwdParams {
+declare interface changePwdParams {
   loginName: string; // 登录名
   newPwd: string; // 新密码
   pwd: string; // 旧密码
@@ -24,7 +24,7 @@ interface changePwdParams {
 /*  业务 - 通用模块各接口的请求参数泛型
 ------------------------------------------------ */
 // 省市区查询接口
-interface DataAreaParams {
+declare interface DataAreaParams {
   JoinCode: string;
   TypeID: number;
 }
@@ -32,7 +32,7 @@ interface DataAreaParams {
 /*  业务 - 列表模块各接口的请求参数泛型
 ------------------------------------------------ */
 // 机会点列表接口、门店列表接口
-interface ListViewParams {
+declare interface ListViewParams {
   cusNo: string; // 企业编号
   provinceCode: string; // 省份编码
   cityCode: string; // 城市编码

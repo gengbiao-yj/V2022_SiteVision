@@ -103,7 +103,7 @@ export default {
 </script>
 
 <template>
-  <el-tabs v-model="activeName">
+  <el-tabs v-model="activeName" style="padding-bottom: 8px">
     <el-tab-pane label="截图" name="picture">
       <div v-show="screenshotData">
         <el-input

@@ -8,6 +8,10 @@ const props = defineProps({
     type: String,
     require: true
   },
+  showHeader: {
+    type: Boolean,
+    default: () => true
+  },
   title: {
     type: String,
     require: true
@@ -46,6 +50,10 @@ const props = defineProps({
         'bottom-right'
       ].includes(value);
     }
+  },
+  width: {
+    type: String,
+    default: '280px'
   }
 });
 // 抛出组件数据
@@ -119,13 +127,14 @@ export default {
       ref="mapStyleBox"
       class="map-style-box"
       :class="[props.striangle]"
+      :style="{ '--width': props.width }"
     >
-      <header>
+      <header v-if="props.showHeader">
         <span>{{ props.title }}</span>
         <Close class="svg-18 cur-pointer" @click.stop="closeStyleBox" />
       </header>
       <main @click.stop>
-        <slot></slot>
+        <slot :onClose="closeStyleBox"></slot>
       </main>
     </div>
   </transition>
@@ -134,13 +143,13 @@ export default {
 <style lang="scss" scoped>
 @import 'style';
 .map-style-box {
-  $bgc: #f6f5f5;
-  @include box-size(280px, auto);
+  $bgc: hsla(0, 0%, 100%, 0.9);
+  @include box-size(var(--width), auto);
   @include pseudo-element-striangle(12px, $bgc);
   position: absolute;
   background: $bgc;
   border-radius: 5px;
-  padding: 0 0 8px;
+  padding: 0;
   box-shadow: 0px 0px 5px 2px #a6a6a6;
   > header {
     @include flex(row, space-between, center);

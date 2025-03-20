@@ -4,6 +4,7 @@ import { basicStore } from '@/pinia';
 import { fullScreen } from '@/utils/hooks';
 import SystemSetting from './SystemSetting.vue';
 import { ElMessageBox } from 'element-plus';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
   // 上下布局，顶栏是否采用深色背景
@@ -21,7 +22,7 @@ const isDarkHeader = computed(() => props.darkHeader || props.primaryBread); // 
 
 const router = useRouter();
 // 获取用户信息
-const { getUserInfo } = basicStore;
+const { getUserInfo, getSystemParams, setSystemParams } = basicStore;
 const userInfo = getUserInfo();
 const userName = ref(userInfo.userName);
 const setRestFullScreen = fullScreen();
@@ -31,6 +32,18 @@ const clickFullScreen = () => {
 const optionDrawer = ref<boolean>(false);
 const refresh = () => {
   router.replace(`/Main/Refresh`);
+};
+
+// 切换语言
+const systemSettings = computed<SystemSetType>(() => {
+  return getSystemParams();
+});
+// 设置系统语言
+const i18n = useI18n();
+const selectLanguage = (e: '#zhCn' | '#en') => {
+  systemSettings.value.language = e.slice(1) as 'zhCn' | 'en';
+  i18n.locale.value = systemSettings.value.language;
+  setSystemParams(systemSettings.value);
 };
 
 // 退出系统
@@ -70,29 +83,59 @@ export default {
       <template #reference>
         <sv-badge :content="11">
           <span class="svg-item">
-            <Bell class="svg-20" :class="{ 'color-white': isDarkHeader }" />
+            <Bell class="svg-19" :class="{ 'color-white': isDarkHeader }" />
           </span>
         </sv-badge>
       </template>
       <div>~~~~~~~~~~~</div>
     </el-popover>
+    <!-- 帮助视频 -->
+    <span v-pageAuth="'Help'" class="svg-item">
+      <svg
+        class="icon svg-19"
+        :class="{ 'color-white': isDarkHeader }"
+        aria-hidden="true"
+      >
+        <use href="#help-gcmiion5"></use>
+      </svg>
+    </span>
     <!-- 刷新 -->
     <span class="svg-item" @click="refresh">
       <Refresh class="svg-20" :class="{ 'color-white': isDarkHeader }" />
     </span>
     <!-- 全屏 -->
     <span class="svg-item" @click="clickFullScreen">
-      <FullScreen class="svg-20" :class="{ 'color-white': isDarkHeader }" />
+      <FullScreen class="svg-19" :class="{ 'color-white': isDarkHeader }" />
     </span>
+    <!-- 语言切换 -->
+    <el-dropdown v-pageAuth="'Language'">
+      <div class="language-item" :class="{ 'color-white': isDarkHeader }">
+        {{ systemSettings.language }}
+      </div>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item
+            v-for="(e, i) in systemSettings.languageIcons"
+            :key="i"
+          >
+            <span class="svg-item" @click="selectLanguage(e)">
+              <svg class="icon svg-22 cur-pointer" aria-hidden="true">
+                <use :href="e"></use>
+              </svg>
+            </span>
+          </el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
     <!-- 设置 -->
     <span v-if="false" class="svg-item" @click="optionDrawer = true">
-      <Setting class="svg-20" :class="{ 'color-white': isDarkHeader }" />
+      <Setting class="svg-19" :class="{ 'color-white': isDarkHeader }" />
     </span>
     <!-- 用户操作 -->
     <el-popover
       placement="bottom-end"
       title=""
-      :width="160"
+      :width="200"
       trigger="hover"
       :hide-after="120"
       transition="el-zoom-in-top"
@@ -115,14 +158,32 @@ export default {
           <span class="user-name">{{ userName }}</span>
         </div>
         <div class="user-option-list">
-          <div @click.stop="router.push('/Main/AccountSetting')">
+          <!-- 个人信息 -->
+          <div
+            v-pageAuth="'Personal'"
+            @click.stop="router.push('/Main/AccountSetting')"
+          >
             <User class="svg-16" />
             <span>{{ $t(`system.personInfo`) }}</span>
           </div>
-          <div>
-            <VideoCamera class="svg-16" />
-            <span>{{ $t(`system.helpVideo`) }}</span>
+          <!-- 企业设置 -->
+          <div
+            v-pageAuth="'EnterpriseSetting'"
+            @click.stop="router.push('/Main/EnterpriseSettings')"
+          >
+            <OfficeBuilding class="svg-16" />
+            <span>{{ $t(`SMS.enterpriseSet`) }}</span>
           </div>
+          <!-- 图层工坊（新方案：挪到企业设置里） -->
+          <div
+            v-if="false"
+            v-pageAuth="'LayerWorkshop'"
+            @click.stop="router.push('/Main/LayerWorkshop')"
+          >
+            <Files class="svg-16" />
+            <span>{{ $t(`SMS.layerWorkshop`) }}</span>
+          </div>
+          <!-- 退出系统 -->
           <div @click="quitSystem">
             <SwitchButton class="svg-16" />
             <span>{{ $t(`system.quitSystem`) }}</span>
@@ -145,7 +206,7 @@ export default {
     border-radius: 999px;
     cursor: pointer;
     position: relative;
-    margin-right: 10px;
+    margin-right: 4px;
     transition: all 0.2s ease-in-out;
     cursor: pointer;
     color: #070707;
@@ -158,6 +219,16 @@ export default {
     &:last-child {
       margin-right: 5px;
     }
+  }
+
+  .language-item {
+    border-right: 1px solid #dcdfe6;
+    border-left: 1px solid #dcdfe6;
+    padding: 0 10px;
+    margin-right: 20px;
+    margin-left: 10px;
+    line-height: 16px;
+    cursor: pointer;
   }
 
   .svg-bg {

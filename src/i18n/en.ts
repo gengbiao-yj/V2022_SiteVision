@@ -29,6 +29,8 @@ export default {
   SMS: {
     label: 'SMS',
     enterpriseInfo: 'Enterprise',
+    enterpriseSet: 'Enterprise Set',
+    layerWorkshop: 'Layer Workshop',
     brandMaintenance: 'Brand',
     userMaintenance: 'User',
     dataMaintenance: 'Data item',
@@ -43,6 +45,14 @@ export default {
   masterStation: {
     label: 'Master station'
   },
+  // 菜单栏 | 企业设置，对应语言
+  enterpriseSet: {
+    dictionary: 'Dictionary',
+    dictionaryVal: 'Dictionary Values',
+    editDictionary: 'Edit Dictionary',
+    addDictionary: 'Add Dictionary',
+    layerWorkshop: 'Layer Workshop'
+  },
   // 路由元信息 title 字段对应语言
   metaTitle: {
     dataList: 'Data management',
@@ -52,7 +62,9 @@ export default {
     businessCircle: 'Business circle table',
     systemManagement: 'System maintenance',
     accountSetting: 'Personal info',
-    mainMap: 'Map home'
+    mainMap: 'Map home',
+    enterpriseSettings: 'Enterprise Set',
+    layerSetting: 'Layer Setting'
   },
   // 按钮/开关文字对应语言
   btnSwitch: {
@@ -63,7 +75,12 @@ export default {
     btnDownLoad: 'Export',
     btnSave: 'Save',
     switchEdit: 'Edit',
-    columnShow: 'Column display'
+    columnShow: 'Column display',
+    btnConfirm: 'Confirm',
+    btnDelete: 'Delete',
+    btnEdit: 'Edit',
+    btnAdd: 'Add',
+    btnCancel: 'Cancel'
   },
   // 文字提示对应语言
   tooltip: {
@@ -118,6 +135,23 @@ export default {
   // 其他
   others: {
     load: 'loading...',
-    searchCriteria: 'Search Criteria'
+    searchCriteria: 'Search Criteria',
+    confirmDeleteRow: 'Delete this data?',
+    deletionCompletion: 'Delete Completion',
+    operationCancel: 'Operation Cancel',
+    warning: 'warning!',
+    ok: 'OK',
+    cancel: 'Cancel',
+    operationSuccess: 'Operation Success'
+  },
+  // 地图
+  map: {
+    measureDistance: 'Measure Distance',
+    measureArea: 'Measure Area',
+    closeMeasure: 'Close Measure',
+    markerPoint: 'Marker Point',
+    markerLine: 'Marker Line',
+    markerPolygon: 'Marker Polygon',
+    closeMarker: 'Close Marker'
   }
 };

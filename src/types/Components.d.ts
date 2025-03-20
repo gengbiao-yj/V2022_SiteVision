@@ -4,19 +4,19 @@
 
 /*  components 》 businessSelf 》 headerMenu
 ------------------------------------------------ */
-interface MenuItem {
+declare interface MenuItem {
   label: string;
   value?: string;
   path?: string;
 }
 
-interface POIItem {
+declare interface POIItem {
   name: string;
   title: string;
   items: Array<MenuItem>;
 }
 
-interface SystemSetType {
+declare interface SystemSetType {
   primaryColor: string; // 当前主题色
   darkHeaderColor: string; // 网页 header 深色背景
   historyPrimaryCol: Array<string>; // 历史主题色, max: 5
@@ -27,7 +27,7 @@ interface SystemSetType {
   languageIcons: Array<'#zhCn' | '#en'>; // 语言设置 icon 图标
 }
 
-interface TabsItem {
+declare interface TabsItem {
   title: string;
   name: string;
   path: string;

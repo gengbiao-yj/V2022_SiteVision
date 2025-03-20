@@ -82,6 +82,24 @@ const routes = [
           requireAuth: true
         }
       },
+      {
+        path: 'EnterpriseSettings',
+        name: 'EnterpriseSettings',
+        component: () => import('@/views/EnterpriseSettings/Index.vue'),
+        meta: {
+          title: 'metaTitle.enterpriseSettings',
+          requireAuth: true
+        }
+      },
+      {
+        path: 'LayerWorkshop',
+        name: 'LayerWorkshop',
+        component: () => import('@/views/LayerWorkshop/Index.vue'),
+        meta: {
+          title: 'metaTitle.layerWorkshop',
+          requireAuth: true
+        }
+      },
       /*  地图页面
       ------------------------------------------------ */
       {

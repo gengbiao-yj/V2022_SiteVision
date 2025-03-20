@@ -125,6 +125,15 @@ function dataTypeByTypeID(Data: { typeID: number }) {
   });
 }
 
+// 查询图例筛选数据
+function getLegendList(Data: { cusNo: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/common/legend',
+    method: 'get',
+    params: Data
+  });
+}
+
 /*  列表数据
 ------------------------------------------------ */
 // 机会点列表
@@ -235,6 +244,213 @@ function saveCusCity(Data: { cityCode: string; cusNo: string }) {
   });
 }
 
+// 获取字典表
+function getDistList(Data: {
+  cusNo: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/system/getDistList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取字典表根据状态查，不带分页，用于所属上级，字典tab项
+function getCustDistList(Data: { cusNo: string }) {
+  return http.request<ResponseResult<Array<Dictionary>>>({
+    url: '/system/getCustDistList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 保存字典设置
+function saveCustDist(Data: Dictionary) {
+  return http.request<ResponseResult<Array<Dictionary>>>({
+    url: '/system/saveCustDist',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 保存字典项设置
+function saveCustDistItemInfo(Data: DictionaryItem) {
+  return http.request<ResponseResult<number>>({
+    url: '/system/saveCustDistItemInfo',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 删除字典
+function delCustDist(Data: { distId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/system/delCustDist',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 删除字典项
+function delCustDistItem(Data: { itemId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/system/delCustDistItem',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取字典信息
+function getCustDistInfo(Data: { cusNo: string; distId: number }) {
+  return http.request<ResponseResult<Array<DictionaryItem>>>({
+    url: '/system/getCustDistInfo',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取字典的字典项列表
+function getCustDistItemList(Data: {
+  typeCode: string;
+  cusNo: string;
+  joinCode: string;
+  param: string;
+}) {
+  return http.request<ResponseResult<Array<DictionaryItem>>>({
+    url: '/system/getCustDistItemList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+/*  地图
+------------------------------------------------ */
+// 图例筛选 用于获取对于点、线、面图层数据
+function handleGetLayerData(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/sign',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+function handleGetSiteDetail(Data: {
+  cusNo: string;
+  siteId: number;
+  longitude: number;
+  latitude: number;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/mark/siteDetail',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取图层列表
+function getLayersList(Data: {
+  cusNo: string;
+  layerType: 10 | 20 | 30; // 对应点、线、面
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/getLayersList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取图层编辑-群组下拉项
+function getGroupList(Data: { cusNo: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/getGroupList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取图层编辑-自有数据下拉项
+function getSystemLayerData(Data: { layerType: 10 | 20 | 30 }) {
+  return http.request<ResponseResult<SysDataOption[]>>({
+    url: '/layers/getSystemLayerData',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 保存群组数据 delLayerGroup
+function saveGroupSort(Data: any[]) {
+  return http.request<ResponseResult<number>>({
+    url: '/layers/saveGroupSort ',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除群组 saveLayersBasicInfo
+function delLayerGroup(Data: { groupId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/layers/delLayerGroup',
+    // headers: {
+    //   'Content-Type': 'application/json;charset=UTF-8'
+    // },
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存图层信息
+function saveLayersBasicInfo(Data: any) {
+  return http.request<ResponseResult<number>>({
+    url: '/layers/saveLayersBasicInfo',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除图层
+function delLayersInfo(Data: { layerId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/layers/delLayersInfo',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 获取图层信息字段
+function getLayerAttributeInfo(Data: {
+  layerId: number;
+  dataCode: string | undefined;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/getLayerAttributeInfo',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 获取图层信息字段
+function saveLayerAttributeInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/saveLayerAttributeInfo',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -256,5 +472,25 @@ export {
   saveCusCity,
   dataTypeByTypeID,
   getUserAuthorities,
-  getCustInfo
+  getCustInfo,
+  getDistList,
+  delCustDist,
+  getCustDistInfo,
+  getLegendList,
+  handleGetLayerData,
+  getCustDistList,
+  saveCustDist,
+  getCustDistItemList,
+  saveCustDistItemInfo,
+  delCustDistItem,
+  handleGetSiteDetail,
+  getLayersList,
+  getGroupList,
+  getSystemLayerData,
+  saveGroupSort,
+  delLayerGroup,
+  saveLayersBasicInfo,
+  delLayersInfo,
+  getLayerAttributeInfo,
+  saveLayerAttributeInfo
 };

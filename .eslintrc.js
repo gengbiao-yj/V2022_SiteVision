@@ -16,7 +16,9 @@ module.exports = {
     './.eslintrc-auto-import.json'
   ],
   parserOptions: {
-    ecmaVersion: 2020
+    ecmaVersion: 2020,
+    tsconfigRootDir: __dirname,
+    project: ['./tsconfig.json']
   },
   // 自定义eslint规则
   rules: {
@@ -80,7 +82,7 @@ module.exports = {
       }
     ], // else必须和反花括号一行
     curly: [2, 'multi-line'], // 多行 if 语句的的括号不能省
-    'no-undef': 2, // 使用浏览器全局变量时加上 window. 前缀
+    'no-undef': 'off', // 使用浏览器全局变量时加上 window. 前缀
     'no-multiple-empty-lines': [
       2,
       {

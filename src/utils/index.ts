@@ -31,7 +31,7 @@ export class JudgeDataType {
     const str = Object.prototype.toString.call(o);
     return str.match(/\[object (.*?)\]/)![1].toLocaleLowerCase();
   }
-  public judgeType(o: any, type: typeof this.types[number]) {
+  public judgeType(o: any, type: (typeof this.types)[number]) {
     return type.toLowerCase() === this.getType(o);
   }
 }
@@ -141,6 +141,17 @@ function dataURLToBlob(dataurl: string) {
   });
 }
 
+// 获取字典对应字符串
+function getDictLabel(
+  dict: any,
+  code: string,
+  codeKey: string,
+  labelKey: string
+) {
+  const dictValue = dict.find((item: any) => item[codeKey] === code);
+  return dictValue ? dictValue[labelKey] : '';
+}
+
 export {
   dataType,
   cryptoData,
@@ -157,5 +168,6 @@ export {
   calculateCenter,
   getArea,
   getLength,
-  createGeoJSONCircle
+  createGeoJSONCircle,
+  getDictLabel
 };

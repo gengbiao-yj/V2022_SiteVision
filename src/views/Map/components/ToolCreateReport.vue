@@ -107,7 +107,7 @@ export default {
     v-model="activeName"
     tabPosition="left"
     class="report-tabs"
-    style="height: 215px"
+    style="height: 215px; padding-bottom: 8px"
   >
     <el-tab-pane label="等时圈" name="Isochronous">
       <!-- 等时圈类型 -->

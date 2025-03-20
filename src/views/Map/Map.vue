@@ -9,6 +9,9 @@ import toolChangeStyle from '@/views/Map/components/ToolChangeStyle.vue';
 import toolMeasure from '@/views/Map/components/ToolMeasure.vue';
 import toolMapImg from '@/views/Map/components/ToolMapImg.vue';
 import toolCreateReport from '@/views/Map/components/ToolCreateReport.vue';
+import toolLayerFilter from '@/views/Map/components/ToolLayerFilter.vue';
+import toolMarker from '@/views/Map/components/ToolMarker.vue';
+import toolFilter from '@/views/Map/components/ToolFilter.vue';
 
 const { map, mapContainer } = UseInitMap();
 /*  菜单折叠展开，变更地图尺寸
@@ -28,8 +31,21 @@ const changeStyle = ref();
 const measure = ref();
 const mapImg = ref();
 const createReport = ref();
+const layerFilter = ref();
+const layerMarked = ref();
+const searchData = ref();
+
 const toolAccordion = (index: number) => {
-  const tools = [loactionOrigin, changeStyle, measure, mapImg, createReport];
+  const tools = [
+    loactionOrigin,
+    changeStyle,
+    measure,
+    mapImg,
+    createReport,
+    layerFilter,
+    layerMarked,
+    searchData
+  ];
   tools.forEach((e, i) => {
     if (i !== index) {
       e.value.visible = false;
@@ -48,7 +64,7 @@ export default {
     <div class="map" ref="mapContainer"></div>
     <!-- 地图缩放按钮 -->
     <tool-nav />
-    <!-- 点位到当前所在城市 -->
+    <!-- 定位到当前所在城市 -->
     <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
     <!-- 切换地图 -->
     <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
@@ -59,10 +75,13 @@ export default {
       title="测量工具"
       :clickAway="false"
       svg="#ruler"
+      :show-header="false"
       :bottom="155"
       @toolAccordion="toolAccordion(2)"
     >
-      <tool-measure />
+      <template #default="{ onClose }">
+        <tool-measure @close="onClose" />
+      </template>
     </toolBox>
     <!-- 截图工具 -->
     <toolBox
@@ -89,6 +108,49 @@ export default {
     >
       <tool-create-report />
     </toolBox>
+    <!-- 图例筛选 -->
+    <toolBox
+      ref="layerFilter"
+      tooltip="图例筛选"
+      title="图例筛选"
+      :clickAway="false"
+      svg="#mindmap-list"
+      :top="155"
+      striangle="left-top"
+      @toolAccordion="toolAccordion(5)"
+    >
+      <tool-layer-filter />
+    </toolBox>
+    <!-- 图例标注 -->
+    <toolBox
+      ref="layerMarked"
+      tooltip="图例标注"
+      title="图例标注"
+      :clickAway="false"
+      svg="#biaozhu"
+      :show-header="false"
+      :top="110"
+      striangle="left-top"
+      @toolAccordion="toolAccordion(6)"
+    >
+      <template #default="{ onClose }">
+        <tool-marker @close="onClose" />
+      </template>
+    </toolBox>
+    <!-- 搜索 -->
+    <toolBox
+      ref="searchData"
+      tooltip="搜索"
+      title="搜索"
+      :clickAway="false"
+      svg="#search"
+      :top="65"
+      striangle="left-top"
+      width="360px"
+      @toolAccordion="toolAccordion(6)"
+    >
+      <tool-filter />
+    </toolBox>
   </div>
 </template>
 
@@ -97,6 +159,7 @@ export default {
   width: 100%;
   height: 100%;
   position: relative;
+  //background-color: blue;
   > .map {
     @include box-size(100%, 100%);
   }

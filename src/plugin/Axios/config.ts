@@ -3,10 +3,12 @@
 const baseUrl = {
   uatProxy: '/uatProxy', // 本地开发(代理跨域 ：锐力对接址见测试环境)
   prodProxy: '/prodProxy', // 本地开发(代理跨域 ：锐力对接址见正式环境)
-  uat: 'http://test.sitesvision.cn/api/planning', // 锐力对接址见测试环境
+  test: 'http://test.sitesvision.cn/api/planning', // 锐力对接址见测试环境
   // product: 'http://pt.rls.com.cn:28089/api', // 锐力对接址见正式环境
-  product: 'http://139.196.150.164:80/api', // 锐力对接址见正式环境,由我的测试服务器转发
-  dev: 'http://test.sitesvision.cn/api/planning', // 49演示环境API
+  product: 'http://sitesvision.cn/api/planning', // 生产环境
+  dev: 'http://test.sitesvision.cn/api/planning', // 测试环境
+  // dev: 'http://sitesvision.cn/api/planning', // 生产环境
+  // dev: 'http://192.168.0.65:7081', // 明辉电脑
   postMessage: '*' // Postmessage 父页面通用地址
 };
 
@@ -21,13 +23,15 @@ Object.entries(baseUrl).map(([key, value]) => {
 ------------------------------------------------ */
 export const AMAP = {
   // 高德地图 key
-  AMAP_WEBKEY: '232be979602bea9df4ef2f8d7b4c30f5',
+  // AMAP_WEBKEY: '232be979602bea9df4ef2f8d7b4c30f5',
+  AMAP_WEBKEY: 'bb791a77a815488505f6c6cfab302b64',
   // mapbox token
   AMAP_ACCESSTOKEN:
     'pk.eyJ1IjoiZnV5aXlvbmciLCJhIjoiY2s5M3U5cHl0MDJnZjNkbzBrNGI2emNycSJ9.iXNKWmed2otDqeIVchxiJw',
   //高德矢量+路网+标注
   AMAP_VECTORNROAD:
-    'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&scl=1&style=7&x={x}&y={y}&z={z}',
+    // 'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&scl=1&style=7&x={x}&y={y}&z={z}',
+    'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
   //高德标注+路网
   AMAP_ROAD:
     'https://webst01.is.autonavi.com/appmaptile?x={x}&y={y}&z={z}&lang=zh_cn&size=1&scale=1&style=8',

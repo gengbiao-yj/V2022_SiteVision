@@ -181,7 +181,7 @@ export default {
     element-loading-background="rgba(100,100,100,0.4)"
     :element-loading-text="$t(`others.load`)"
   >
-    <sv-table-filter :title="$t(`metaTitle.businessCircle`)">
+    <sv-table-filter :title="$t(`others.searchCriteria`)">
       <template #form>
         <el-form
           :inline="true"

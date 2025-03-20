@@ -10,6 +10,8 @@ import { getLength, getArea } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
 
+const emit = defineEmits(['close']);
+
 const measure = ref<'1' | '2' | '3'>('3'); // 测量工具类别：1- 测距离 2- 测面积 3- 初始状态
 
 /**
@@ -303,7 +305,8 @@ const measureMoveArea = (e: MapMouseEvent) => {
     const fillMovePoints = [[...MApoints, point, MApoints[0]]];
     const index = MAFillLayer.features.length - 1;
     MAFillLayer.changeIndexFeature(index, fillMovePoints);
-    MLTooltipEl.innerText = getArea(MApoints, point);
+    const area = getArea(MApoints, point);
+    MLTooltipEl.innerText = `面积：${area} - 【右键结束测量】`;
   }
   MLTooltip.setLngLat(point);
 };
@@ -373,6 +376,12 @@ const measureArea = () => {
   map.value.on('click', measureAreaLeftClick);
   map.value.once('contextmenu', measureAreaRightClick);
 };
+
+// 选取测量工具
+const handleClickTool = (index: number) => {
+  measure.value = index;
+  selectMeasure();
+};
 </script>
 <script lang="ts">
 export default {
@@ -381,10 +390,56 @@ export default {
 </script>
 
 <template>
-  <el-radio-group v-model="measure" size="large" @change="selectMeasure">
-    <el-radio label="1" size="large">测量距离</el-radio>
-    <el-radio label="2" size="large">测量面积</el-radio>
-  </el-radio-group>
+  <div class="measure-container">
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.measureDistance')"
+      placement="top-start"
+    >
+      <div class="measure-item" @click="handleClickTool('1')">
+        <svg class="icon svg-20" aria-hidden="true">
+          <use href="#xianduan"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.measureArea')"
+      placement="top-start"
+    >
+      <div class="measure-item" @click="handleClickTool('2')">
+        <svg class="icon svg-20" aria-hidden="true">
+          <use href="#huaduobianxing"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.closeMeasure')"
+      placement="top-start"
+    >
+      <div class="measure-item mg-l-a" @click="emit('close')">
+        <svg class="icon svg-20" aria-hidden="true">
+          <use href="#close-one-gddcimmp"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+  </div>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.measure-container {
+  @include flex(row, flex-start, center);
+
+  .measure-item {
+    @include box-size(30px, 30px);
+    @include flex(row, center, center);
+    margin: 0 8px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: #dedede;
+    }
+  }
+}
+</style>

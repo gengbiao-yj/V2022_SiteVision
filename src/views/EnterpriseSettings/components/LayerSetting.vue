@@ -1,0 +1,511 @@
+<!-- 图层设置 -->
+<script setup lang="ts">
+import {
+  getLayersList,
+  getGroupList,
+  getSystemLayerData,
+  saveLayersBasicInfo,
+  delLayersInfo
+} from '@/apis/user';
+import { basicStore } from '@/pinia';
+import type { UploadProps } from 'element-plus';
+import { BASE_URL, urlKey } from '@/plugin/Axios/config';
+import AddGroup from '@/views/EnterpriseSettings/components/AddGroup.vue';
+import EditLayerFields from '@/views/EnterpriseSettings/components/EditLayerFields.vue';
+import type { FormInstance } from 'element-plus';
+import { ElMessageBox, ElMessage } from 'element-plus';
+
+const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
+const baseURLArr = baseURL?.split('.cn/') as string[];
+const fileUrl = `${baseURLArr[0]}.cn/`;
+const layerSetRootRef = ref<HTMLElement>();
+const userInfo = basicStore.getUserInfo();
+const layerType = ref<10 | 20 | 30>(10); // 图层类型切换
+const layerList = ref<any[]>([]); // 图层列表
+const layerDisplayContainerH = ref<number>(500); // 图层列表容器高度
+const editDialog = ref<boolean>(false); // 编辑图层信息弹窗
+const addGroupVisible = ref<boolean>(false); // 编辑群组弹窗
+const editLayerFieldsVisible = ref<boolean>(false); // 编辑图层字段弹窗
+const editLayerFieldsId = ref<number>(0); // 编辑图层字段的图层 ID
+const editLayerFieldsDataCode = ref<string | undefined>(''); // 编辑图层字段的内置已有数据 code
+const dialogTitle = ref<string>(''); // 编辑图层信息弹窗标题（新增 | 编辑）
+const layerInfo = ref<any>({}); // 编辑图层信息弹窗数据
+const sysDataOption = ref<SysDataOption[]>([]); // 系统内置数据下拉项
+const groupListOption = ref<any>([]); // 群组下拉项
+const layerEditRule = reactive<any>({}); // 编辑图层信息表单验证规则
+const layerInfoForm = ref<FormInstance>(); // 编辑图层信息表单 ref
+// 遍历生成编辑图层信息表单验证规则
+const layerEditRuleProps = [
+  'icon',
+  'groupId',
+  'layerName',
+  'dataCode',
+  'isSystemData',
+  'layerType'
+];
+layerEditRuleProps.forEach(e => {
+  layerEditRule[e] = [
+    {
+      required: true,
+      message: '请填选内容！',
+      trigger: 'blur'
+    }
+  ];
+});
+
+// 根据图层类型获取图层列表
+const handleGetLayerList = async () => {
+  const { code, data } = await getLayersList({
+    layerType: layerType.value,
+    cusNo: userInfo.cusNo
+  });
+  if (code === 200) {
+    layerList.value = data;
+  }
+};
+handleGetLayerList();
+
+/*
+ * 新建图层
+ * @param type 0：新建，1：编辑
+ */
+const handleEditLayer = (type: 0 | 1, item: any) => {
+  dialogTitle.value = type === 0 ? '新建图层' : '编辑图层';
+  type === 0 && (layerInfo.value = {});
+  type === 0 && (layerInfo.value.cusNo = userInfo.cusNo);
+  type === 1 && (layerInfo.value = item);
+  handleGetGroupList();
+  handleGetSystemLayerData(layerType.value);
+  editDialog.value = true;
+};
+
+// 获取群组下拉项
+const handleGetGroupList = async () => {
+  getGroupList({
+    cusNo: userInfo.cusNo
+  }).then(res => {
+    const { code, data } = res;
+    code === 200 && (groupListOption.value = data);
+  });
+};
+
+// 获取系统内置数据下拉项
+const handleGetSystemLayerData = (layerType: 10 | 20 | 30) => {
+  getSystemLayerData({
+    layerType: layerType
+  }).then(res => {
+    const { code, data } = res;
+    code === 200 && (sysDataOption.value = data);
+  });
+};
+
+// 图层信息编辑- 类型改变时获取系统内置数据下拉项
+const handleLayerInfoTypeChange = (type: 10 | 20 | 30) => {
+  handleGetSystemLayerData(type);
+};
+
+// 图层信息编辑- 选择系统内置数据时绑定设置信息
+const handleChangeLayerSystemData = (dataCode: string) => {
+  const sysData = sysDataOption.value.find(item => item.dataCode === dataCode);
+  if (sysData) {
+    layerInfo.value.layerName = sysData.layerName; // Icon，DataCode，SelectSQL，AddSQL，DeleteSQL，UpdateSQL
+    layerInfo.value.icon = sysData.icon;
+    layerInfo.value.selectSQL = sysData.selectSQL;
+    layerInfo.value.addSQL = sysData.addSQL;
+    layerInfo.value.deleteSQL = sysData.deleteSQL;
+    layerInfo.value.updateSQL = sysData.updateSQL;
+    layerInfo.value.brandCode = sysData.brandCode;
+  }
+};
+
+// 图层图标上传前约束
+const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
+  // if (rawFile.type !== 'image/jpeg') {
+  //   ElMessage.error('Avatar picture must be JPG format!');
+  //   return false;
+  // } else
+  if (rawFile.size / 1024 / 1024 > 2) {
+    ElMessage.error('图标大小不得超过2MB！');
+    return false;
+  }
+  return true;
+};
+
+// 图标上传成功后处理
+const handleAvatarSuccess: UploadProps['onSuccess'] = (res, uploadFile) => {
+  if (res.code === 200) {
+    layerInfo.value.icon = res.data;
+  }
+};
+
+// 删除图层
+const handleDeleteLayer = (id: number) => {
+  ElMessageBox.confirm('确定要删除该图层吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    delLayersInfo({
+      layerId: id
+    }).then(res => {
+      if (res.code === 200) {
+        ElMessage.success('删除成功！');
+        handleGetLayerList();
+      }
+    });
+  });
+};
+
+// 保存图层信息
+const handleSaveLayerInfo = () => {
+  layerInfoForm.value?.validate(async valid => {
+    if (valid) {
+      saveLayersBasicInfo(layerInfo.value).then(res => {
+        if (res.code === 200) {
+          ElMessage.success('保存成功！');
+          editDialog.value = false;
+          handleGetLayerList();
+        }
+      });
+    }
+  });
+};
+
+// 编辑图层信息字段
+const handleEditLayerFields = (e: any) => {
+  editLayerFieldsId.value = e.id;
+  editLayerFieldsDataCode.value = e.dataCode;
+  editLayerFieldsVisible.value = true;
+};
+
+onMounted(() => {
+  if (layerSetRootRef.value) {
+    layerDisplayContainerH.value = layerSetRootRef.value.clientHeight - 52 - 49;
+  }
+});
+</script>
+<script lang="ts">
+export default {
+  name: 'LayerSetting'
+};
+</script>
+
+<template>
+  <div ref="layerSetRootRef" class="layer-set-container">
+    <el-row class="type-change-row">
+      <label style="width: 120px; line-height: 32px">图层类型：</label>
+      <el-radio-group v-model="layerType">
+        <el-radio :label="10">点</el-radio>
+        <el-radio :label="20">线</el-radio>
+        <el-radio :label="30">面</el-radio>
+      </el-radio-group>
+    </el-row>
+    <el-divider />
+    <div
+      class="layer-display-container"
+      :style="{ height: layerDisplayContainerH + 'px' }"
+    >
+      <el-card v-for="(e, i) in layerList" :key="i" shadow="hover">
+        <!-- 背景图 -->
+        <el-image
+          class="layer-setting-bg-image"
+          :src="require('../../../../public/resource/imgs/layerDisplay.png')"
+        />
+        <!-- 图层名称 -->
+        <div class="layer-type-name">{{ e.layerTypeName }}</div>
+        <!-- 图层简要信息 -->
+        <div class="layer-info">
+          <span>{{ e.groupName }}</span>
+          <span>{{ e.isSystemDataName }}</span>
+          <span v-if="e.isSystemData === 1">{{ e.systemDataName }}</span>
+        </div>
+        <!-- 点位图层示意 -->
+        <div class="layer-icon">
+          <el-image
+            v-if="e.layerType === 10"
+            :src="fileUrl + e.icon"
+            style="width: 50px"
+          />
+          <span>{{ e.layerName }}</span>
+        </div>
+        <!-- 操作菜单 -->
+        <el-dropdown placement="bottom-start" class="layer-setting-menu">
+          <el-icon size="20px" style="cursor: pointer"><MoreFilled /></el-icon>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleEditLayer(1, e)"
+                >编辑图层信息</el-dropdown-item
+              >
+              <el-dropdown-item @click="handleEditLayerFields(e)"
+                >编辑属性字段</el-dropdown-item
+              >
+              <el-dropdown-item @click="handleDeleteLayer(e.id)"
+                >删除图层</el-dropdown-item
+              >
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </el-card>
+      <!-- 图层新增 -->
+      <el-card
+        shadow="hover"
+        style="cursor: pointer"
+        @click.native="handleEditLayer(0)"
+      >
+        <el-icon class="add-icon" :size="45"><Plus /></el-icon>
+      </el-card>
+    </div>
+
+    <!-- 编辑、新建图层 -->
+    <el-dialog v-model="editDialog" width="30%" :show-close="false">
+      <template #header>
+        <div class="dialog-header">
+          <span>{{ dialogTitle }}</span>
+          <el-button
+            size="small"
+            style="margin-left: auto"
+            @click="editDialog = false"
+            >关闭</el-button
+          >
+          <el-button size="small" type="primary" @click="handleSaveLayerInfo"
+            >确认</el-button
+          >
+        </div>
+      </template>
+      <el-form
+        ref="layerInfoForm"
+        label-width="120px"
+        label-position="left"
+        :model="layerInfo"
+        :rules="layerEditRule"
+        size="small"
+      >
+        <el-form-item label="图层类型：" prop="layerType">
+          <el-radio-group
+            v-model="layerInfo.layerType"
+            @change="handleLayerInfoTypeChange"
+          >
+            <el-radio :label="10">点</el-radio>
+            <el-radio :label="20">线</el-radio>
+            <el-radio :label="30">面</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="系统内置数据：" prop="isSystemData">
+          <el-radio-group v-model="layerInfo.isSystemData">
+            <el-radio :label="1">是</el-radio>
+            <el-radio :label="0">否</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item
+          v-if="layerInfo.isSystemData === 1"
+          label="选择数据："
+          prop="dataCode"
+        >
+          <el-select
+            v-model="layerInfo.dataCode"
+            style="width: 100%"
+            @change="handleChangeLayerSystemData"
+          >
+            <el-option
+              v-for="item in sysDataOption"
+              :key="item.brandCode"
+              :label="item.brandCode"
+              :value="item.dataCode"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="图层名称：" prop="layerName">
+          <el-input v-model="layerInfo.layerName" />
+        </el-form-item>
+        <el-form-item label="所属群组：" prop="groupId">
+          <el-select
+            v-model="layerInfo.groupId"
+            style="width: calc(100% - 90px)"
+          >
+            <el-option
+              v-for="item in groupListOption"
+              :key="item.id"
+              :label="item.groupName"
+              :value="item.id"
+            />
+          </el-select>
+          <el-button
+            style="width: 80px; margin-left: 10px"
+            @click="addGroupVisible = true"
+            >群组管理</el-button
+          >
+        </el-form-item>
+        <el-form-item label="图标：" prop="icon">
+          <el-input v-show="false" v-model="layerInfo.icon" />
+          <el-upload
+            class="icon-uploader"
+            :action="`${baseURL}/layers/uploadIcon`"
+            :show-file-list="false"
+            :on-success="handleAvatarSuccess"
+            :before-upload="beforeAvatarUpload"
+          >
+            <el-image
+              v-if="layerInfo.icon"
+              :src="fileUrl + layerInfo.icon"
+              class="avatar"
+              @click.stop
+            />
+            <el-icon
+              v-if="layerInfo.icon"
+              class="delete-icon"
+              @click.stop="layerInfo.icon = ''"
+              ><Delete
+            /></el-icon>
+            <el-icon v-else class="uploader-icon"><Plus /></el-icon>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+    </el-dialog>
+    <!-- 新增群组 -->
+    <add-group v-model="addGroupVisible" @update-group="handleGetGroupList" />
+    <!-- 编辑图层信息字段 -->
+    <edit-layer-fields
+      v-model="editLayerFieldsVisible"
+      :layer-id="editLayerFieldsId"
+      :data-code="editLayerFieldsDataCode"
+    />
+  </div>
+</template>
+
+<style scoped lang="scss">
+.layer-set-container {
+  height: 100%;
+
+  .type-change-row {
+    padding-top: 20px;
+    padding-left: 20px;
+  }
+
+  &::v-deep {
+    .el-dialog__header {
+      margin-right: 0 !important;
+    }
+
+    .table-box {
+      margin-top: 0;
+    }
+  }
+}
+
+// 图层展示容器
+.layer-display-container {
+  @include flex(row, flex-start, flex-start);
+  padding: 20px;
+  flex-wrap: wrap;
+  width: auto;
+  overflow-y: auto;
+
+  &::v-deep {
+    .el-card {
+      width: 380px;
+      height: 180px;
+      padding: 0;
+      position: relative;
+      margin: 10px;
+      .el-card__body {
+        padding: 0 !important;
+        > .layer-setting-bg-image {
+          width: 380px;
+          height: 180px;
+        }
+
+        .layer-type-name {
+          @include box-size(32px, 32px);
+          border-radius: 5px;
+          background-color: #0066ff;
+          text-align: center;
+          line-height: 32px;
+          color: #fff;
+          font-size: 15px;
+          font-weight: 600;
+          position: absolute;
+          top: 0;
+          left: 0;
+        }
+
+        .layer-info {
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          padding: 5px;
+          background-color: #f0f8ffb0;
+          color: #000;
+          font-size: 14px;
+          @include flex(row, space-around, center);
+        }
+
+        > .layer-icon {
+          @include abs-position(true);
+          @include flex(column, flex-start, center);
+
+          > span {
+            border: 1px solid #999999;
+            background-color: white;
+            border-radius: 5px;
+            padding: 3px 5px;
+            font-size: 13px;
+            font-weight: 600;
+          }
+        }
+
+        > .add-icon {
+          margin-top: 67.5px;
+          margin-left: 167.5px;
+        }
+
+        > .layer-setting-menu {
+          position: absolute;
+          top: 0;
+          right: 5px;
+        }
+      }
+    }
+  }
+}
+
+// 图层信息编辑弹窗标题
+.dialog-header {
+  @include flex(row, flex-start, center);
+}
+
+// 上传图标
+.icon-uploader {
+  &::v-deep {
+    .el-upload {
+      width: 100px;
+      height: 100px;
+      border: 1px dashed #efefef;
+      border-radius: 6px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: var(--el-transition-duration-fast);
+    }
+
+    .el-upload:hover {
+      border-color: var(--el-color-primary);
+    }
+
+    .el-icon.uploader-icon {
+      font-size: 28px;
+      color: #8c939d;
+      text-align: center;
+    }
+
+    .el-icon.delete-icon {
+      font-size: 16px;
+      color: #ff1919;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      cursor: pointer;
+    }
+  }
+}
+</style>

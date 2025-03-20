@@ -5,7 +5,7 @@
 /*  业务 - 定义后台返回数据的泛型；<T> 业务数据泛型
 ------------------------------------------------ */
 // 接口请求统一返回的数据结构
-interface ResponseResult<T> {
+declare interface ResponseResult<T> {
   code: number;
   message: string;
   data: T;
@@ -14,7 +14,7 @@ interface ResponseResult<T> {
 /*  业务 - User 模块各接口返回数据泛型
 ------------------------------------------------ */
 // 登录接口
-interface UserLogin {
+declare interface UserLogin {
   avatar: string; // 头像路径
   positionID: number; // 职务ID
   token: string;
@@ -32,7 +32,7 @@ interface UserLogin {
 /*  业务 - 通用模块各接口返回数据泛型
 ------------------------------------------------ */
 // 省市区查询接口
-interface DataArea {
+declare interface DataArea {
   cnName: string;
   code: string;
   createDate: string;
@@ -45,7 +45,7 @@ interface DataArea {
 }
 
 // 图片上传
-interface UploadImg {
+declare interface UploadImg {
   message: string;
   url: string;
 }
@@ -53,7 +53,7 @@ interface UploadImg {
 /*  业务 - 列表模块各接口的返回数据泛型
 ------------------------------------------------ */
 // 机会点列表接口、门店列表接口
-interface ListView {
+declare interface ListView {
   rows: Array; // 表格数据
   total: number; // 总数
 }
@@ -61,14 +61,14 @@ interface ListView {
 /*  业务 - 系统管理模块各接口返回数据泛型
 ------------------------------------------------ */
 // 企业信息
-interface CompanyInfo {
+declare interface CompanyInfo {
   backImg: string; // 背景图
   cusName: string; // 企业名称
   logo: string; // 企业logo
 }
 
 // 品牌信息
-interface BrandInfo {
+declare interface BrandInfo {
   brandCode: string;
   brandId: number;
   cnName: string;
@@ -80,13 +80,13 @@ interface BrandInfo {
 }
 
 // 企业、品牌集合信息
-interface Company {
+declare interface Company {
   brandList: Array<BrandInfo>;
   companyInfo: CompanyInfo;
 }
 
 // 图层样式信息
-interface MapStyle {
+declare interface MapStyle {
   cusNo: string; // 企业代码
   fillColor: string; // 填充色
   fillOpacity: string; // 填充色透明度
@@ -101,7 +101,7 @@ interface MapStyle {
 }
 
 // 城市信息
-interface CityInfo {
+declare interface CityInfo {
   cnName: string;
   code: string;
   createDate: string;
@@ -114,15 +114,29 @@ interface CityInfo {
 }
 
 // 城市维护
-interface CusCityList {
+declare interface CusCityList {
   allCityList: Array<CityInfo>;
   selectCityList: Array<CityInfo>;
+}
+
+// 字典
+declare interface Dictionary {
+  id: number;
+  code: string;
+  name: string;
+  cusNo: string;
+  createDate: string;
+  creator: string;
+  joinCode: string;
+  joinCodeName: string;
+  statusName: string;
+  status: 0 | 1;
 }
 
 /*  第三方 - 高德地图
 ------------------------------------------------ */
 // IP 定位
-interface AmapV3IP {
+declare interface AmapV3IP {
   city: string; // 城市名称
   province: string; // 省份名称
   rectangle: string; // 城市所在矩形区域，左下右上对标对坐标集
@@ -134,3 +148,33 @@ interface AmapV3IP {
   }; // rectangle 算出的中心点
 }
 
+declare interface SysDataOption {
+  addSQL: string;
+  brandCode: string;
+  dataCode: string;
+  deleteSQL: string;
+  icon: string;
+  id: number;
+  layerName: string;
+  layerType: string;
+  selectSQL: string;
+  updateSQL: string;
+}
+
+// 地址查询
+declare interface Inputtips {
+  count: string;
+  info: string;
+  infocode: string;
+  status: '0' | '1'; // 返回状态值;
+  tips: Array<{
+    adcode: string;
+    address: string;
+    city: Array<any>;
+    district: string;
+    id: string;
+    location: string;
+    name: string;
+    typeCode: string;
+  }>;
+}

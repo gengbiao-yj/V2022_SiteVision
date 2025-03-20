@@ -19,6 +19,30 @@ const amapIP = async () => {
   }
 };
 
+// 地址搜索
+const inputtips = async (
+  keywords: string,
+  datatype: string,
+  location: string
+) => {
+  try {
+    const { data } = await axios.get(
+      'https://restapi.amap.com/v3/assistant/inputtips',
+      {
+        params: {
+          key: AMAP.AMAP_WEBKEY,
+          keywords,
+          datatype,
+          location
+        }
+      }
+    );
+    return Promise.resolve(data) as Promise<Inputtips>;
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
 // mapbox isochrone 导航 - 交通工具行驶范围计算
 const mapBoxIsochrone = async (
   type: 'walking' | 'cycling' | 'driving',
@@ -47,4 +71,4 @@ const mapBoxIsochrone = async (
   }
 };
 
-export { amapIP, mapBoxIsochrone };
+export { amapIP, mapBoxIsochrone, inputtips };

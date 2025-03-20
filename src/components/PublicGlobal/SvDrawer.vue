@@ -8,6 +8,10 @@ const props = defineProps({
   modelValue: {
     type: Boolean,
     require: true
+  },
+  width: {
+    type: Number,
+    default: 380
   }
 });
 
@@ -18,7 +22,7 @@ watch(
   () => props.modelValue,
   (val: boolean) => (show.value = val)
 );
-const arg = [0, 360, 0];
+const arg = [0, props.width, 0];
 
 const changeShow = () => {
   show.value = !show.value;
@@ -32,17 +36,9 @@ const changeShow = () => {
       class="content-aside"
       :class="{ 'aside-collapse': !show }"
     >
-      <svg
-        v-rotateY:180="true"
-        class="icon svg-40 collapse-icon"
-        aria-hidden="true"
-        @click="changeShow"
-      >
-        <use href="#icon-zuohua"></use>
-      </svg>
-
       <div class="content-title">
-        {{ props.title }}
+        <span>{{ props.title }}</span>
+        <el-icon @click="changeShow"><Close /></el-icon>
       </div>
       <slot name="default"></slot>
     </div>
@@ -70,20 +66,19 @@ export default {
   border-bottom-left-radius: 8px;
   overflow: hidden;
 
-  > .collapse-icon {
-    position: absolute;
-    left: -15px;
-    top: calc(50% - 20px);
-    cursor: pointer;
-  }
-
   > .content-title {
+    @include flex(row, space-between, center);
     font-size: 18px;
     font-weight: bolder;
     color: #666666;
     height: 30px;
     line-height: 20px;
     border-bottom: 1px solid #cccccc;
+    padding-bottom: 5px;
+
+    > i {
+      cursor: pointer;
+    }
   }
 }
 

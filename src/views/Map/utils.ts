@@ -37,10 +37,12 @@ class IMap extends Map {
 ------------------------------------------------ */
 const mapContainer = ref() as Ref<HTMLDivElement>; // 地图容器
 export const map = ref() as Ref<IMap>; // 地图实例
-export const initZoom = 9.0; // 初始缩放等级
+export const initZoom = 11.0; // 初始缩放等级
 export const minZoom = 3.0;
 export const maxZoom = 17.0;
 export const maxZoomCorrection = 17.4;
+export const mapLoadHandleFnc = [] as Array<Function>;
+export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图层实例合集
 
 /**
  * 高德 IP 定位获取浏览器环境所在地址定位
@@ -256,6 +258,14 @@ export function UseInitMap() {
     // createNav(_map.value);
     mapOnWheel(_map.value);
     mapOnMouseMove(_map.value);
+    _map.value.once('load', () => {
+      mapLoadHandleFnc.forEach(fnc => fnc());
+    });
+  });
+
+  onBeforeUnmount(() => {
+    mapLoadHandleFnc.length = 0;
+    layerCollection = {};
   });
 
   return {
@@ -408,7 +418,7 @@ export class CreateImgMarkerLayer extends CreateLayer {
   }
   // 地图增加图片
   public createMapImage() {
-    if (map.value.hasImage(this.key + 'image')) return;
+    if (map.value.hasImage(this.key + 'image') || !this.imgPath) return;
     map.value.loadImage(this.imgPath, (err, img) => {
       if (err) throw err;
       if (img) {
@@ -431,7 +441,7 @@ export class CreateImgMarkerLayer extends CreateLayer {
           source: `${this.key}`,
           paint: _paint,
           layout: {
-            'icon-image': `${this.key}image`,
+            'icon-image': this.imgPath ? `${this.key}image` : ['get', 'icon'], // 创建图层时，未指定图层统一iconImage，则使用features数据内自定义iconImage
             'icon-size': this.iconSize,
             'icon-offset': [0, -20],
             'icon-allow-overlap': true
@@ -498,4 +508,21 @@ export const createGeoJSONCircle = (
   }
   ret.push(ret[0]);
   return ret;
+};
+
+/**
+ * 地图增加图片
+ * @param {String} key 图片key
+ * @param {String} url 图片url
+ */
+export const createMapImage = (key: string, url: string) => {
+  if (map.value.hasImage(key) || !url) return;
+  map.value.loadImage(url, (err, img) => {
+    if (err) throw err;
+    if (img) {
+      map.value.addImage(key, img);
+    } else {
+      throw new Error('image is undefined');
+    }
+  });
 };

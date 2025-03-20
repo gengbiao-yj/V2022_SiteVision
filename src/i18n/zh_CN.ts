@@ -29,6 +29,8 @@ export default {
   SMS: {
     label: '系统管理',
     enterpriseInfo: '企业维护',
+    enterpriseSet: '企业设置',
+    layerWorkshop: '图层工坊',
     brandMaintenance: '品牌信息',
     userMaintenance: '用户维护',
     dataMaintenance: '数据项维护',
@@ -43,6 +45,14 @@ export default {
   masterStation: {
     label: '企业驾驶舱'
   },
+  // 菜单栏 | 企业设置，对应语言
+  enterpriseSet: {
+    dictionary: '数据字典',
+    dictionaryVal: '字典值',
+    editDictionary: '编辑字典',
+    addDictionary: '新增字典',
+    layerWorkshop: '图层工坊'
+  },
   // 路由元信息 title 字段对应语言
   metaTitle: {
     dataList: '数据管理',
@@ -52,7 +62,9 @@ export default {
     businessCircle: '已有商圈列表',
     systemManagement: '系统维护',
     accountSetting: '个人信息',
-    mainMap: '地图主页'
+    mainMap: '地图主页',
+    enterpriseSettings: '企业设置',
+    layerSetting: '图层设置'
   },
   // 按钮/开关文字对应语言
   btnSwitch: {
@@ -63,7 +75,12 @@ export default {
     btnDownLoad: '导出',
     btnSave: '保存',
     switchEdit: '编辑',
-    columnShow: '展示列'
+    columnShow: '展示列',
+    btnConfirm: '确定',
+    btnDelete: '删除',
+    btnEdit: '编辑',
+    btnAdd: '添加',
+    btnCancel: '取消'
   },
   // 文字提示对应语言
   tooltip: {
@@ -119,6 +136,23 @@ export default {
   // 其他
   others: {
     load: '加载中...',
-    searchCriteria: '搜索条件'
+    searchCriteria: '搜索条件',
+    confirmDeleteRow: '是否删除该条数据？',
+    deletionCompletion: '删除完成',
+    operationCancel: '操作取消',
+    warning: '警告！',
+    ok: '确 认',
+    cancel: '取 消',
+    operationSuccess: '操作成功'
+  },
+  // 地图
+  map: {
+    measureDistance: '测量距离',
+    measureArea: '测量面积',
+    closeMeasure: '关闭测量工具',
+    markerPoint: '标注点位',
+    markerLine: '标注线段',
+    markerPolygon: '标注多边形',
+    closeMarker: '关闭标注工具'
   }
 };

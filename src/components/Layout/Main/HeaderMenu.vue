@@ -160,6 +160,7 @@ export default {
       :collapse-transition="true"
       @select="menuSelect"
     >
+      <!-- 智能推荐 -->
       <el-menu-item v-if="true">
         <el-popover
           title=""
@@ -186,7 +187,14 @@ export default {
           <SmartRecommend />
         </el-popover>
       </el-menu-item>
-
+      <!-- 企业驾驶舱 -->
+      <el-menu-item v-pageAuth="'CorpCabin'" index="/Main/ManagementCockpit">
+        <DataLine class="svg-18 mg-r-5" />
+        <template #title
+          ><span>{{ $t(`masterStation.label`) }}</span></template
+        >
+      </el-menu-item>
+      <!-- 数据管理 -->
       <el-sub-menu index="3">
         <template #title
           ><Coin class="svg-18 mg-r-5" /><span>{{
@@ -204,18 +212,11 @@ export default {
           </template>
         </el-menu-item>
       </el-sub-menu>
-
+      <!-- 系统管理 -->
       <el-menu-item v-pageAuth="'SystemManage'" index="/Main/SystemManagement">
         <SetUp class="svg-18 mg-r-5" />
         <template #title
           ><span>{{ $t(`SMS.label`) }}</span></template
-        >
-      </el-menu-item>
-
-      <el-menu-item v-pageAuth="'CorpCabin'" index="/Main/ManagementCockpit">
-        <DataLine class="svg-18 mg-r-5" />
-        <template #title
-          ><span>{{ $t(`masterStation.label`) }}</span></template
         >
       </el-menu-item>
     </el-menu>
