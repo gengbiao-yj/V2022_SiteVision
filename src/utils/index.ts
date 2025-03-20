@@ -31,7 +31,7 @@ export class JudgeDataType {
     const str = Object.prototype.toString.call(o);
     return str.match(/\[object (.*?)\]/)![1].toLocaleLowerCase();
   }
-  public judgeType(o: any, type: (typeof this.types)[number]) {
+  public judgeType(o: any, type: typeof this.types[number]) {
     return type.toLowerCase() === this.getType(o);
   }
 }

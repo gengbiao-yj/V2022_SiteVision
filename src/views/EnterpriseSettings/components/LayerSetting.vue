@@ -250,7 +250,7 @@ export default {
       <el-card
         shadow="hover"
         style="cursor: pointer"
-        @click.native="handleEditLayer(0)"
+        @click="handleEditLayer(0)"
       >
         <el-icon class="add-icon" :size="45"><Plus /></el-icon>
       </el-card>
