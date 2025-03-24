@@ -88,6 +88,12 @@ export default {
   background: #e3f2ff;
   @include box-size(100vw, 100vh);
 
+  &::v-deep {
+    .el-form-item__label:before {
+      display: none !important;
+    }
+  }
+
   .content-box {
     @include box-size(1100px, 682px);
     @include abs-position(true);

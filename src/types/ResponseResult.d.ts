@@ -178,3 +178,49 @@ declare interface Inputtips {
     typeCode: string;
   }>;
 }
+
+// 经纬度查询地址
+declare interface Geocode {
+  info: string;
+  infocode: string;
+  regeocode: {
+    formatted_address: string;
+    addressComponent: {
+      adcode: string;
+      city: string;
+      citycode: string;
+      country: string;
+      district: string;
+      province: string;
+      towncode: string;
+      township: string;
+      streetNumber: {
+        direction: string;
+        distance: string;
+        location: string;
+        number: string;
+        street: string;
+      };
+    };
+  };
+  status: '1' | '0';
+}
+
+// 地图图层搜索配置
+declare interface SearchConfig {
+  id: number;
+  cusNo: string;
+  groupName: string;
+  sortNo: number;
+  isSearch: 0 | 1;
+  status: 0 | 1;
+  layerList: {
+    id: number;
+    cusNo: string;
+    layerType: number;
+    dataCode: string;
+    layerName: string;
+    icon: string;
+    groupId: number;
+  }[];
+}

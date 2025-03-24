@@ -13,6 +13,19 @@ const amapIP = async () => {
         key: AMAP.AMAP_WEBKEY
       }
     });
+    // const data = {
+    //   status: '1',
+    //   info: 'OK',
+    //   infocode: '10000',
+    //   province: '江苏省',
+    //   city: '南京市',
+    //   adcode: '320100',
+    //   rectangle: '118.4253323,31.80452471;119.050169,32.39401346',
+    //   centerLngLat: {
+    //     lng: 118.73775065,
+    //     lat: 32.099269084999996
+    //   }
+    // };
     return Promise.resolve(data) as Promise<AmapV3IP>;
   } catch (error) {
     return Promise.reject(error);
@@ -38,6 +51,24 @@ const inputtips = async (
       }
     );
     return Promise.resolve(data) as Promise<Inputtips>;
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
+// 经纬度查询地址
+const getRegeo = async (location: string) => {
+  try {
+    const { data } = await axios.get(
+      'https://restapi.amap.com/v3/geocode/regeo',
+      {
+        params: {
+          key: AMAP.AMAP_WEBKEY,
+          location
+        }
+      }
+    );
+    return Promise.resolve(data) as Promise<Geocode>;
   } catch (error) {
     return Promise.reject(error);
   }
@@ -71,4 +102,4 @@ const mapBoxIsochrone = async (
   }
 };
 
-export { amapIP, mapBoxIsochrone, inputtips };
+export { amapIP, mapBoxIsochrone, inputtips, getRegeo };

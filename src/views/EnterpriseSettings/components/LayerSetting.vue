@@ -194,7 +194,7 @@ export default {
   <div ref="layerSetRootRef" class="layer-set-container">
     <el-row class="type-change-row">
       <label style="width: 120px; line-height: 32px">图层类型：</label>
-      <el-radio-group v-model="layerType">
+      <el-radio-group v-model="layerType" @change="handleGetLayerList">
         <el-radio :label="10">点</el-radio>
         <el-radio :label="20">线</el-radio>
         <el-radio :label="30">面</el-radio>
@@ -234,13 +234,15 @@ export default {
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item @click="handleEditLayer(1, e)"
-                >编辑图层信息</el-dropdown-item
+                ><el-icon><Edit /></el-icon>编辑图层信息</el-dropdown-item
               >
-              <el-dropdown-item @click="handleEditLayerFields(e)"
-                >编辑属性字段</el-dropdown-item
+              <el-dropdown-item
+                v-if="e.isSystemData === 0"
+                @click="handleEditLayerFields(e)"
+                ><el-icon><SetUp /></el-icon>编辑属性字段</el-dropdown-item
               >
               <el-dropdown-item @click="handleDeleteLayer(e.id)"
-                >删除图层</el-dropdown-item
+                ><el-icon><Delete /></el-icon>删除图层</el-dropdown-item
               >
             </el-dropdown-menu>
           </template>
@@ -395,6 +397,7 @@ export default {
 // 图层展示容器
 .layer-display-container {
   @include flex(row, flex-start, flex-start);
+  align-content: flex-start;
   padding: 20px;
   flex-wrap: wrap;
   width: auto;

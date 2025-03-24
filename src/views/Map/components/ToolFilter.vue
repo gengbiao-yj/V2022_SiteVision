@@ -3,37 +3,76 @@ import {
   CreateImgMarkerLayer,
   layerCollection,
   map,
-  startZoom
+  startZoom,
+  pointFeature,
+  pointInfoDrawer,
+  MPPointInfoDrawer
 } from '@/views/Map/utils';
+import { getSearchConfig } from '@/apis/user';
 import { inputtips } from '@/apis/amap';
-import { storage } from '@/utils';
 import { basicStore } from '@/pinia';
 import { handleGetLayerData } from '@/apis/user';
 import { MarkerOptions, Marker } from 'mapbox-gl';
+import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 
+const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
+const baseURLArr = baseURL.split('.cn/');
+const fileUrl = `${baseURLArr[0]}.cn/`;
 const userInfo = basicStore.getUserInfo();
-const activeName = ref(100);
+const activeName = ref(1000000);
 const keyWord = ref(''); // 搜索关键字
-const tabs = reactive([
-  { label: '地址', value: 100 },
-  { label: '行政区划', value: 101 },
-  { label: '机会项目', value: 2 },
-  { label: '门店', value: 3 },
-  { label: '关注竞品', value: 1 },
-  { label: '商圈', value: 4 }
-]);
+const tabs = reactive<SearchConfig[]>([]);
 const list = reactive<any[]>([]); // 搜索出来的数据列表
 const handleClick = () => {
   list.length = 0;
 };
 
+// 获取搜索配置数据
+const handleGetSearchConfig = () => {
+  getSearchConfig({
+    cusNo: userInfo.cusNo || ''
+  }).then(res => {
+    const { code, data } = res;
+    if (code === 200) {
+      tabs.length = 0;
+      tabs.push(...data);
+    }
+  });
+};
+handleGetSearchConfig();
+
 // 搜索数据
 const searchTable = () => {
-  const type = activeName.value;
-  if (type === 100) {
+  const id = activeName.value;
+  if (id === 1000000) {
     handleSearchAddress();
-  } else if ([1, 2, 3].some(e => e === type)) {
-    handleSearchPoint(type);
+  } else if ([1000000, 2000000].some(e => e !== id)) {
+    const group = tabs.find((e: SearchConfig) => e.id === id);
+    group && handleFilterSearchGroupByLayerType(group);
+  }
+};
+
+// 处理搜索群组下属图层类型，安类型分别获取数据
+const handleFilterSearchGroupByLayerType = (group: SearchConfig) => {
+  const layerList = group.layerList.reduce((acc: any, cur: any) => {
+    if (cur.layerType === 10) {
+      // 点位图层
+      !acc[0] && (acc[0] = []);
+      acc[0].push(cur);
+    } else if (cur.layerType === 20) {
+      // 线段图层
+      !acc[1] && (acc[1] = []);
+      acc[1].push(cur);
+    } else if (cur.layerType === 30) {
+      // 面多边形图层
+      !acc[2] && (acc[2] = []);
+      acc[2].push(cur);
+    }
+    return acc;
+  }, []);
+  if (layerList[0].length > 0) {
+    const layerIds = layerList[0].map((e: any) => e.id).join(',');
+    handleSearchPoint(layerIds);
   }
 };
 
@@ -57,6 +96,7 @@ const handleSearchAddress = async () => {
     name: e.name,
     address: e.address,
     location: e.location.split(','),
+    layerType: 1000000,
     img: require('@/assets/img/map/dizhi.png'),
     sourceData: e
   }));
@@ -65,7 +105,7 @@ const handleSearchAddress = async () => {
 };
 
 // 搜索点位（机会点、竞品、门店）
-const handleSearchPoint = (type: number) => {
+const handleSearchPoint = (layerId: string) => {
   const nw = map.value.getBounds().getNorthWest();
   const se = map.value.getBounds().getSouthEast();
   const ne = map.value.getBounds().getNorthEast();
@@ -81,11 +121,8 @@ const handleSearchPoint = (type: number) => {
     longitude,
     minimumLatitude,
     minimumLongitude,
-    type,
-    name: keyWord.value,
-    cusNo: userInfo.cusNo || '',
     geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
-    city: storage.getSession('currentPosition').value.city
+    layerId
   };
 
   handleGetLayerData(params).then(res => {
@@ -94,11 +131,11 @@ const handleSearchPoint = (type: number) => {
       const pointList = data.map((e: any) => ({
         id: e.id,
         name: e.name,
-        icon: `${type}${e.brandCode}`, // 根据品牌显示不同图标
-        type: type,
-        location: [e.longitude, e.latitude],
-        sourceData: e,
-        img: require('@/assets/img/map/dizhi.png')
+        icon: fileUrl + e.icon,
+        layerId: e.layerId + '',
+        layerType: e.layerType,
+        location: [e.longtitude, e.latitude],
+        sourceData: e
       }));
       list.length = 0;
       list.push(...pointList);
@@ -110,17 +147,17 @@ const handleSearchPoint = (type: number) => {
 
 // 定位到具体的图层
 const locationLayer = (data: any) => {
-  const type: number = activeName.value;
-  if ([1, 2, 3].some(e => e === type)) {
-    locationPointLayer(data, type);
-  } else if (type === 100) {
+  const type: number = data.layerType;
+  if (type === 10) {
+    locationPointLayer(data);
+  } else if (type === 1000000) {
     locationAddressLayer(data, type);
   }
 };
 
 // 点位图层定位
-const locationPointLayer = (a: any, type: number) => {
-  const layerId = `layerID${type}${a.sourceData.brandCode}`;
+const locationPointLayer = (a: any) => {
+  const layerId = a.layerId;
   let layer = layerCollection[layerId];
   // 是否创建图层
   if (!layer) {
@@ -136,6 +173,12 @@ const locationPointLayer = (a: any, type: number) => {
     map.value.on('mouseleave', [layerId], () => {
       map.value.setCursor('');
     });
+    // 点击打开点位详情弹窗
+    map.value.on('click', layerId, (e: any) => {
+      pointFeature.value = e.features[0];
+      !pointInfoDrawer.value && (pointInfoDrawer.value = true);
+      MPPointInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+    });
   }
   // 更新图层数据
   layer = layerCollection[layerId];
@@ -145,11 +188,10 @@ const locationPointLayer = (a: any, type: number) => {
       type: 'Feature',
       properties: {
         id: a.id,
-        name: a.name,
+        layerId,
         avg: 10,
-        icon: a.icon,
-        type,
-        popupTitle: ['', '关注竞品', '机会项目', '我的门店'][type],
+        icon: a.layerId,
+        layerType: a.layerType,
         sourceData: a.sourceData
       },
       geometry: {
@@ -256,13 +298,13 @@ export default {
       <el-tab-pane
         v-for="(e, i) in tabs"
         :key="i"
-        :label="e.label"
-        :name="e.value"
+        :label="e.groupName"
+        :name="e.id"
       ></el-tab-pane>
     </el-tabs>
     <el-input
       v-model="keyWord"
-      placeholder=""
+      placeholder="回车搜索"
       prefix-icon="Search"
       style="width: 100%"
       size="small"
@@ -287,8 +329,8 @@ export default {
         class="data-item"
         @click="locationLayer(e)"
       >
-        <el-image class="data-item-img" :src="e.img" />
-        <div>{{ e.name }}</div>
+        <el-image class="data-item-img" :src="e.icon" />
+        <div class="data-item-font">{{ e.name }}</div>
       </div>
       <el-empty v-if="list.length === 0" image-size="100" />
     </div>
@@ -308,8 +350,13 @@ export default {
     border-radius: 5px;
 
     .data-item-img {
-      height: 25px;
+      height: 30px;
       margin-right: 10px;
+    }
+
+    .data-item-font {
+      font-size: 15px;
+      color: #333;
     }
 
     &:hover {

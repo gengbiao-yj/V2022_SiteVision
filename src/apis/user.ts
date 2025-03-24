@@ -339,6 +339,15 @@ function handleGetLayerData(Data: any) {
   });
 }
 
+// 搜索栏配置列表
+function getSearchConfig(Data: { cusNo: string }) {
+  return http.request<ResponseResult<SearchConfig[]>>({
+    url: '/map/search',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
 function handleGetSiteDetail(Data: {
   cusNo: string;
   siteId: number;
@@ -349,6 +358,27 @@ function handleGetSiteDetail(Data: {
     url: '/mark/siteDetail',
     method: 'post',
     data: qs.stringify(Data)
+  });
+}
+
+// 获取点位图层点信息
+function getPointInfo(Data: { layerId: number; pointId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/mark/getPointInfo',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存点位图层点信息
+function savePointInfo(Data: any) {
+  return http.request<ResponseResult<number>>({
+    url: '/mark/savePointInfo',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
   });
 }
 
@@ -439,7 +469,7 @@ function getLayerAttributeInfo(Data: {
   });
 }
 
-// 获取图层信息字段
+// 保存图层信息字段
 function saveLayerAttributeInfo(Data: any) {
   return http.request<ResponseResult<any>>({
     url: '/layers/saveLayerAttributeInfo',
@@ -492,5 +522,8 @@ export {
   saveLayersBasicInfo,
   delLayersInfo,
   getLayerAttributeInfo,
-  saveLayerAttributeInfo
+  saveLayerAttributeInfo,
+  getPointInfo,
+  savePointInfo,
+  getSearchConfig
 };

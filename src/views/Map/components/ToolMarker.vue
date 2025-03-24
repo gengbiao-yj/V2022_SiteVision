@@ -5,11 +5,17 @@ import {
   CreateLineLayer,
   CreateCycleLayer,
   CreateFillLayer,
-  CreateImgMarkerLayer
+  CreateImgMarkerLayer,
+  layerCollection,
+  MPPointInfoDrawer,
+  pointInfoDrawer,
+  pointFeature
 } from '@/views/Map/utils';
 import { getLength, getArea } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
+import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
+import CreatePointLayerItem from '@/views/Map/components/CreatePointLayerItem.vue';
 
 const emit = defineEmits(['close']);
 
@@ -36,6 +42,7 @@ let MPTooltip: Marker; // 指示标签
 let MPPoint: CreateImgMarkerLayer;
 const MPTooltipEl = document.createElement('div');
 MPTooltipEl.setAttribute('class', 'measure-line-result');
+const MPpointFeature = ref<any>({});
 /**
  * 功能入口
  */
@@ -45,9 +52,21 @@ const markerPoint = () => {
     MPPoint = new CreateImgMarkerLayer(
       'MPPointLayer',
       { 'icon-opacity': 1 },
-
+      require('@/assets/img/map/markerPoint.png'),
       0.5
     );
+    map.value.on('mouseenter', ['MPPointLayer'], () => {
+      map.value.setCursor('pointer');
+    });
+    map.value.on('mouseleave', ['MPPointLayer'], () => {
+      map.value.setCursor('');
+    });
+    // 点击打开点位标记，信息录入弹窗
+    map.value.on('click', 'MPPointLayer', (e: any) => {
+      MPpointFeature.value = e.features[0];
+      !MPPointInfoDrawer.value && (MPPointInfoDrawer.value = true);
+      pointInfoDrawer.value = false; // 关闭点位详情弹窗
+    });
   }
 
   // 单击鼠标左键增加标注点
@@ -91,7 +110,11 @@ const markerPointClick = (e: MapMouseEvent) => {
       type: 'Point',
       coordinates: point
     },
-    properties: {}
+    properties: {
+      id: Date.now(),
+      avg: 10,
+      layerType: 10
+    }
   });
   MPPoint?.changeFeatures();
 
@@ -118,6 +141,57 @@ const markerPointClick = (e: MapMouseEvent) => {
   };
   el.addEventListener('click', delFunc);
   MPTooltips.push(marker);
+};
+
+// 点位信息提交成功
+const handleMPSuccess = (data: any) => {
+  MPPointInfoDrawer.value = false;
+  const index = MPPoint!.features.findIndex(
+    (item: any) => item.properties.id === MPpointFeature.value.properties.id
+  );
+  if (index >= 0) {
+    // 删除标记点
+    MPTooltips[index]?._element.click();
+    const layerId = data.layerId + '';
+    // 更新点位图层
+    if (!layerCollection[layerId]) {
+      // 未创建图层则先行创建
+      layerCollection[layerId] = new CreateImgMarkerLayer(
+        layerId,
+        { 'icon-opacity': 1 },
+        '', // 不指定图层统一icon，由点位 Feature 数据自定义icon
+        0.5
+      );
+      map.value.on('mouseenter', [layerId], () => {
+        map.value.setCursor('pointer');
+      });
+      map.value.on('mouseleave', [layerId], () => {
+        map.value.setCursor('');
+      });
+      // 点击打开点位详情弹窗
+      map.value.on('click', layerId, (e: any) => {
+        pointFeature.value = e.features[0];
+        !pointInfoDrawer.value && (pointInfoDrawer.value = true);
+        MPPointInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+      });
+    }
+    layerCollection[layerId].features.push({
+      type: 'Feature',
+      properties: {
+        id: data.id,
+        layerId,
+        avg: 10,
+        icon: layerId, // 由图层id注册的图片
+        layerType: data.layerType,
+        sourceData: data
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: [data.longtitude, data.latitude]
+      }
+    });
+    layerCollection[layerId]?.changeFeatures();
+  }
 };
 
 /*  标注线段
@@ -472,7 +546,7 @@ const markerPolygon = () => {
 };
 
 // 选取标注工具
-const handleClickTool = (index: number) => {
+const handleClickTool = (index: '1' | '2' | '3' | '4') => {
   marker.value = index;
   selectMarker();
 };
@@ -529,6 +603,13 @@ export default {
         </svg>
       </div>
     </el-tooltip>
+    <!-- 新增点位信息 -->
+    <SvDrawer v-model="MPPointInfoDrawer" title="信息录入" :width="450">
+      <create-point-layer-item
+        :feature="MPpointFeature"
+        @submit-success="handleMPSuccess"
+      />
+    </SvDrawer>
   </div>
 </template>
 

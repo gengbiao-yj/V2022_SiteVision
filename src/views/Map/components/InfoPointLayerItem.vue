@@ -1,7 +1,8 @@
+<!-- 点位图层点位信息编辑 -->
 <script setup lang="ts">
-import { handleGetSiteDetail } from '@/apis/user';
-import { basicStore } from '@/pinia';
-const userInfo = basicStore.getUserInfo();
+import { getPointInfo, savePointInfo } from '@/apis/user';
+import { BASE_URL, urlKey } from '@/plugin/Axios/config';
+import type { UploadProps, FormInstance } from 'element-plus';
 
 const props = defineProps({
   feature: {
@@ -13,27 +14,85 @@ const watcher = watch(
   () => props.feature,
   (val: any) => {
     id.value = val.properties.id;
+    layerId.value = val.properties.layerId;
     handleGetPointInfo();
   }
 );
 
+const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
+const baseURLArr = baseURL?.split('.cn/') as string[];
+const fileUrl = `${baseURLArr[0]}.cn/`;
 const id = ref<number>(0); // 数据Id用于查询
-const info = ref<any>({});
+const layerId = ref<number>(0); // 图层ID
+const config = ref<any>({}); // 配置项
+const form = ref<any>({}); // 表单数据
+const rules = ref<any>({});
+const formRef = ref<FormInstance>();
 
 // 查询点位信息
 const handleGetPointInfo = () => {
-  const coordinates = props.feature.geometry.coordinates;
-  handleGetSiteDetail({
-    cusNo: userInfo.cusNo,
-    siteId: id.value,
-    longitude: coordinates[0],
-    latitude: coordinates[1]
+  getPointInfo({
+    pointId: id.value,
+    layerId: layerId.value
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
-      info.value = data.site;
+      config.value = data.config.filter((e: any) => e.joinColName !== 'status');
+      form.value = data.data;
+      config.value.forEach((e: any) => {
+        if (e.isRequired === 1) {
+          rules.value[e.joinColName] = [
+            {
+              required: true,
+              message: '请填选信息',
+              trigger: 'change'
+            }
+          ];
+        }
+      });
     }
   });
+};
+
+// 图层图标上传前约束
+const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
+  // if (rawFile.type !== 'image/jpeg') {
+  //   ElMessage.error('Avatar picture must be JPG format!');
+  //   return false;
+  // } else
+  if (rawFile.size / 1024 / 1024 > 2) {
+    ElMessage.error('图标大小不得超过2MB！');
+    return false;
+  }
+  return true;
+};
+
+// 图标上传成功后处理
+const handleAvatarSuccess: UploadProps['onSuccess'] = (
+  res,
+  uploadFile,
+  joinColName
+) => {
+  if (res.code === 200) {
+    form.value[joinColName] = res.data;
+  }
+};
+
+// 保存信息
+const handleSave = () => {
+  formRef.value &&
+    formRef.value.validate(valid => {
+      if (valid) {
+        form.value.id = id.value;
+        savePointInfo(form.value).then(res => {
+          if (res.code === 200) {
+            ElMessage.success('保存成功！');
+          }
+        });
+      } else {
+        return false;
+      }
+    });
 };
 
 onUnmounted(() => {
@@ -49,84 +108,102 @@ export default {
 <template>
   <div class="info-container">
     <el-row>
-      <el-button size="small">编辑</el-button>
-      <el-button size="small">保存</el-button>
+      <el-button size="small" @click="handleSave">保存</el-button>
     </el-row>
     <el-form
-      :model="info"
+      ref="formRef"
+      :model="form"
       label-width="120px"
       label-position="left"
       size="small"
+      :rules="rules"
     >
       <el-row>
         <el-col :span="24">
-          <el-form-item label="名称：">
-            <el-input v-model="info.siteName" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="编号：">
-            <el-input v-model="info.siteCode" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="品牌:">
-            <el-input v-model="info.brand" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="渠道类型:">
-            <el-input v-model="info.channelType" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="铺位有效期:">
-            <el-input v-model="info.storeValidityPeriod" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="楼层:">
-            <el-input v-model="info.floor" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="创建人:">
-            <el-input v-model="info.creator" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="省份:">
-            <el-input v-model="info.provinceName" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="城市:">
-            <el-input v-model="info.cityName" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="区县:">
-            <el-input v-model="info.districtName" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="详细地址:">
-            <el-input v-model="info.address" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="备注:">
-            <el-input v-model="info.remark" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="经度:">
-            <el-input v-model="info.longitude" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="纬度:">
-            <el-input v-model="info.latitude" />
+          <el-form-item
+            v-for="(e, i) in config"
+            :key="i"
+            :label="e.attributeName"
+            :prop="e.joinColName"
+          >
+            <!-- 文本 -->
+            <el-input
+              v-if="e.colType === '449001'"
+              v-model="form[e.joinColName]"
+              :readonly="e.isReadOnly === 1"
+            />
+            <!-- 数值 -->
+            <el-input
+              v-if="e.colType === '449002'"
+              v-model="form[e.joinColName]"
+              :readonly="e.isReadOnly === 1"
+              type="number"
+            />
+            <!-- 下拉列表 -->
+            <el-select
+              v-if="e.colType === '449003'"
+              v-model="form[e.joinColName]"
+              :disabled="e.isReadOnly === 1"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in e.distItemList"
+                :key="item.dictCode"
+                :label="item.typeName"
+                :value="item.dictCode"
+              />
+            </el-select>
+            <!-- 时间 -->
+            <el-date-picker
+              v-if="e.colType === '449004'"
+              v-model="form[e.joinColName]"
+              :readonly="e.isReadOnly === 1"
+              type="datetime"
+            />
+            <!-- 图片上传 -->
+            <el-input
+              v-if="e.colType === '449005'"
+              v-model="form[e.joinColName]"
+              :readonly="e.isReadOnly === 1"
+              style="display: none !important"
+            />
+            <el-upload
+              v-if="e.colType === '449005'"
+              class="icon-uploader"
+              :action="`${baseURL}/layers/uploadIcon`"
+              :disabled="e.isReadOnly === 1"
+              :show-file-list="false"
+              :on-success="
+                (res, uploadFile) =>
+                  handleAvatarSuccess(res, uploadFile, e.joinColName)
+              "
+              :before-upload="beforeAvatarUpload"
+            >
+              <el-image
+                v-if="form[e.joinColName]"
+                :src="fileUrl + form[e.joinColName]"
+                class="avatar"
+                @click.stop
+              />
+              <el-icon
+                v-if="form[e.joinColName] && e.isReadOnly === 0"
+                class="delete-icon"
+                @click.stop="form[e.joinColName] = ''"
+                ><Delete
+              /></el-icon>
+              <el-icon
+                v-if="!form[e.joinColName] && e.isReadOnly === 0"
+                class="uploader-icon"
+                ><Plus
+              /></el-icon>
+            </el-upload>
+            <!-- 文本域 -->
+            <el-input
+              v-if="e.colType === '449006'"
+              v-model="form[e.joinColName]"
+              autosize
+              type="textarea"
+            />
           </el-form-item>
         </el-col>
       </el-row>
@@ -144,6 +221,41 @@ export default {
       margin-top: 10px;
       border-radius: 5px;
       background: #efefef9c;
+    }
+  }
+
+  // 上传图标
+  .icon-uploader {
+    &::v-deep {
+      .el-upload {
+        width: 100px;
+        height: 100px;
+        border: 1px dashed #3d3d3d;
+        border-radius: 6px;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: var(--el-transition-duration-fast);
+      }
+
+      .el-upload:hover {
+        border-color: var(--el-color-primary);
+      }
+
+      .el-icon.uploader-icon {
+        font-size: 28px;
+        color: #8c939d;
+        text-align: center;
+      }
+
+      .el-icon.delete-icon {
+        font-size: 16px;
+        color: #ff1919;
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        cursor: pointer;
+      }
     }
   }
 }

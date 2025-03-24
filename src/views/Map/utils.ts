@@ -43,6 +43,9 @@ export const maxZoom = 17.0;
 export const maxZoomCorrection = 17.4;
 export const mapLoadHandleFnc = [] as Array<Function>;
 export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图层实例合集
+export const pointInfoDrawer = ref<boolean>(false); // 点位图层点位信息展示抽屉
+export const pointFeature = ref<any>({ properties: { type: 0 } }); // 点位图层点位信息数据
+export const MPPointInfoDrawer = ref<boolean>(false); // 点位标记点位信息录入抽屉
 
 /**
  * 高德 IP 定位获取浏览器环境所在地址定位
@@ -195,6 +198,8 @@ export function UseInitMap() {
   const _map = map; // 地图实例
   // 初始化地图
   onMounted(async () => {
+    pointInfoDrawer.value = false;
+    MPPointInfoDrawer.value = false;
     await IPPosition();
     const AmapV3IP = basicStore.getLoactionData();
     const {
