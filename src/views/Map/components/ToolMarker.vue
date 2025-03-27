@@ -934,7 +934,7 @@ export default {
 .layer-select-container {
   > div {
     border-radius: 10px;
-    padding: 10px;
+    padding: 10px 0;
 
     > h4 {
       border-left: 3px solid #0066ff;
@@ -953,14 +953,17 @@ export default {
         padding: 0 10px;
         cursor: pointer;
         position: relative;
+        border-radius: 5px;
         @include flex(row, flex-start, center);
 
         &:hover {
-          border: 1px dashed var(--el-color-primary);
+          //border: 1px dashed var(--el-color-primary);
+          background-color: #f1f1f1;
         }
 
         &.layer-selected {
-          border: 2px solid var(--el-color-primary);
+          //border: 2px solid var(--el-color-primary);
+          background-color: #f1f1f1;
         }
 
         .layer-name {

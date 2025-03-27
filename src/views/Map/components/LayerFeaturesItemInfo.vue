@@ -148,8 +148,14 @@ export default {
 <template>
   <div class="info-container">
     <el-row>
-      <el-button size="small" @click="handleSave">保 存</el-button>
-      <el-button size="small" type="danger" @click="handleDelete"
+      <el-button v-if="form.isSystemData === 0" size="small" @click="handleSave"
+        >保 存</el-button
+      >
+      <el-button
+        v-if="form.isSystemData === 0"
+        size="small"
+        type="danger"
+        @click="handleDelete"
         >删 除</el-button
       >
     </el-row>

@@ -21,7 +21,7 @@ const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
 const layerSetRootRef = ref<HTMLElement>();
 const userInfo = basicStore.getUserInfo();
-const layerType = ref<10 | 20 | 30>(10); // 图层类型切换
+const layerType = ref<10 | 20 | 30 | ''>(''); // 图层类型切换
 const layerGroup = ref<any[]>([]); // 图层列表
 const layerDisplayContainerH = ref<number>(500); // 图层列表容器高度
 const editDialog = ref<boolean>(false); // 编辑图层信息弹窗
@@ -229,6 +229,7 @@ export default {
     <el-row class="type-change-row">
       <label style="width: 120px; line-height: 32px">图层类型：</label>
       <el-radio-group v-model="layerType" @change="handleGetLayerList">
+        <el-radio label="">全部</el-radio>
         <el-radio :label="10">点</el-radio>
         <el-radio :label="20">线</el-radio>
         <el-radio :label="30">面</el-radio>
@@ -422,6 +423,8 @@ export default {
             <div class="fill-color-list">
               <el-color-picker
                 v-model="layerInfo.borderColor"
+                color-format="rgb"
+                show-alpha
                 :predefine="borderColorList.map(e => e.type_Name)"
               />
             </div>

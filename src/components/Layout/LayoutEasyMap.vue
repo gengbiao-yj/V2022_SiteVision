@@ -1,6 +1,7 @@
 <!-- name:上下布局 -->
 <script lang="ts" setup>
 import { basicStore } from '@/pinia';
+import { isIframe } from '@/utils';
 
 const { getUserInfo } = basicStore;
 const userInfo = getUserInfo();
@@ -25,6 +26,8 @@ const quitSystem = () => {
       console.log(e);
     });
 };
+
+const _isIframe = ref<boolean>(isIframe());
 </script>
 <script lang="ts">
 export default {
@@ -35,7 +38,7 @@ export default {
 <template>
   <div>
     <el-container>
-      <el-aside width="50px">
+      <el-aside v-if="!_isIframe" width="50px">
         <div class="main-aside-icon" @click="router.push('/Main/MainMap')">
           <el-image style="width: 40px" fit="contain" :src="icon" />
         </div>
@@ -105,7 +108,10 @@ export default {
         </div>
       </el-aside>
       <el-main>
-        <div class="main-container">
+        <div
+          class="main-container"
+          :style="{ padding: _isIframe ? '0px' : '5px' }"
+        >
           <router-view v-slot="{ Component }">
             <transition name="fade-transform" mode="out-in" appear>
               <component :is="Component"></component>
@@ -141,7 +147,7 @@ export default {
   .main-container {
     @include box-size(100%, 100vh);
     background: #f1f1f1;
-    padding: 5px;
+    //padding: 5px;
   }
 }
 

@@ -2,9 +2,11 @@
 import HandleUserLogin from '@/views/components/Login/HandleUserLogin.vue';
 import HandlePhoneLogin from '@/views/components/Login/HandlePhoneLogin.vue';
 import HandleSignIn from '@/views/components/Login/HandleSignIn.vue';
+import { isIframe } from '@/utils';
 
 const logo = require('@/assets/img/logo.png');
 const isSignIn = ref<boolean>(false);
+const _isIframe = ref<boolean>(isIframe());
 /*  计算 tabs 指示条位置
 ------------------------------------------------ */
 onMounted(() => {
@@ -43,7 +45,7 @@ export default {
 </script>
 
 <template>
-  <div class="login-root">
+  <div v-show="!_isIframe" class="login-root">
     <div class="content-box">
       <div class="left-box">
         <div class="slogan-title">

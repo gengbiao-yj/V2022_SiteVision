@@ -146,7 +146,9 @@ const editDialog = ref(false);
 const custDistList = ref<Array<DictionaryItem>>([]); // 表格数据
 const handleEdit = async (row: any) => {
   editRow.value = JSON.parse(JSON.stringify(row));
-  editRow.value.joinCode = editRow.value.joinCode.split(',');
+  editRow.value.joinCode = editRow.value.joinCode
+    ? editRow.value.joinCode.split(',')
+    : [];
   const { code, data } = await getCustDistItemList({
     cusNo: userInfo.cusNo || '',
     typeCode: currentJoinCode.value,

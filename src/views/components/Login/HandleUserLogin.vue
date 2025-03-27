@@ -5,6 +5,41 @@ import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { basicStore } from '@/pinia';
 import { storage } from '@/utils';
+import { isIframe } from '@/utils';
+import { busOn, busEmit } from '@/utils/hooks';
+
+// 接收来自 sw-render 的通信传参
+const postMessage = (event: any) => {
+  try {
+    event.data.api && busEmit(event.data.api, event.data);
+  } catch (error) {
+    console.log('postMessage error', error);
+  }
+};
+window.addEventListener('message', postMessage, false);
+onBeforeUnmount(() => {
+  window.removeEventListener('message', postMessage);
+});
+
+const _isIframe = ref<boolean>(isIframe());
+onMounted(() => {
+  if (_isIframe.value) {
+    // 向 sw-render 请求用户登录信息
+    const type = 'getSwUserInfo';
+    window.parent.postMessage(
+      {
+        type,
+        page: 'swSitesVision'
+      },
+      '*'
+    );
+    busOn(type, (res: any) => {
+      accountForm.account = res.data.loginName;
+      accountForm.passWord = res.data.pwd;
+      loginBtnClick();
+    });
+  }
+});
 
 const router = useRouter();
 const { setUserInfo, setAutoLoginConfig } = basicStore;

@@ -8,6 +8,12 @@ const routes = [
     meta: {}
   },
   {
+    path: `/swSitesVision`,
+    name: `swSitesVision`,
+    component: () => import('@/views/Login.vue'),
+    meta: {}
+  },
+  {
     path: `/Main`,
     name: `Main`,
     component: () => import('@/views/Main.vue'),

@@ -53,7 +53,7 @@ router.beforeEach((to, from, next) => {
         // document.title = to.meta.title as string;
         document.title = '址见-智慧选址';
       }
-      if (from.path === '/Login') {
+      if (['/swSitesVision', '/Login'].some(e => e === from.path)) {
         getAuthority().then(() => {
           next();
         });

@@ -152,6 +152,15 @@ function getDictLabel(
   return dictValue ? dictValue[labelKey] : '';
 }
 
+// 判断是否处于iframe内嵌页面里
+const isIframe = () => {
+  try {
+    return window.self !== window.top;
+  } catch (e) {
+    return true;
+  }
+};
+
 export {
   dataType,
   cryptoData,
@@ -169,5 +178,6 @@ export {
   getArea,
   getLength,
   createGeoJSONCircle,
-  getDictLabel
+  getDictLabel,
+  isIframe
 };

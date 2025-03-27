@@ -8,7 +8,8 @@ declare const names = [
   'menuCollapse', // menu 菜单折叠状态
   'leftRightWidth800', // 左右布局，浏览器宽度800px判定
   'leftRightWidth700', // 左右布局，浏览器宽度700px判定
-  'layerFeaturesItemDel' // 图层数据删除成功
+  'layerFeaturesItemDel', // 图层数据删除成功
+  'getSwUserInfo' // 获取sw-render 用户登录信息
 ] as const;
 declare type eventBusName = typeof names[number];
 

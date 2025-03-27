@@ -484,6 +484,7 @@ export default {
     > .fill-layer {
       width: 30px;
       height: 30px;
+      margin-right: 10px;
       border-radius: 50%;
     }
 
@@ -493,7 +494,7 @@ export default {
     }
 
     &:hover {
-      background-color: #e3e3e3;
+      background-color: #f1f1f1;
       cursor: pointer;
     }
   }

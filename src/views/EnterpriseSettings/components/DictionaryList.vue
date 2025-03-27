@@ -378,7 +378,7 @@ export default {
           </el-radio-group>
         </el-form-item>
         <el-form-item label="所属上级">
-          <el-select v-model="editRow.joinCode" style="width: 100%">
+          <el-select v-model="editRow.joinCode" style="width: 100%" clearable>
             <el-option
               v-for="(e, i) in custDistList"
               :key="i"
