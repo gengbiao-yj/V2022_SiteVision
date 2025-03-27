@@ -10,6 +10,7 @@ import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
 import { ElMessage } from 'element-plus';
 import { getDictLabel } from '@/utils';
 import { basicStore } from '@/pinia';
+import Sortable from 'sortablejs';
 
 const props = defineProps({
   modelValue: {
@@ -35,7 +36,24 @@ watch(
   () => visible.value,
   val => {
     if (val) {
-      searchTable();
+      searchTable().then(() => {
+        const wrapper = tableRef.value.$el.querySelector(
+          '.el-table__body-wrapper tbody'
+        );
+
+        Sortable.create(wrapper, {
+          animation: 150,
+          ghostClass: 'ghost-row', // 拖拽时的样式
+          handle: '.drag-handle', // 指定拖动手柄
+          onEnd({ oldIndex, newIndex }) {
+            const currRow = fieldList.value.splice(oldIndex!, 1)[0];
+            fieldList.value.splice(newIndex!, 0, currRow);
+            fieldList.value.forEach((e: any, i: number) => {
+              e.sortNo = i + 1;
+            });
+          }
+        });
+      });
       dataTypeByTypeID({
         typeID: 449
       }).then(res => {
@@ -56,6 +74,7 @@ watch(
   }
 );
 
+const tableRef = ref();
 const userInfo = basicStore.getUserInfo();
 const layerInfo = ref<any>({});
 const fieldList = ref<any[]>([]); // 字段列表
@@ -65,23 +84,21 @@ const colTypeList = ref<DictionaryItem[]>([]);
 const dictionaryList = ref<Dictionary[]>([]);
 
 // 获取图层信息、图层内容字段配置数据
-const searchTable = () => {
-  getLayerAttributeInfo({
+const searchTable = async () => {
+  const { code, data } = await getLayerAttributeInfo({
     layerId: curLayerId.value,
     dataCode: curDataCode.value
-  }).then(res => {
-    const { code, data } = res;
-    if (code === 200) {
-      layerInfo.value = data;
-      fieldList.value = layerInfo.value.fieldList;
-      groupName.value = layerInfo.value.groupName;
-      layerName.value = layerInfo.value.layerName;
-    }
   });
+  if (code === 200) {
+    layerInfo.value = data;
+    fieldList.value = layerInfo.value.fieldList;
+    groupName.value = layerInfo.value.groupName;
+    layerName.value = layerInfo.value.layerName;
+  }
 };
 
 // 删除单行图层字段配置
-const handleDelete = (row, index) => {
+const handleDelete = (row: any, index: number) => {
   ElMessageBox.confirm('确定删除该条数据吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -145,7 +162,11 @@ export default {
           @click="visible = false"
           >关闭</el-button
         >
-        <el-button size="small" type="primary" @click="handleSave"
+        <el-button
+          v-if="layerInfo.isSystemData === 0"
+          size="small"
+          type="primary"
+          @click="handleSave"
           >确认</el-button
         >
       </div>
@@ -171,25 +192,37 @@ export default {
       </template>
       <template #table>
         <el-table
+          ref="tableRef"
           :data="fieldList"
+          row-key="id"
           height="calc(100vh - 220px)"
           header-cell-class-name="table-header-cell"
           cell-class-name="table-cell"
         >
-          <el-table-column key="index" label="#" type="index" fixed="left" />
-          <el-table-column label="属性名称" align="center">
+          <el-table-column label="排序" width="60">
+            <template #default>
+              <el-icon class="drag-handle" size="16"><Rank /></el-icon>
+            </template>
+          </el-table-column>
+          <el-table-column
+            label="序号"
+            type="index"
+            width="60"
+            align="center"
+          />
+          <el-table-column label="属性名称" align="left" header-align="center">
             <template #default="{ row }">
               <el-input
-                v-if="row.isCanEdit === 1"
+                v-if="row.isCanEdit === 1 && layerInfo.isSystemData !== 1"
                 v-model="row.attributeName"
               />
               <span v-else>{{ row.attributeName }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="数据类型" align="center">
+          <el-table-column label="数据类型" align="left" header-align="center">
             <template #default="{ row }">
               <el-select
-                v-if="row.isCanEdit === 1"
+                v-if="row.isCanEdit === 1 && layerInfo.isSystemData !== 1"
                 v-model="row.colType"
                 style="width: 100%"
               >
@@ -205,10 +238,14 @@ export default {
               }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="数据字典" align="center">
+          <el-table-column label="数据字典" align="left" header-align="center">
             <template #default="{ row }">
               <el-select
-                v-if="row.isCanEdit === 1 && row.colType === '449003'"
+                v-if="
+                  row.isCanEdit === 1 &&
+                  row.colType === '449003' &&
+                  layerInfo.isSystemData !== 1
+                "
                 v-model="row.sourceCode"
                 style="width: 100%"
               >
@@ -220,7 +257,11 @@ export default {
                 />
               </el-select>
               <span
-                v-else-if="row.isCanEdit === 0 && row.colType === '449003'"
+                v-else-if="
+                  row.isCanEdit === 0 &&
+                  row.colType === '449003' &&
+                  layerInfo.isSystemData !== 1
+                "
                 >{{
                   getDictLabel(dictionaryList, row.sourceCode, 'code', 'name')
                 }}</span
@@ -232,7 +273,7 @@ export default {
             <template #default="{ row }">
               <el-radio-group
                 v-model="row.isReadOnly"
-                :disabled="row.isCanEdit === 0"
+                :disabled="row.isCanEdit === 0 || layerInfo.isSystemData === 1"
               >
                 <el-radio :label="1">是</el-radio>
                 <el-radio :label="0">否</el-radio>
@@ -243,19 +284,24 @@ export default {
             <template #default="{ row }">
               <el-radio-group
                 v-model="row.isRequired"
-                :disabled="row.isCanEdit === 0"
+                :disabled="row.isCanEdit === 0 || layerInfo.isSystemData === 1"
               >
                 <el-radio :label="1">是</el-radio>
                 <el-radio :label="0">否</el-radio>
               </el-radio-group>
             </template>
           </el-table-column>
-          <el-table-column label="存储位置" align="center">
-            <template #default="{ row }">
-              <span>{{ row.joinColName }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="120px" align="left">
+          <!--          <el-table-column label="存储位置" align="center">-->
+          <!--            <template #default="{ row }">-->
+          <!--              <span>{{ row.joinColName }}</span>-->
+          <!--            </template>-->
+          <!--          </el-table-column>-->
+          <el-table-column
+            v-if="layerInfo.isSystemData !== 1"
+            label="操作"
+            width="120px"
+            align="left"
+          >
             <template #default="{ row, $index }">
               <el-button
                 v-show="row.isCanEdit === 1"
@@ -287,5 +333,11 @@ export default {
 // 图层信息编辑弹窗标题
 .dialog-header {
   @include flex(row, flex-start, center);
+}
+
+.drag-handle {
+  cursor: move;
+  font-size: 16px;
+  font-weight: 600;
 }
 </style>

@@ -117,7 +117,7 @@ function insertCusbrand(Data: BrandInfo) {
 }
 
 // 查询字典
-function dataTypeByTypeID(Data: { typeID: number }) {
+function dataTypeByTypeID(Data: { typeID: number | string }) {
   return http.request<ResponseResult<Array<DictionaryItem>>>({
     url: '/common/dataTypeByTypeID',
     method: 'post',
@@ -126,7 +126,7 @@ function dataTypeByTypeID(Data: { typeID: number }) {
 }
 
 // 查询图例筛选数据
-function getLegendList(Data: { cusNo: string }) {
+function getLegendList(Data: { cusNo: string; userId?: number }) {
   return http.request<ResponseResult<any>>({
     url: '/common/legend',
     method: 'get',
@@ -339,6 +339,19 @@ function handleGetLayerData(Data: any) {
   });
 }
 
+// 图例筛选-记录选中图层
+function recordUserLayers(Data: {
+  userId: number;
+  layerId: string;
+  disableLayerId: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/recordUserLayers',
+    method: 'post',
+    params: Data
+  });
+}
+
 // 搜索栏配置列表
 function getSearchConfig(Data: { cusNo: string }) {
   return http.request<ResponseResult<SearchConfig[]>>({
@@ -370,7 +383,7 @@ function getPointInfo(Data: { layerId: number; pointId: number }) {
   });
 }
 
-// 保存点位图层点信息
+// 保存图层点信息
 function savePointInfo(Data: any) {
   return http.request<ResponseResult<number>>({
     url: '/mark/savePointInfo',
@@ -379,6 +392,15 @@ function savePointInfo(Data: any) {
     },
     method: 'post',
     data: Data
+  });
+}
+
+// 删除图层点信息
+function delPointInfo(Data: { pointId: number; layerId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/mark/delPoint',
+    method: 'post',
+    params: Data
   });
 }
 
@@ -525,5 +547,7 @@ export {
   saveLayerAttributeInfo,
   getPointInfo,
   savePointInfo,
-  getSearchConfig
+  getSearchConfig,
+  recordUserLayers,
+  delPointInfo
 };

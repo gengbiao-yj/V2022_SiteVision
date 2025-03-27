@@ -4,7 +4,7 @@ export default {
   system: {
     systemName: '智慧选址平台',
     title: '系统设置',
-    personInfo: '个人信息',
+    personInfo: '账号管理',
     helpVideo: '帮助视频',
     quitSystem: '退出系统',
     primaryColor: '主题颜色',
@@ -30,6 +30,7 @@ export default {
     label: '系统管理',
     enterpriseInfo: '企业维护',
     enterpriseSet: '企业设置',
+    dataManagement: '数据管理',
     layerWorkshop: '图层工坊',
     brandMaintenance: '品牌信息',
     userMaintenance: '用户维护',
@@ -152,7 +153,7 @@ export default {
     closeMeasure: '关闭测量工具',
     markerPoint: '标注点位',
     markerLine: '标注线段',
-    markerPolygon: '标注多边形',
+    markerPolygon: '标注范围',
     closeMarker: '关闭标注工具'
   }
 };

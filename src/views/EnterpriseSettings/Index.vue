@@ -6,6 +6,7 @@ import LayerSetting from '@/views/EnterpriseSettings/components/LayerSetting.vue
 import { getCompanyInfo } from '@/apis/user';
 import { basicStore } from '@/pinia';
 
+const systemSettings = ref(basicStore.systemParams);
 // 侧边菜单栏展开、折叠
 const isAsideCollapse = ref(false);
 const arg = [0, 160, 0];
@@ -82,7 +83,13 @@ export default {
           <li ref="tag"></li>
         </ul>
       </div>
-      <div class="content-main">
+      <div
+        :style="{
+          '--offset-left':
+            systemSettings.layoutType === 'EasyMap' ? '50px' : '0px'
+        }"
+        class="content-main"
+      >
         <!-- content-aside 侧边工具栏展开折叠按钮 -->
         <svg
           v-rotateY:180="isAsideCollapse"
@@ -158,7 +165,7 @@ export default {
 
     .content-main {
       height: 100%;
-      width: calc(100vw - 175px);
+      width: calc(100vw - 175px - var(--offset-left));
       margin-left: 5px;
       flex: 1;
       position: relative;

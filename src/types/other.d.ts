@@ -7,9 +7,10 @@
 declare const names = [
   'menuCollapse', // menu 菜单折叠状态
   'leftRightWidth800', // 左右布局，浏览器宽度800px判定
-  'leftRightWidth700' // 左右布局，浏览器宽度700px判定
+  'leftRightWidth700', // 左右布局，浏览器宽度700px判定
+  'layerFeaturesItemDel' // 图层数据删除成功
 ] as const;
-declare type eventBusName = (typeof names)[number];
+declare type eventBusName = typeof names[number];
 
 /*  storage 封装浏览器存储涉及的类型集合
 ------------------------------------------------ */
@@ -25,7 +26,7 @@ declare const storageKey = [
   'authority', // 权限数据
   'isLogin' // 权限数据
 ] as const;
-declare type StorageKeyType = (typeof storageKey)[number];
+declare type StorageKeyType = typeof storageKey[number];
 
 // session 值类型
 declare interface SessionStorageValue {

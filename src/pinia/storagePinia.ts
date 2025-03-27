@@ -25,7 +25,7 @@ export default defineStore('basicPinia', () => {
   /*  系统设置存取
   ------------------------------------------------ */
   const systemParams = ref<SystemSetType>({
-    primaryColor: '#0188e2',
+    primaryColor: '#434343', // #0188e2 434343
     darkHeaderColor: '#0188e2',
     historyPrimaryCol: [
       '#0188e2',
@@ -53,7 +53,7 @@ export default defineStore('basicPinia', () => {
       '#EC5A5A',
       '#5aa3ec'
     ],
-    layoutType: 'UpDown',
+    layoutType: 'EasyMap',
     primaryAside: false,
     primaryHeader: true,
     language: 'zhCn',

@@ -21,7 +21,7 @@ const showStyleBox = () => {
    */
   emits('toolAccordion', 1);
 };
-
+const showBox = ref(false);
 /**
  * 更换地图
  */
@@ -61,6 +61,10 @@ const changeStyle = (type: AmapType) => {
 
 onMounted(() => {
   document.body.addEventListener('click', closeStyleBox);
+  const ti = setTimeout(() => {
+    showBox.value = true;
+    clearTimeout(ti);
+  }, 500);
 });
 onBeforeUnmount(() => {
   document.body.removeEventListener('click', closeStyleBox);
@@ -74,7 +78,11 @@ export default {
 
 <template>
   <el-tooltip effect="dark" content="切换地图" placement="right-start">
-    <div class="tool-item-btn cur-pointer" @click.stop="showStyleBox">
+    <div
+      v-show="showBox"
+      class="tool-item-btn cur-pointer"
+      @click.stop="showStyleBox"
+    >
       <svg class="icon svg-20" aria-hidden="true">
         <use href="#layers"></use>
       </svg>
@@ -100,16 +108,17 @@ export default {
 @import 'style';
 .tool-item-btn {
   left: 10px;
-  bottom: 110px;
+  bottom: 210px;
 }
 .map-style-box {
   $bgc: rgba(0, 0, 0, 0.38);
   @include box-size(280px, 140px);
   @include pseudo-element-striangle(12px, $bgc);
   @include flex(row, flex-start, center);
-  position: absolute;
-  left: 50px;
-  bottom: 110px;
+  //position: absolute;
+  position: fixed;
+  left: 60px;
+  bottom: 210px;
   background: $bgc;
   border-radius: 5px;
   padding: 0 8px;

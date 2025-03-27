@@ -4,9 +4,11 @@ import {
   layerCollection,
   map,
   startZoom,
-  pointFeature,
-  pointInfoDrawer,
-  MPPointInfoDrawer
+  layerInfoFeature,
+  layerInfoDrawer,
+  MPLayerInfoDrawer,
+  CreateFillLayer,
+  CreateLineLayer
 } from '@/views/Map/utils';
 import { getSearchConfig } from '@/apis/user';
 import { inputtips } from '@/apis/amap';
@@ -14,6 +16,8 @@ import { basicStore } from '@/pinia';
 import { handleGetLayerData } from '@/apis/user';
 import { MarkerOptions, Marker } from 'mapbox-gl';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
+import { calculateCenter } from '@/utils';
+import { busOn } from '@/utils/hooks';
 
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL.split('.cn/');
@@ -51,28 +55,37 @@ const searchTable = () => {
     group && handleFilterSearchGroupByLayerType(group);
   }
 };
+// 图层信息点击查看后，若执行删除，则删除搜索列表内对应数据
+busOn('layerFeaturesItemDel', (id: any) => {
+  const i = list.findIndex((e: any) => e.id === id);
+  if (i !== -1) {
+    list.splice(i, 1);
+  }
+});
 
 // 处理搜索群组下属图层类型，安类型分别获取数据
 const handleFilterSearchGroupByLayerType = (group: SearchConfig) => {
-  const layerList = group.layerList.reduce((acc: any, cur: any) => {
-    if (cur.layerType === 10) {
-      // 点位图层
-      !acc[0] && (acc[0] = []);
-      acc[0].push(cur);
-    } else if (cur.layerType === 20) {
-      // 线段图层
-      !acc[1] && (acc[1] = []);
-      acc[1].push(cur);
-    } else if (cur.layerType === 30) {
-      // 面多边形图层
-      !acc[2] && (acc[2] = []);
-      acc[2].push(cur);
-    }
-    return acc;
-  }, []);
+  const layerList = group.layerList
+    .reduce((acc: any, cur: any) => {
+      if (cur.layerType === 10) {
+        // 点位图层
+        !acc[0] && (acc[0] = []);
+        acc[0].push(cur);
+      } else if (cur.layerType === 20) {
+        // 线段图层
+        !acc[1] && (acc[1] = []);
+        acc[1].push(cur);
+      } else if (cur.layerType === 30) {
+        // 面多边形图层
+        !acc[2] && (acc[2] = []);
+        acc[2].push(cur);
+      }
+      return acc;
+    }, [])
+    .filter((e: any) => !!e);
   if (layerList[0].length > 0) {
     const layerIds = layerList[0].map((e: any) => e.id).join(',');
-    handleSearchPoint(layerIds);
+    handleSearchLayer(layerIds);
   }
 };
 
@@ -104,8 +117,8 @@ const handleSearchAddress = async () => {
   list.push(...addressList);
 };
 
-// 搜索点位（机会点、竞品、门店）
-const handleSearchPoint = (layerId: string) => {
+// 搜索图层
+const handleSearchLayer = (layerId: string) => {
   const nw = map.value.getBounds().getNorthWest();
   const se = map.value.getBounds().getSouthEast();
   const ne = map.value.getBounds().getNorthEast();
@@ -134,7 +147,11 @@ const handleSearchPoint = (layerId: string) => {
         icon: fileUrl + e.icon,
         layerId: e.layerId + '',
         layerType: e.layerType,
-        location: [e.longtitude, e.latitude],
+        borderColor: e.borderColor, // 填充图层- 边框颜色
+        borderLine: e.borderLine, // 填充图层- 边框线型
+        borderThickness: e.borderThickness, // 填充图层- 边框线宽
+        fillColor: e.fillColor, // 填充图层- 填充颜色
+        location: [e.longtitude, e.latitude], // 中心点
         sourceData: e
       }));
       list.length = 0;
@@ -143,8 +160,6 @@ const handleSearchPoint = (layerId: string) => {
   });
 };
 
-// TODO:搜索商圈（多边形）
-
 // 定位到具体的图层
 const locationLayer = (data: any) => {
   const type: number = data.layerType;
@@ -152,6 +167,8 @@ const locationLayer = (data: any) => {
     locationPointLayer(data);
   } else if (type === 1000000) {
     locationAddressLayer(data, type);
+  } else if (type === 30) {
+    locationPolygonLayer(data);
   }
 };
 
@@ -175,34 +192,126 @@ const locationPointLayer = (a: any) => {
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
-      pointFeature.value = e.features[0];
-      !pointInfoDrawer.value && (pointInfoDrawer.value = true);
-      MPPointInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+      layerInfoFeature.value = e.features[0];
+      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+      MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
     });
   }
   // 更新图层数据
   layer = layerCollection[layerId];
   !layer.features && (layer.features = []);
-  if (layer.features.every((e: any) => e.properties.id !== a.id)) {
-    layer.features.push({
-      type: 'Feature',
-      properties: {
-        id: a.id,
-        layerId,
-        avg: 10,
-        icon: a.layerId,
-        layerType: a.layerType,
-        sourceData: a.sourceData
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: a.location
-      }
-    });
-    layer.changeFeatures();
-  }
   // 地理位置定位
   updateZoomStatus(a.location);
+  map.value.once('zoomend', () => {
+    if (layer.features.every((e: any) => e.properties.id !== a.id)) {
+      layer.features.push({
+        type: 'Feature',
+        properties: {
+          id: a.id,
+          layerId,
+          avg: 10,
+          icon: a.layerId,
+          layerType: a.layerType,
+          sourceData: a.sourceData
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: a.location
+        }
+      });
+      layer.changeFeatures();
+    }
+  });
+};
+
+// 多边形填充图层定位
+const locationPolygonLayer = (a: any) => {
+  const layerId = a.layerId;
+  let layer = layerCollection[layerId];
+  // 是否创建图层
+  if (!layer) {
+    layerCollection[layerId] = new CreateFillLayer(
+      layerId,
+      {
+        'fill-color': a.fillColor || '#ff0000'
+      },
+      'backgroundLayer'
+    );
+    layerCollection[layerId + 'line'] = new CreateLineLayer(
+      layerId + 'line',
+      {
+        'line-color': a.borderColor || '#ff0000',
+        'line-width': a.borderThickness || 1,
+        'line-dasharray': [5, a.borderLine === 'line' ? 0 : 5]
+      },
+      'backgroundLayer'
+    );
+
+    map.value.on('mouseenter', [layerId], () => {
+      map.value.setCursor('pointer');
+    });
+    map.value.on('mouseleave', [layerId], () => {
+      map.value.setCursor('');
+    });
+    // 点击打开点位详情弹窗
+    map.value.on('click', layerId, (e: any) => {
+      const centerPoint = calculateCenter(
+        e.features[0].geometry.coordinates[0]
+      ) as any;
+      layerInfoFeature.value = e.features[0];
+      layerInfoFeature.value.properties.centerPoint = centerPoint;
+      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+      MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+    });
+  }
+  // 更新图层数据
+  !layerCollection[layerId].features &&
+    (layerCollection[layerId].features = []);
+  // 地理位置定位
+  updateZoomStatus(a.location);
+
+  map.value.once('zoomend', () => {
+    if (
+      layerCollection[layerId].features.every(
+        (e: any) => e.properties.id !== a.id
+      )
+    ) {
+      layerCollection[layerId].features.push({
+        type: 'Feature',
+        properties: {
+          id: a.id,
+          layerId,
+          avg: 10,
+          layerType: a.layerType,
+          sourceData: a.sourceData
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: a.sourceData.location
+            ? JSON.parse(a.sourceData.location)
+            : []
+        }
+      });
+      layerCollection[layerId + 'line'].features.push({
+        type: 'Feature',
+        properties: {
+          id: a.id,
+          layerId,
+          avg: 10,
+          layerType: a.layerType,
+          sourceData: a.sourceData
+        },
+        geometry: {
+          type: 'Polygon',
+          coordinates: a.sourceData.location
+            ? JSON.parse(a.sourceData.location)
+            : []
+        }
+      });
+      layerCollection[layerId]?.changeFeatures();
+      layerCollection[layerId + 'line']?.changeFeatures();
+    }
+  });
 };
 
 // 地址图层定位
@@ -229,50 +338,52 @@ const locationAddressLayer = (a: any, type: number) => {
   // 更新图层数据
   layer = layerCollection[layerId];
   !layer.features && (layer.features = []);
-  if (layer.features.every((e: any) => e.properties.id !== a.id)) {
-    layer.features.push({
-      type: 'Feature',
-      properties: {
-        id: a.id,
-        name: a.name,
-        avg: 10,
-        type,
-        sourceData: a.sourceData
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: a.location
-      }
-    });
-    layer.changeFeatures();
-
-    // 创建删除图标
-    let el: HTMLDivElement | null = document.createElement('div');
-    el.setAttribute('class', 'measure-area-close font-13-500');
-    el.innerText = `x`;
-    const option: MarkerOptions = {
-      element: el,
-      anchor: 'top',
-      offset: [0, 2]
-    };
-    const marker = new Marker(option).setLngLat(a.location).addTo(map.value);
-
-    // 绑定删除事件
-    const index = layer.features.length - 1;
-    const delFunc = (event: Event) => {
-      event.stopPropagation();
-      locationAddresstips[index]!.remove();
-      locationAddresstips.splice(index, 1, null);
-      layer.clearIndexFeature(index);
-      el?.removeEventListener('click', delFunc);
-      el = null;
-    };
-    el.addEventListener('click', delFunc);
-    locationAddresstips.push(marker);
-  }
-
   // 地理位置定位
   updateZoomStatus(a.location);
+
+  map.value.once('zoomend', () => {
+    if (layer.features.every((e: any) => e.properties.id !== a.id)) {
+      layer.features.push({
+        type: 'Feature',
+        properties: {
+          id: a.id,
+          name: a.name,
+          avg: 10,
+          type,
+          sourceData: a.sourceData
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: a.location
+        }
+      });
+      layer.changeFeatures();
+
+      // 创建删除图标
+      let el: HTMLDivElement | null = document.createElement('div');
+      el.setAttribute('class', 'measure-area-close font-13-500');
+      el.innerText = `x`;
+      const option: MarkerOptions = {
+        element: el,
+        anchor: 'top',
+        offset: [0, 2]
+      };
+      const marker = new Marker(option).setLngLat(a.location).addTo(map.value);
+
+      // 绑定删除事件
+      const index = layer.features.length - 1;
+      const delFunc = (event: Event) => {
+        event.stopPropagation();
+        locationAddresstips[index]!.remove();
+        locationAddresstips.splice(index, 1, null);
+        layer.clearIndexFeature(index);
+        el?.removeEventListener('click', delFunc);
+        el = null;
+      };
+      el.addEventListener('click', delFunc);
+      locationAddresstips.push(marker);
+    }
+  });
 };
 
 // 定位并更新缩放状态
@@ -329,7 +440,23 @@ export default {
         class="data-item"
         @click="locationLayer(e)"
       >
-        <el-image class="data-item-img" :src="e.icon" />
+        <!-- 点位图层图标 -->
+        <el-image
+          v-if="e.layerType === 10"
+          class="data-item-img"
+          :src="e.icon"
+        />
+        <!-- 多边形图层，填充示意 -->
+        <div
+          v-else-if="e.layerType === 30"
+          class="fill-layer"
+          :style="{
+            border: `${e.borderLine === 'line' ? 'solid' : 'dashed'} ${
+              e.borderThickness
+            }px ${e.borderColor}`,
+            backgroundColor: e.fillColor
+          }"
+        ></div>
         <div class="data-item-font">{{ e.name }}</div>
       </div>
       <el-empty v-if="list.length === 0" image-size="100" />
@@ -352,6 +479,12 @@ export default {
     .data-item-img {
       height: 30px;
       margin-right: 10px;
+    }
+
+    > .fill-layer {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
     }
 
     .data-item-font {

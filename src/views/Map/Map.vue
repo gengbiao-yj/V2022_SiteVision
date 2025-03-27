@@ -12,7 +12,9 @@ import toolCreateReport from '@/views/Map/components/ToolCreateReport.vue';
 import toolLayerFilter from '@/views/Map/components/ToolLayerFilter.vue';
 import toolMarker from '@/views/Map/components/ToolMarker.vue';
 import toolFilter from '@/views/Map/components/ToolFilter.vue';
+import { basicStore } from '@/pinia';
 
+const systemSettings = ref(basicStore.systemParams);
 const { map, mapContainer } = UseInitMap();
 /*  菜单折叠展开，变更地图尺寸
 ------------------------------------------------ */
@@ -60,8 +62,14 @@ export default {
 </script>
 
 <template>
-  <div class="map-root">
-    <div class="map" ref="mapContainer"></div>
+  <div
+    class="map-root"
+    :style="{
+      '--scale-offset-left':
+        systemSettings.layoutType === 'EasyMap' ? '10px' : '0px'
+    }"
+  >
+    <div ref="mapContainer" class="map"></div>
     <!-- 地图缩放按钮 -->
     <tool-nav />
     <!-- 定位到当前所在城市 -->
@@ -73,10 +81,10 @@ export default {
       ref="measure"
       tooltip="测量"
       title="测量工具"
-      :clickAway="false"
+      :click-away="false"
       svg="#ruler"
       :show-header="false"
-      :bottom="155"
+      :bottom="255"
       @toolAccordion="toolAccordion(2)"
     >
       <template #default="{ onClose }">
@@ -88,9 +96,9 @@ export default {
       ref="mapImg"
       tooltip="截图"
       title="截图工具"
-      :clickAway="false"
+      :click-away="false"
       svg="#screenshot"
-      :bottom="200"
+      :bottom="300"
       @toolAccordion="toolAccordion(3)"
     >
       <tool-map-img :map="mapContainer" />
@@ -100,7 +108,7 @@ export default {
       ref="createReport"
       tooltip="评估"
       title="生成评估报告"
-      :clickAway="false"
+      :click-away="false"
       svg="#slide"
       :top="200"
       striangle="left-top"
@@ -111,9 +119,9 @@ export default {
     <!-- 图例筛选 -->
     <toolBox
       ref="layerFilter"
-      tooltip="图例筛选"
-      title="图例筛选"
-      :clickAway="false"
+      tooltip="图层筛选"
+      title="图层筛选"
+      :click-away="false"
       svg="#mindmap-list"
       :top="155"
       striangle="left-top"
@@ -124,13 +132,14 @@ export default {
     <!-- 图例标注 -->
     <toolBox
       ref="layerMarked"
-      tooltip="图例标注"
-      title="图例标注"
-      :clickAway="false"
+      tooltip="图层标注"
+      title="图层标注"
+      :click-away="false"
       svg="#biaozhu"
-      :show-header="false"
+      :show-header="true"
       :top="110"
       striangle="left-top"
+      width="320px"
       @toolAccordion="toolAccordion(6)"
     >
       <template #default="{ onClose }">
@@ -142,7 +151,7 @@ export default {
       ref="searchData"
       tooltip="搜索"
       title="搜索"
-      :clickAway="false"
+      :click-away="false"
       svg="#search"
       :top="65"
       striangle="left-top"
@@ -160,6 +169,13 @@ export default {
   height: 100%;
   position: relative;
   //background-color: blue;
+
+  &::v-deep {
+    .mapboxgl-ctrl-bottom-left {
+      margin-left: var(--scale-offset-left);
+    }
+  }
+
   > .map {
     @include box-size(100%, 100%);
   }

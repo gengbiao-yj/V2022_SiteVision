@@ -43,9 +43,9 @@ export const maxZoom = 17.0;
 export const maxZoomCorrection = 17.4;
 export const mapLoadHandleFnc = [] as Array<Function>;
 export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图层实例合集
-export const pointInfoDrawer = ref<boolean>(false); // 点位图层点位信息展示抽屉
-export const pointFeature = ref<any>({ properties: { type: 0 } }); // 点位图层点位信息数据
-export const MPPointInfoDrawer = ref<boolean>(false); // 点位标记点位信息录入抽屉
+export const layerInfoDrawer = ref<boolean>(false); // 图层fea信息展示抽屉
+export const layerInfoFeature = ref<any>({ properties: { type: 0 } }); // 图层fea信息数据
+export const MPLayerInfoDrawer = ref<boolean>(false); // 标记图层fea信息录入抽屉
 
 /**
  * 高德 IP 定位获取浏览器环境所在地址定位
@@ -153,12 +153,12 @@ const mapOnWheel = (map: Map) => {
       }
       if (wheelDelta > 0) {
         // 缩小处理
-        startZoom.value = Math.floor(startZoom.value - 0.5);
+        startZoom.value = Math.floor(startZoom.value - 1);
         if (startZoom.value <= minZoom) startZoom.value = minZoom;
         mapFly(latlng);
       } else if (wheelDelta < 0) {
         // 放大处理
-        startZoom.value = startZoom.value + 0.5;
+        startZoom.value = startZoom.value + 1;
         if (startZoom.value >= maxZoomCorrection) {
           startZoom.value = maxZoomCorrection;
         }
@@ -198,8 +198,8 @@ export function UseInitMap() {
   const _map = map; // 地图实例
   // 初始化地图
   onMounted(async () => {
-    pointInfoDrawer.value = false;
-    MPPointInfoDrawer.value = false;
+    layerInfoDrawer.value = false;
+    MPLayerInfoDrawer.value = false;
     await IPPosition();
     const AmapV3IP = basicStore.getLoactionData();
     const {
@@ -257,13 +257,20 @@ export function UseInitMap() {
       preserveDrawingBuffer: true,
       dragRotate: false
     });
-
     createScale(_map.value);
     createZoom(_map.value);
     // createNav(_map.value);
     mapOnWheel(_map.value);
     mapOnMouseMove(_map.value);
     _map.value.once('load', () => {
+      // 增加一个透明背景图层，所有多边形填充图层在这个图层下方，避免点位、线段图层被覆盖
+      _map.value.addLayer({
+        id: 'backgroundLayer',
+        type: 'background',
+        paint: {
+          'background-color': 'rgba(255, 255, 255, 0)' // 背景层透明
+        }
+      });
       mapLoadHandleFnc.forEach(fnc => fnc());
     });
   });
@@ -287,13 +294,16 @@ export function UseInitMap() {
 class CreateLayer {
   protected key: string;
   protected paint: LinePaint | CirclePaint | FillPaint | SymbolPaint;
+  protected beforeId: string | undefined;
   public features = [] as Feature<Geometry, GeoJsonProperties>[]; // Geo 数据池
   constructor(
     key: string,
-    paint: LinePaint | CirclePaint | FillPaint | SymbolPaint
+    paint: LinePaint | CirclePaint | FillPaint | SymbolPaint,
+    beforeId?: string
   ) {
     this.key = key;
     this.paint = paint;
+    this.beforeId = beforeId;
   }
   // 移除图层
   public removeLayer() {
@@ -360,8 +370,8 @@ class CreateLayer {
  * 线段图层
  */
 export class CreateLineLayer extends CreateLayer {
-  constructor(key: string, paint: LinePaint) {
-    super(key, paint);
+  constructor(key: string, paint: LinePaint, beforeId?: string) {
+    super(key, paint, beforeId);
     this.createLayer();
   }
 
@@ -371,12 +381,15 @@ export class CreateLineLayer extends CreateLayer {
       if (!map.value.getSource(`${this.key}`)) {
         const _paint = this.paint as LinePaint;
         this.createFeatureCollectionSource();
-        map.value.addLayer({
-          id: `${this.key}`,
-          type: 'line',
-          source: `${this.key}`,
-          paint: _paint
-        });
+        map.value.addLayer(
+          {
+            id: `${this.key}`,
+            type: 'line',
+            source: `${this.key}`,
+            paint: _paint
+          },
+          this.beforeId
+        );
       }
     }
   }
@@ -386,8 +399,8 @@ export class CreateLineLayer extends CreateLayer {
  * 点圆图层
  */
 export class CreateCycleLayer extends CreateLayer {
-  constructor(key: string, paint: CirclePaint) {
-    super(key, paint);
+  constructor(key: string, paint: CirclePaint, beforeId?: string) {
+    super(key, paint, beforeId);
     this.createLayer();
   }
 
@@ -397,12 +410,15 @@ export class CreateCycleLayer extends CreateLayer {
       if (!map.value.getSource(`${this.key}`)) {
         const _paint = this.paint as CirclePaint;
         this.createFeatureCollectionSource();
-        map.value.addLayer({
-          id: `${this.key}`,
-          type: 'circle',
-          source: `${this.key}`,
-          paint: _paint
-        });
+        map.value.addLayer(
+          {
+            id: `${this.key}`,
+            type: 'circle',
+            source: `${this.key}`,
+            paint: _paint
+          },
+          this.beforeId
+        );
       }
     }
   }
@@ -461,8 +477,8 @@ export class CreateImgMarkerLayer extends CreateLayer {
  * 填充图层
  */
 export class CreateFillLayer extends CreateLayer {
-  constructor(key: string, paint: FillPaint) {
-    super(key, paint);
+  constructor(key: string, paint: FillPaint, beforeId?: string) {
+    super(key, paint, beforeId);
     this.createLayer();
   }
 
@@ -472,12 +488,15 @@ export class CreateFillLayer extends CreateLayer {
       if (!map.value.getSource(`${this.key}`)) {
         const _paint = this.paint as FillPaint;
         this.createFeatureCollectionSource();
-        map.value.addLayer({
-          id: `${this.key}`,
-          type: 'fill',
-          source: `${this.key}`,
-          paint: _paint
-        });
+        map.value.addLayer(
+          {
+            id: `${this.key}`,
+            type: 'fill',
+            source: `${this.key}`,
+            paint: _paint
+          },
+          this.beforeId
+        );
       }
     }
   }

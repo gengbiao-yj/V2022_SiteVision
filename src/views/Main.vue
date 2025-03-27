@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import LayoutUpDown from '@comps/Layout/LayoutUpDown.vue';
 import LayoutLeftRight from '@comps/Layout/LayoutLeftRight.vue';
+import LayoutEasyMap from '@comps/Layout/LayoutEasyMap.vue';
 import { basicStore } from '@/pinia';
 
 // 获取布局方式
@@ -14,7 +15,8 @@ watch(
 );
 const isComponent = {
   LeftRight: LayoutLeftRight,
-  UpDown: LayoutUpDown
+  UpDown: LayoutUpDown,
+  EasyMap: LayoutEasyMap
 };
 </script>
 <script lang="ts">

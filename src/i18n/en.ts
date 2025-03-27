@@ -30,6 +30,7 @@ export default {
     label: 'SMS',
     enterpriseInfo: 'Enterprise',
     enterpriseSet: 'Enterprise Set',
+    dataManagement: 'Data Management',
     layerWorkshop: 'Layer Workshop',
     brandMaintenance: 'Brand',
     userMaintenance: 'User',

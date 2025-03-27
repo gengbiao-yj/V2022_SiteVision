@@ -7,30 +7,39 @@ import {
   CreateFillLayer,
   CreateImgMarkerLayer,
   layerCollection,
-  MPPointInfoDrawer,
-  pointInfoDrawer,
-  pointFeature
+  MPLayerInfoDrawer,
+  layerInfoDrawer,
+  layerInfoFeature,
+  startZoom
 } from '@/views/Map/utils';
-import { getLength, getArea } from '@/utils';
+import { getLength, getArea, calculateCenter } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
+import { basicStore } from '@/pinia';
+import { getLegendList } from '@/apis/user';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
-import CreatePointLayerItem from '@/views/Map/components/CreatePointLayerItem.vue';
+import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
+import { BASE_URL, urlKey } from '@/plugin/Axios/config';
+import { ElMessage } from 'element-plus';
 
-const emit = defineEmits(['close']);
-
-const marker = ref<'1' | '2' | '3' | '4'>('4'); // 标注工具类别：1- 标注线段 2- 标注多边形 4- 标注点位 4- 初始状态
+const userInfo = basicStore.getUserInfo();
+const marker = ref<10 | 20 | 30 | 4>(4); // 标注工具类别：1- 标注线段 2- 标注多边形 4- 标注点位 4- 初始状态
+const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
+const baseURLArr = baseURL?.split('.cn/') as string[];
+const fileUrl = `${baseURLArr[0]}.cn/`;
+const layerId = ref<number>(0); // 选中标记的图层id
+const MarkerFeature = ref<any>({}); // 标注图层点击后获取的fea信息
 
 /**
  * 选择标注工具
  */
 const selectMarker = () => {
   map.value.setCursor('crosshair');
-  if (marker.value === '1') {
+  if (marker.value === 20) {
     markerLine();
-  } else if (marker.value === '2') {
+  } else if (marker.value === 30) {
     markerPolygon();
-  } else if (marker.value === '3') {
+  } else if (marker.value === 10) {
     markerPoint();
   }
 };
@@ -42,7 +51,6 @@ let MPTooltip: Marker; // 指示标签
 let MPPoint: CreateImgMarkerLayer;
 const MPTooltipEl = document.createElement('div');
 MPTooltipEl.setAttribute('class', 'measure-line-result');
-const MPpointFeature = ref<any>({});
 /**
  * 功能入口
  */
@@ -63,25 +71,17 @@ const markerPoint = () => {
     });
     // 点击打开点位标记，信息录入弹窗
     map.value.on('click', 'MPPointLayer', (e: any) => {
-      MPpointFeature.value = e.features[0];
-      !MPPointInfoDrawer.value && (MPPointInfoDrawer.value = true);
-      pointInfoDrawer.value = false; // 关闭点位详情弹窗
+      MarkerFeature.value = e.features[0];
+      !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
+      layerInfoDrawer.value = false; // 关闭点位详情弹窗
     });
   }
 
   // 单击鼠标左键增加标注点
-  map.value.on('click', markerPointClick);
+  map.value.once('click', handleMarkerPointClick);
 
   // 单击鼠标右键关闭标注功能
-  map.value.once('contextmenu', () => {
-    // 取消事件关联
-    map.value.off('click', markerPointClick);
-    map.value.off('mousemove', markerMovePointerTip);
-    // 恢复鼠标样式
-    map.value.setCursor('default');
-    // 移除拖拽线相关
-    MPTooltip.remove();
-  });
+  map.value.once('contextmenu', markerPointRightClick);
 
   // 滑动鼠标显示下一个预选标注点的连线距离 tip
   MPTooltip = new Marker({
@@ -94,17 +94,46 @@ const markerPoint = () => {
   map.value.on('mousemove', markerMovePointerTip);
 };
 
+const markerPointRightClick = () => {
+  // 取消事件关联
+  map.value.off('click', handleMarkerPointClick);
+  map.value.off('mousemove', markerMovePointerTip);
+  // 恢复鼠标样式
+  map.value.setCursor('default');
+  // 移除拖拽线相关
+  MPTooltip && MPTooltip.remove();
+  marker.value = 4;
+};
+
 // 鼠标移动更新点位标注提示标签
 const markerMovePointerTip = (e: MapMouseEvent) => {
   const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
-  MPTooltipEl.innerText = '点击左键标注(默认连续标注)，右键结束标注';
+  MPTooltipEl.innerText = '点击左键标注，右键结束标注';
   MPTooltip.setLngLat(point);
 };
 
 // 鼠标点击地图创建点位标注
-const markerPointClick = (e: MapMouseEvent) => {
+const handleMarkerPointClick = (e: MapMouseEvent) => {
+  markerPointClick(e, layerId.value);
+};
+const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
+  // 判断缩放级别是否在设置范围内，不在则自动缩放地图
+  const res = checkZoomLevel([e.lngLat.lng, e.lngLat.lat]);
+  if (!res) {
+    ElMessage({
+      type: 'warning',
+      message: `标注该图层的缩放级别在${layerConfig.zoomLevelMin}-${layerConfig.zoomLevelMax}之间，请重新点击地图！`,
+      duration: 6000
+    });
+    map.value.once('click', handleMarkerPointClick);
+    return;
+  }
+
+  MPTooltips.forEach((e: any) => {
+    e?._element.click();
+  });
   const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
-  MPPoint?.features.push({
+  const fes = {
     type: 'Feature',
     geometry: {
       type: 'Point',
@@ -113,9 +142,12 @@ const markerPointClick = (e: MapMouseEvent) => {
     properties: {
       id: Date.now(),
       avg: 10,
-      layerType: 10
+      layerType: 10,
+      layerId: currentLayerId,
+      centerPoint: point
     }
-  });
+  };
+  MPPoint?.features.push(fes);
   MPPoint?.changeFeatures();
 
   // 创建删除图标
@@ -141,13 +173,27 @@ const markerPointClick = (e: MapMouseEvent) => {
   };
   el.addEventListener('click', delFunc);
   MPTooltips.push(marker);
+
+  // 取消事件关联
+  map.value.off('click', handleMarkerPointClick);
+  map.value.off('mousemove', markerMovePointerTip);
+  // 恢复鼠标样式
+  map.value.setCursor('default');
+  // 移除拖拽线相关
+  MPTooltip.remove();
+  layerId.value = 0;
+
+  // 默认打开标注编辑弹窗
+  MarkerFeature.value = fes;
+  !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
+  layerInfoDrawer.value = false; // 关闭点位详情弹窗
 };
 
 // 点位信息提交成功
 const handleMPSuccess = (data: any) => {
-  MPPointInfoDrawer.value = false;
+  MPLayerInfoDrawer.value = false;
   const index = MPPoint!.features.findIndex(
-    (item: any) => item.properties.id === MPpointFeature.value.properties.id
+    (item: any) => item.properties.id === MarkerFeature.value.properties.id
   );
   if (index >= 0) {
     // 删除标记点
@@ -170,9 +216,9 @@ const handleMPSuccess = (data: any) => {
       });
       // 点击打开点位详情弹窗
       map.value.on('click', layerId, (e: any) => {
-        pointFeature.value = e.features[0];
-        !pointInfoDrawer.value && (pointInfoDrawer.value = true);
-        MPPointInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+        layerInfoFeature.value = e.features[0];
+        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+        MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
       });
     }
     layerCollection[layerId].features.push({
@@ -226,26 +272,34 @@ const markerLine = () => {
   map.value.on('mousemove', markerMoveLine);
 
   // 单击鼠标右键关闭标注功能
-  map.value.once('contextmenu', () => {
-    // 取消事件关联
-    map.value.off('click', markerLineLeftClick);
-    map.value.off('mousemove', markerMoveLine);
-    // 恢复鼠标样式
-    map.value.setCursor('default');
-    // 移除拖拽线相关
-    MLTooltip.remove();
-    // 增加删除tips
-    addDeleteTip();
-    if (MLPreCurrentPoints.length > MLCurrentPoints.length) {
-      const index = MLFixLine.features.length - 1;
-      const newFixLinePoints = computeFixedLinePoints(MLCurrentPoints);
-      MLFixLine.changeIndexFeature(index, newFixLinePoints);
-    }
-    // 清空缓存数据
-    MLCurrentPoints = [];
-    MLPreCurrentPoints = [];
-    MLCurrentTooltips = [];
-  });
+  map.value.once('contextmenu', markerLineRightClick);
+};
+
+const markerLineRightClick = () => {
+  if (MLCurrentPoints.length < 2) {
+    // 单击鼠标右键关闭标注功能
+    map.value.once('contextmenu', markerLineRightClick);
+    return;
+  }
+  // 取消事件关联
+  map.value.off('click', markerLineLeftClick);
+  map.value.off('mousemove', markerMoveLine);
+  // 恢复鼠标样式
+  map.value.setCursor('default');
+  // 移除拖拽线相关
+  MLTooltip.remove();
+  // 增加删除tips
+  addDeleteTip();
+  if (MLPreCurrentPoints.length > MLCurrentPoints.length) {
+    const index = MLFixLine.features.length - 1;
+    const newFixLinePoints = computeFixedLinePoints(MLCurrentPoints);
+    MLFixLine.changeIndexFeature(index, newFixLinePoints);
+  }
+  // 清空缓存数据
+  MLCurrentPoints = [];
+  MLPreCurrentPoints = [];
+  MLCurrentTooltips = [];
+  layerId.value = 0;
 };
 
 /**
@@ -273,7 +327,16 @@ const initMarkerLine = () => {
  * 鼠标左键单击，开启连线点选择功能
  */
 const markerLineLeftClick = (e: MapMouseEvent) => {
-  marker.value = '4'; // 消除选中状态
+  // 判断缩放级别是否在设置范围内，不在则自动缩放地图
+  const res = checkZoomLevel([e.lngLat.lng, e.lngLat.lat]);
+  if (!res) {
+    ElMessage({
+      type: 'warning',
+      message: `标注该图层的缩放级别在${layerConfig.zoomLevelMin}-${layerConfig.zoomLevelMax}之间，请重新点击地图！`,
+      duration: 6000
+    });
+    return;
+  }
   MLCurrentTooltips = MLTooltips[MLTooltips.length - 1];
   const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
   getMarkerLineRes(point);
@@ -408,7 +471,17 @@ let MAFillLayer: CreateFillLayer; // 多边形标注填充图层
 
 // 左键采集本次标注所需点位
 const markerPolygonLeftClick = (e: MapMouseEvent) => {
-  marker.value = '4'; // 消除选中状态
+  // 判断缩放级别是否在设置范围内，不在则自动缩放地图
+  const res = checkZoomLevel([e.lngLat.lng, e.lngLat.lat]);
+  if (!res) {
+    ElMessage({
+      type: 'warning',
+      message: `标注该图层的缩放级别在${layerConfig.zoomLevelMin}-${layerConfig.zoomLevelMax}之间，请重新点击地图！`,
+      duration: 6000
+    });
+    return;
+  }
+
   MApoints.push([e.lngLat.lng, e.lngLat.lat]);
   ppPosition = [[...MApoints, MApoints[0]]];
   if (MApoints.length === 1) {
@@ -434,7 +507,12 @@ const markerPolygonLeftClick = (e: MapMouseEvent) => {
         type: 'Polygon',
         coordinates: ppPosition
       },
-      properties: {}
+      properties: {
+        id: Date.now(),
+        avg: 10,
+        layerType: 30,
+        layerId: layerId.value
+      }
     });
     MAPointLayer.changeFeatures();
     MALineLayer.changeFeatures();
@@ -449,17 +527,34 @@ const markerPolygonLeftClick = (e: MapMouseEvent) => {
 
 // 右键结束标注
 const markerPolygonRightClick = () => {
+  if (MApoints.length < 3) {
+    map.value.once('contextmenu', markerPolygonRightClick);
+    return;
+  }
   // 消除动态更新的点
   const index = MAFillLayer.features.length - 1;
-  MAFillLayer.changeIndexFeature(index, ppPosition);
+  if (index >= 0) {
+    MAFillLayer.changeIndexFeature(index, ppPosition);
+    getMARes();
+  }
   MLTooltip.remove();
-  getMARes();
-
   MApoints = [] as Position[]; // 本次标注采集点集合
   ppPosition = [] as Position[][]; // 本次标注采集点集合
   map.value.off('click', markerPolygonLeftClick);
   map.value.off('mousemove', markerMoveArea);
   map.value.setCursor('default');
+  isMarkerFillLayer = false;
+  marker.value = 4;
+  layerId.value = 0;
+
+  // 直接打开信息录入弹窗
+  const centerPoint = calculateCenter(
+    MAFillLayer.features[index].geometry.coordinates[0]
+  ) as any;
+  MarkerFeature.value = MAFillLayer.features[index];
+  MarkerFeature.value.properties.centerPoint = centerPoint;
+  !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
+  layerInfoDrawer.value = false; // 关闭图层详情弹窗
 };
 
 // 鼠标拖动动态变更标注多边形面积
@@ -482,6 +577,7 @@ const markerMoveArea = (e: MapMouseEvent) => {
 // 结束标注，增加面积结果以及删除tip
 const MAResTips: Array<Marker | null> = [];
 const getMARes = () => {
+  if (MApoints.length < 3) return;
   // 增加 tip
   let endPoint = MApoints[MApoints.length - 1] as LngLatLike;
   let el: HTMLDivElement | null = document.createElement('div');
@@ -514,23 +610,24 @@ const getMARes = () => {
 };
 
 // 执行入口
+let isMarkerFillLayer = false;
 const markerPolygon = () => {
+  isMarkerFillLayer = true;
   // 新建图层
   if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
     MAPointLayer = new CreateCycleLayer('maPointLayer', {
       'circle-color': '#ffffff',
       'circle-radius': 4.5,
-      'circle-stroke-width': 2,
-      'circle-stroke-color': '#ff0000'
+      'circle-stroke-width': layerConfig.borderThickness || 2,
+      'circle-stroke-color': layerConfig.borderColor || '#ff0000'
     });
     MALineLayer = new CreateLineLayer('maLineLayer', {
-      'line-color': '#ff0000',
-      'line-width': 2,
-      'line-opacity': 0.65
+      'line-color': layerConfig.borderColor || '#ff0000',
+      'line-width': layerConfig.borderThickness || 1,
+      'line-dasharray': [5, layerConfig.borderLine === 'line' ? 0 : 5]
     });
     MAFillLayer = new CreateFillLayer('maFillLayer', {
-      'fill-color': '#ff0000',
-      'fill-opacity': 0.15
+      'fill-color': layerConfig.fillColor || '#ff0000'
     });
   }
   MLTooltip = new Marker({
@@ -543,12 +640,204 @@ const markerPolygon = () => {
   map.value.on('mousemove', markerMoveArea);
   map.value.on('click', markerPolygonLeftClick);
   map.value.once('contextmenu', markerPolygonRightClick);
+  // 点击打开标记，信息录入弹窗
+  map.value.on('mouseenter', ['maFillLayer'], () => {
+    map.value.setCursor('pointer');
+  });
+  map.value.on('mouseleave', ['maFillLayer'], () => {
+    map.value.setCursor('');
+  });
+  map.value.on('click', 'maFillLayer', (e: any) => {
+    if (!isMarkerFillLayer) {
+      const centerPoint = calculateCenter(
+        e.features[0].geometry.coordinates[0]
+      ) as any;
+      MarkerFeature.value = e.features[0];
+      MarkerFeature.value.properties.centerPoint = centerPoint;
+      !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
+      layerInfoDrawer.value = false; // 关闭图层详情弹窗
+    }
+  });
 };
 
-// 选取标注工具
-const handleClickTool = (index: '1' | '2' | '3' | '4') => {
-  marker.value = index;
-  selectMarker();
+// 多边形信息提交成功
+const handleMASuccess = (data: any) => {
+  MPLayerInfoDrawer.value = false;
+  const index = MAFillLayer!.features.findIndex(
+    (item: any) => item.properties.id === MarkerFeature.value.properties.id
+  );
+  if (index >= 0) {
+    // 删除标记点
+    MAResTips[index]?._element.click();
+    const layerId = data.layerId + '';
+    // 更新点位图层
+    if (!layerCollection[layerId]) {
+      // 未创建图层则先行创建
+      layerCollection[layerId + 'line'] = new CreateLineLayer(
+        layerId + 'line',
+        {
+          'line-color': data.borderColor || '#ff0000',
+          'line-width': data.borderThickness || 1,
+          'line-dasharray': [5, data.borderLine === 'line' ? 0 : 5]
+        },
+        'backgroundLayer'
+      );
+      layerCollection[layerId] = new CreateFillLayer(
+        layerId,
+        {
+          'fill-color': data.fillColor || '#ff0000'
+        },
+        'backgroundLayer'
+      );
+      map.value.on('mouseenter', [layerId], () => {
+        map.value.setCursor('pointer');
+      });
+      map.value.on('mouseleave', [layerId], () => {
+        map.value.setCursor('');
+      });
+      // 点击打开点位详情弹窗
+      map.value.on('click', layerId, (e: any) => {
+        const centerPoint = calculateCenter(
+          e.features[0].geometry.coordinates[0]
+        ) as any;
+        layerInfoFeature.value = e.features[0];
+        layerInfoFeature.value.properties.centerPoint = centerPoint;
+        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+      });
+    }
+    layerCollection[layerId].features.push({
+      type: 'Feature',
+      properties: {
+        id: data.id,
+        layerId,
+        avg: 10,
+        // icon: layerId, // 由图层id注册的图片
+        layerType: data.layerType,
+        sourceData: data
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: data.location ? JSON.parse(data.location) : []
+      }
+    });
+    layerCollection[layerId + 'line'].features.push({
+      type: 'Feature',
+      properties: {
+        id: data.id,
+        layerId,
+        avg: 10,
+        // icon: layerId, // 由图层id注册的图片
+        layerType: data.layerType,
+        sourceData: data
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: data.location ? JSON.parse(data.location) : []
+      }
+    });
+    layerCollection[layerId]?.changeFeatures();
+    layerCollection[layerId + 'line']?.changeFeatures();
+  }
+};
+
+/*  选取标注工具
+------------------------------------------------ */
+const handleClickTool = (index: 10 | 20 | 30 | 4) => {
+  handleGetLegendList(index);
+};
+onMounted(() => {
+  handleClickTool(10);
+});
+
+let layerConfig = {
+  borderThickness: 1,
+  borderColor: '#ff0000',
+  fillColor: '#ff000033',
+  zoomLevelMin: 3,
+  zoomLevelMax: 18
+};
+const handleMarkerLayer = (id: number, config: any) => {
+  if (marker.value === 10) {
+    // 取消事件关联
+    map.value.off('click', handleMarkerPointClick);
+    map.value.off('mousemove', markerMovePointerTip);
+    // 恢复鼠标样式
+    map.value.setCursor('default');
+    // 移除拖拽线相关
+    MPTooltip && MPTooltip.remove();
+  }
+  if (marker.value === 30) {
+    MLTooltip && MLTooltip.remove();
+    MApoints = [] as Position[]; // 本次标注采集点集合
+    ppPosition = [] as Position[][]; // 本次标注采集点集合
+    map.value.off('click', markerPolygonLeftClick);
+    map.value.off('mousemove', markerMoveArea);
+    map.value.setCursor('default');
+  }
+  nextTick(() => {
+    layerId.value = id;
+    layerConfig = config;
+    marker.value = config.layerType;
+    selectMarker();
+  });
+};
+
+/*  获取群组图层列表
+------------------------------------------------ */
+const groupLayerList = ref<any>([]); // 群组图层信息树
+
+// 获取图层信息
+const handleGetLegendList = () => {
+  getLegendList({
+    cusNo: userInfo.cusNo || '',
+    userId: userInfo.userId
+  }).then(res => {
+    const { code, data } = res;
+    if (code === 200) {
+      groupLayerList.value = data
+        .filter(
+          (d: any) => Array.isArray(d.layerList) && d.layerList.length > 0
+        )
+        .map((e: any) => {
+          e.layerList = e.layerList.filter((f: any) => f.isSystemData === 0); // 点位图层且是非系统数据的图层（自定义标注）
+          return e;
+        });
+    }
+  });
+};
+
+// 图层信息提交成功
+const handleMarkerSuccess = (data: any) => {
+  data.layerType === 10 && handleMPSuccess(data);
+  data.layerType === 30 && handleMASuccess(data);
+};
+
+// 检查标记时，地图缩放是否符合图层设置的规则
+const checkZoomLevel = (point: any) => {
+  const zoomLevelMin = layerConfig.zoomLevelMin || 3;
+  const zoomLevelMax = layerConfig.zoomLevelMax || 18;
+  const zoom = map.value.getZoom();
+  console.log(
+    'zoom',
+    zoom,
+    'zoomLevelMin',
+    zoomLevelMin,
+    'zoomLevelMax',
+    zoomLevelMax
+  );
+  if (zoom < zoomLevelMin || zoom > zoomLevelMax) {
+    map.value.flyTo({
+      center: point,
+      zoom: zoomLevelMin
+    });
+    startZoom.value = zoomLevelMin;
+    document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
+      '缩放级别:' + startZoom.value;
+    return false;
+  } else {
+    return true;
+  }
 };
 </script>
 <script lang="ts">
@@ -558,73 +847,139 @@ export default {
 </script>
 
 <template>
-  <div class="marker">
-    <el-tooltip
-      effect="dark"
-      :content="$t('map.markerPoint')"
-      placement="top-start"
-    >
-      <div class="marker" @click="handleClickTool('3')">
-        <svg class="icon svg-20" aria-hidden="true">
-          <use href="#local-6l5af795"></use>
-        </svg>
+  <div>
+    <div class="marker-layer-list">
+      <div v-if="groupLayerList.length > 0" class="layer-select-container">
+        <div v-for="(e, i) in groupLayerList" :key="i">
+          <h4>{{ e.groupName }}</h4>
+          <div>
+            <div
+              v-for="(f, j) in e.layerList"
+              :key="j"
+              :class="{ 'layer-selected': f.id === layerId }"
+              @click.stop="handleMarkerLayer(f.id, f)"
+            >
+              <!-- 点位图层图标 -->
+              <el-image
+                v-if="f.layerType === 10"
+                :src="fileUrl + f.icon"
+                style="width: 32px"
+                fit="contain"
+              />
+              <!-- 多边形图层，填充示意 -->
+              <div
+                v-else-if="f.layerType === 30"
+                class="fill-layer"
+                :style="{
+                  border: `${f.borderLine === 'line' ? 'solid' : 'dashed'} ${
+                    f.borderThickness
+                  }px ${f.borderColor}`,
+                  backgroundColor: f.fillColor
+                }"
+              ></div>
+              <!-- 图层名称 -->
+              <el-tooltip
+                effect="dark"
+                :content="f.layerName"
+                placement="top-start"
+              >
+                <div class="layer-name">{{ f.layerName }}</div>
+              </el-tooltip>
+              <!-- 图层类型 icon -->
+              <svg
+                v-if="f.layerType === 10"
+                class="icon svg-20"
+                aria-hidden="true"
+              >
+                <use href="#local-6l5af795"></use>
+              </svg>
+              <svg
+                v-else-if="f.layerType === 20"
+                class="icon svg-20"
+                aria-hidden="true"
+              >
+                <use href="#xianduan"></use>
+              </svg>
+              <svg
+                v-else-if="f.layerType === 30"
+                class="icon svg-20"
+                aria-hidden="true"
+              >
+                <use href="#huaduobianxing"></use>
+              </svg>
+            </div>
+          </div>
+        </div>
       </div>
-    </el-tooltip>
-    <el-tooltip
-      effect="dark"
-      :content="$t('map.markerLine')"
-      placement="top-start"
-    >
-      <div class="marker" @click="handleClickTool('1')">
-        <svg class="icon svg-20" aria-hidden="true">
-          <use href="#xianduan"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <el-tooltip
-      effect="dark"
-      :content="$t('map.markerPolygon')"
-      placement="top-start"
-    >
-      <div class="marker" @click="handleClickTool('2')">
-        <svg class="icon svg-20" aria-hidden="true">
-          <use href="#huaduobianxing"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <el-tooltip
-      effect="dark"
-      :content="$t('map.closeMarker')"
-      placement="top-start"
-    >
-      <div class="marker mg-l-a" @click="emit('close')">
-        <svg class="icon svg-20" aria-hidden="true">
-          <use href="#close-one-gddcimmp"></use>
-        </svg>
-      </div>
-    </el-tooltip>
+      <el-empty v-if="groupLayerList.length <= 0" image-size="70" />
+    </div>
     <!-- 新增点位信息 -->
-    <SvDrawer v-model="MPPointInfoDrawer" title="信息录入" :width="450">
-      <create-point-layer-item
-        :feature="MPpointFeature"
-        @submit-success="handleMPSuccess"
+    <SvDrawer v-model="MPLayerInfoDrawer" title="信息录入" :width="450">
+      <CreateLayerFeaturesItem
+        :feature="MarkerFeature"
+        :layer-id="layerId"
+        @submit-success="handleMarkerSuccess"
       />
     </SvDrawer>
   </div>
 </template>
 
 <style scoped lang="scss">
-.marker {
-  @include flex(row, flex-start, center);
+.marker-layer-list {
+  width: 100%;
+  height: 400px;
+  overflow-y: auto;
+}
 
-  .marker {
-    @include box-size(30px, 30px);
-    @include flex(row, center, center);
-    margin: 0 8px;
-    cursor: pointer;
+.layer-select-container {
+  > div {
+    border-radius: 10px;
+    padding: 10px;
 
-    &:hover {
-      background-color: #dedede;
+    > h4 {
+      border-left: 3px solid #0066ff;
+      padding-left: 8px;
+      height: 18px;
+      line-height: 18px;
+    }
+
+    > div {
+      @include flex(column, flex-start, flex-start);
+      flex-wrap: wrap;
+      > div {
+        width: 100%;
+        height: 40px;
+        margin: 10px 0 0;
+        padding: 0 10px;
+        cursor: pointer;
+        position: relative;
+        @include flex(row, flex-start, center);
+
+        &:hover {
+          border: 1px dashed var(--el-color-primary);
+        }
+
+        &.layer-selected {
+          border: 2px solid var(--el-color-primary);
+        }
+
+        .layer-name {
+          margin-left: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #333;
+        }
+
+        > .fill-layer {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+        }
+
+        > svg {
+          margin-left: auto;
+        }
+      }
     }
   }
 }

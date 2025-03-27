@@ -58,6 +58,7 @@ const props = defineProps({
 });
 // 抛出组件数据
 const visibleStyleBox = ref(false); // 切换弹窗状态
+const showStyleBox = ref(false);
 defineExpose({
   visible: visibleStyleBox
 });
@@ -73,13 +74,13 @@ const closeStyleBox = () => {
 };
 onMounted(() => {
   if (props.position === 'left') {
-    mapStyleBox.value.style.left = '50px';
+    mapStyleBox.value.style.left = '60px';
     toolItemBtn.value.style.left = '10px';
   } else if (props.position === 'right') {
-    mapStyleBox.value.style.right = '50px';
+    mapStyleBox.value.style.right = '60px';
     toolItemBtn.value.style.right = '10px';
   } else if (props.position !== 'right' && props.position !== 'left') {
-    mapStyleBox.value.style.left = '50px';
+    mapStyleBox.value.style.left = '60px';
     toolItemBtn.value.style.left = '10px';
   }
 
@@ -93,6 +94,11 @@ onMounted(() => {
     mapStyleBox.value.style.bottom = `${props.bottom}px`;
     toolItemBtn.value.style.bottom = `${props.bottom}px`;
   }
+
+  const ti = setTimeout(() => {
+    showStyleBox.value = true;
+    clearTimeout(ti);
+  }, 500);
 });
 if (props.clickAway) {
   onMounted(() => {
@@ -112,6 +118,7 @@ export default {
 <template>
   <el-tooltip effect="dark" :content="props.tooltip" placement="right-start">
     <div
+      v-show="showStyleBox"
       ref="toolItemBtn"
       class="tool-item-btn cur-pointer"
       @click.stop="openContentBox"
@@ -134,7 +141,7 @@ export default {
         <Close class="svg-18 cur-pointer" @click.stop="closeStyleBox" />
       </header>
       <main @click.stop>
-        <slot :onClose="closeStyleBox"></slot>
+        <slot :on-close="closeStyleBox"></slot>
       </main>
     </div>
   </transition>
@@ -146,7 +153,8 @@ export default {
   $bgc: hsla(0, 0%, 100%, 0.9);
   @include box-size(var(--width), auto);
   @include pseudo-element-striangle(12px, $bgc);
-  position: absolute;
+  //position: absolute;
+  position: fixed;
   background: $bgc;
   border-radius: 5px;
   padding: 0;

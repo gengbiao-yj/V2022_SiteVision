@@ -1,5 +1,7 @@
 <!-- 右侧弹出模态框，默认无蒙层 -->
 <script setup lang="ts">
+import { basicStore } from '@/pinia';
+
 const props = defineProps({
   title: {
     type: String,
@@ -17,6 +19,7 @@ const props = defineProps({
 
 const emits = defineEmits(['update:modelValue']);
 
+const systemSettings = ref(basicStore.systemParams);
 const show = ref(props.modelValue);
 watch(
   () => props.modelValue,
@@ -35,6 +38,9 @@ const changeShow = () => {
       v-collapseW:[arg]="show"
       class="content-aside"
       :class="{ 'aside-collapse': !show }"
+      :style="{
+        '--offset-top': systemSettings.layoutType === 'EasyMap' ? '0px' : '90px'
+      }"
     >
       <div class="content-title">
         <span>{{ props.title }}</span>
@@ -53,7 +59,7 @@ export default {
 
 <style scoped lang="scss">
 .content-aside {
-  height: calc(100vh - 90px);
+  height: calc(100vh - var(--offset-top));
   position: fixed;
   right: 0;
   bottom: 0;

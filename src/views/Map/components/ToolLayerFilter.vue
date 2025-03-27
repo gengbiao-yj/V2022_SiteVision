@@ -1,21 +1,28 @@
 <!-- 图例筛选 -->
 <script setup lang="ts">
 import type { ElTree } from 'element-plus';
-import { getLegendList, handleGetLayerData } from '@/apis/user';
+import {
+  getLegendList,
+  handleGetLayerData,
+  recordUserLayers
+} from '@/apis/user';
 import {
   CreateImgMarkerLayer,
   createMapImage,
   map,
   mapLoadHandleFnc,
   layerCollection,
-  pointInfoDrawer,
-  MPPointInfoDrawer,
-  pointFeature
+  layerInfoDrawer,
+  MPLayerInfoDrawer,
+  layerInfoFeature,
+  CreateLineLayer,
+  CreateFillLayer
 } from '@/views/Map/utils';
 import { basicStore } from '@/pinia';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
-import InfoPointLayerItem from '@/views/Map/components/InfoPointLayerItem.vue';
+import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
+import { calculateCenter } from '@/utils';
 
 type NodeType = {
   id: number;
@@ -44,25 +51,37 @@ const checkedNodes = reactive<NodeType[]>([]); // 当前选中的节点
 const treeLoading = ref(false); // 数据查询中执行加载动画，避免操作时序问题
 const treeFilterWatcher = ref<any>();
 
+// 递归获取树形节点上被禁用的sourceId
+const getDisabled = (arr: any) => {
+  return arr.reduce((acc: any, cur: any) => {
+    if (cur.disabled) {
+      acc.push(cur.sourceId);
+    }
+    if (Array.isArray(cur.children) && cur.children.length > 0) {
+      acc.push(...getDisabled(cur.children));
+    }
+    return acc;
+  }, []);
+};
+
 // 获取图例筛选列表
 const handleGetLegendList = () => {
   getLegendList({
-    cusNo: userInfo.cusNo || ''
+    cusNo: userInfo.cusNo || '',
+    userId: userInfo.userId
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
       // 生成筛选树
+      defaultExpandedKeys.length = 0;
+      defaultCheckedKeys.length = 0;
       data.forEach((t1: any, i1: number) => {
-        if (i1 === 0) {
-          defaultExpandedKeys.length = 0;
-          defaultCheckedKeys.length = 0;
-          defaultExpandedKeys.push(t1.id);
-        }
         // 群组
         const root: any = {
           id: t1.id,
           label: t1.groupName,
           level: 1,
+          disabled: false,
           children: []
         };
         // 图层
@@ -77,52 +96,73 @@ const handleGetLegendList = () => {
               mapLoadImgUrl: fileUrl + t2.icon, // 地图加载图标资源地址
               mapLoadImgId: t2.id, // mapbox 图标Id（用图层id）
               sourceId: t2.id, // mapbox 图层的数据源Id，用于删除、加载（用图层id）
-              layerId: t2.id // mapbox 图层的Id，用于删除、加载（用图层id）
+              layerId: t2.id, // mapbox 图层的Id，用于删除、加载（用图层id）
+              disabled: t2.isDisable === 1,
+              borderColor: t2.borderColor, // 填充图层30 - 边框颜色
+              borderLine: t2.borderLine, // 填充图层30 - 边框线型
+              borderThickness: t2.borderThickness, // 填充图层30 - 边框粗细
+              fillColor: t2.fillColor // 填充图层30 - 填充颜色
             };
             root.children.push(item);
-            if (i1 === 0) {
+            if (t2.isChoose === 1) {
               defaultCheckedKeys.push(item.id);
+              defaultExpandedKeys.indexOf(t1.id) < 0 &&
+                defaultExpandedKeys.push(t1.id);
             }
             // 地图提前加载图标
             createMapImage(`${item.mapLoadImgId}`, item.mapLoadImgUrl);
           });
         }
         treeData.push(root); // 门店选项插入树形目录
-        // 默认选中第一个群组所有图层，并创建对应图层展示数据
-        if (i1 === 0) {
-          const watcher = watch(
-            () => filterTreeRef.value,
-            val => {
-              if (val) {
-                nextTick(() => {
-                  filterTreeRef.value!.setCheckedKeys(defaultCheckedKeys);
-                  nextTick(handleNodeClick());
-                  watcher();
-                });
-              }
-            },
-            {
-              immediate: true
-            }
-          );
-        }
       });
-      // 地图拖拽时，清除记忆选中的图层，重新加载数据
+      const watcher = watch(
+        () => filterTreeRef.value,
+        val => {
+          if (val) {
+            nextTick(() => {
+              filterTreeRef.value!.setCheckedKeys(defaultCheckedKeys);
+              nextTick(handleNodeCheck());
+              watcher();
+            });
+          }
+        },
+        {
+          immediate: true
+        }
+      );
+      // 地图拖拽时、缩放结束后，清除记忆选中的图层，重新加载数据
       map.value.on('dragend', e => {
         checkedNodes.length = 0; // 清除记忆的选中节点，全量更新图层
-        if (treeLoading.value) {
+        if (treeLoading.value && filterTreeRef.value) {
           // 如果图例筛选正在查找数据，则等待加载完成再执行操作
           !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
           treeFilterWatcher.value = watch(treeLoading, val => {
             if (!val) {
               nextTick(() => {
-                handleNodeClick();
+                handleNodeCheck();
                 !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
               });
             }
           });
-        } else {
-          handleNodeClick();
+        } else if (filterTreeRef.value) {
+          handleNodeCheck();
+        }
+      });
+      map.value.on('zoomend', e => {
+        checkedNodes.length = 0; // 清除记忆的选中节点，全量更新图层
+        if (treeLoading.value && filterTreeRef.value) {
+          // 如果图例筛选正在查找数据，则等待加载完成再执行操作
+          !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
+          treeFilterWatcher.value = watch(treeLoading, val => {
+            if (!val) {
+              nextTick(() => {
+                handleNodeCheck();
+                !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
+              });
+            }
+          });
+        } else if (filterTreeRef.value) {
+          handleNodeCheck();
         }
       });
     }
@@ -131,11 +171,31 @@ const handleGetLegendList = () => {
 mapLoadHandleFnc.push(handleGetLegendList);
 
 // 处理 tree 选中与删除
-const handleNodeClick = () => {
+const handleNodeCheck = () => {
   treeLoading.value = true;
+  const disabledArr = getDisabled(treeData);
   const selected = filterTreeRef
     .value!.getCheckedNodes()
     .filter(e => (e as NodeType).level !== 1) as NodeType[];
+
+  // 后台记录当前选中、禁用的图层id
+  recordUserLayers({
+    layerId: selected.map(e => e.sourceId).join(','),
+    disableLayerId: disabledArr.join(','),
+    userId: userInfo.userId
+  });
+
+  // 如果 没有任何选中的图层，则清除所有图层数据
+  if (selected.length === 0) {
+    Object.keys(layerCollection).forEach(key => {
+      layerCollection[key].features.length = 0;
+      layerCollection[key].changeFeatures();
+    });
+    treeLoading.value = false;
+    checkedNodes.length = 0;
+    return;
+  }
+
   // 找出数组a相对于数组b新增的数据
   const addArr = selected.filter(
     (x: NodeType) => !checkedNodes.some((y: NodeType) => x.id === y.id)
@@ -147,26 +207,36 @@ const handleNodeClick = () => {
   checkedNodes.length = 0;
   checkedNodes.push(...selected);
 
-  // 删除图层
+  // 相较于上一次操作有取消勾选图层，则删除图层数据
   delArr.forEach((e: NodeType) => {
     const { layerId } = e;
     if (layerCollection[layerId]) {
       layerCollection[layerId].features.length = 0;
       layerCollection[layerId].changeFeatures();
+
+      // 填充图层的边框线也要删除
+      if (layerCollection[layerId + 'line']) {
+        layerCollection[layerId + 'line'].features.length = 0;
+        layerCollection[layerId + 'line'].changeFeatures();
+      }
     }
   });
 
-  // 依据type归类，合并请求数据
-  const addArr2D = addArr.reduce((acc: any, cur: any) => {
-    const type = cur.type;
-    if (acc[type]) {
-      acc[type].push(cur);
-    } else {
-      acc[type] = [cur];
-    }
-    return acc;
-  }, []);
-  handelGetLayerList(addArr2D.filter((e: any) => !!e));
+  if (Array.isArray(addArr) && addArr.length > 0) {
+    // 依据type归类，合并请求数据
+    const addArr2D = addArr.reduce((acc: any, cur: any) => {
+      const type = cur.type;
+      if (acc[type]) {
+        acc[type].push(cur);
+      } else {
+        acc[type] = [cur];
+      }
+      return acc;
+    }, []);
+    handelGetLayerList(addArr2D.filter((e: any) => !!e));
+  } else {
+    treeLoading.value = false;
+  }
 };
 
 // 获取图例筛选数据
@@ -190,23 +260,41 @@ const handelGetLayerList = (list: NodeType[][]) => {
       minimumLatitude,
       minimumLongitude,
       geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
-      layerId
+      layerId,
+      zoomLevel: map.value.getZoom()
     };
     promiseList.push(
       handleGetLayerData(params).then(res => {
         const { code, data } = res;
         if (code === 200) {
-          const data2D = data.reduce((acc: any, cur: any) => {
-            const _layerId = cur.layerId || 'missingLayerId ';
-            if (acc[_layerId]) {
-              acc[_layerId].push(cur);
-            } else {
-              acc[_layerId] = [cur];
+          if (Array.isArray(data) && data.length > 0) {
+            const data2D = data.reduce((acc: any, cur: any) => {
+              const _layerId = cur.layerId || 'missingLayerId';
+              if (acc[_layerId]) {
+                acc[_layerId].push(cur);
+              } else {
+                acc[_layerId] = [cur];
+              }
+              return acc;
+            }, {});
+            for (const [_layerId, items] of Object.entries(data2D)) {
+              handleCreateLayer(items, _layerId, items[0].layerType);
             }
-            return acc;
-          }, {});
-          for (const [_layerId, items] of Object.entries(data2D)) {
-            handleCreateLayer(items, _layerId);
+          } else {
+            const delArr = layerId.split(',');
+            // 删除图层
+            delArr.forEach((e: string) => {
+              if (layerCollection[e]) {
+                layerCollection[e].features.length = 0;
+                layerCollection[e].changeFeatures();
+
+                // 填充图层的边框线也要删除
+                if (layerCollection[e + 'line']) {
+                  layerCollection[e + 'line'].features.length = 0;
+                  layerCollection[e + 'line'].changeFeatures();
+                }
+              }
+            });
           }
         }
         return res;
@@ -219,7 +307,13 @@ const handelGetLayerList = (list: NodeType[][]) => {
 };
 
 // 处理图层数据，绘制图层
-const handleCreateLayer = (data: any, layerId: string) => {
+const handleCreateLayer = (data: any, layerId: string, layerType: number) => {
+  layerType === 10 && handleCreatePointerLayer(data, layerId);
+  layerType === 30 && handleCreatePolygonLayer(data, layerId);
+};
+
+// 生成、更新点图层
+const handleCreatePointerLayer = (data: any, layerId: string) => {
   // 创建、收集图层，增加鼠标手势
   if (!layerCollection[layerId]) {
     layerCollection[layerId] = new CreateImgMarkerLayer(
@@ -238,9 +332,9 @@ const handleCreateLayer = (data: any, layerId: string) => {
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
-      pointFeature.value = e.features[0];
-      !pointInfoDrawer.value && (pointInfoDrawer.value = true);
-      MPPointInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+      layerInfoFeature.value = e.features[0];
+      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+      MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
     });
   }
 
@@ -261,6 +355,122 @@ const handleCreateLayer = (data: any, layerId: string) => {
   }));
   layerCollection[layerId]?.changeFeatures();
 };
+
+// 生成、更新多边形图层
+// 递归找出树形列表某个节点的数据
+const getNode = (layerId: string, treeData: any[]) => {
+  for (let i = 0; i < treeData.length; i++) {
+    const node = treeData[i];
+    if (node.layerId === parseInt(layerId)) {
+      return node;
+    } else if (node.children && node.children.length > 0) {
+      const result = getNode(layerId, node.children);
+      if (result) {
+        return result;
+      }
+    }
+  }
+};
+
+const handleCreatePolygonLayer = (data: any, layerId: string) => {
+  const treeNode = getNode(layerId, treeData);
+  // 创建、收集图层，增加鼠标手势
+  if (!layerCollection[layerId]) {
+    layerCollection[layerId + 'line'] = new CreateLineLayer(
+      layerId + 'line',
+      {
+        'line-color': treeNode.borderColor || '#ff0000',
+        'line-width': treeNode.borderThickness || 1,
+        'line-dasharray': [5, treeNode.borderLine === 'line' ? 0 : 5]
+      },
+      'backgroundLayer'
+    );
+    layerCollection[layerId] = new CreateFillLayer(
+      layerId,
+      {
+        'fill-color': treeNode.fillColor || '#ff0000'
+      },
+      'backgroundLayer'
+    );
+    map.value.on('mouseenter', [layerId], () => {
+      map.value.setCursor('pointer');
+    });
+    map.value.on('mouseleave', [layerId], () => {
+      map.value.setCursor('');
+    });
+    // 点击打开点位详情弹窗
+    map.value.on('click', layerId, (e: any) => {
+      const centerPoint = calculateCenter(
+        e.features[0].geometry.coordinates[0]
+      ) as any;
+      layerInfoFeature.value = e.features[0];
+      layerInfoFeature.value.properties.centerPoint = centerPoint;
+      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+      MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+    });
+  }
+
+  layerCollection[layerId].features = data.map((e: any) => ({
+    type: 'Feature',
+    properties: {
+      id: e.id,
+      layerId,
+      avg: 10,
+      // icon: layerId, // 由图层id注册的图片
+      layerType: e.layerType,
+      sourceData: e
+    },
+    geometry: {
+      type: 'Polygon',
+      coordinates: e.location ? JSON.parse(e.location) : []
+    }
+  }));
+  layerCollection[layerId + 'line'].features = data.map((e: any) => ({
+    type: 'Feature',
+    properties: {
+      id: e.id,
+      layerId,
+      avg: 10,
+      // icon: layerId, // 由图层id注册的图片
+      layerType: e.layerType,
+      sourceData: e
+    },
+    geometry: {
+      type: 'Polygon',
+      coordinates: e.location ? JSON.parse(e.location) : []
+    }
+  }));
+  layerCollection[layerId]?.changeFeatures();
+  layerCollection[layerId + 'line']?.changeFeatures();
+};
+
+// 处理 node 点击
+const handleNodeClick = (data: any, node: any, c: any, d: any) => {
+  if (data.level !== 1) {
+    data.disabled = !data.disabled;
+    if (data.disabled && node.checked) {
+      node.checked = false;
+      handleNodeCheck();
+    }
+
+    const disabledArr = getDisabled(treeData);
+    const selected = filterTreeRef
+      .value!.getCheckedNodes()
+      .filter(e => (e as NodeType).level !== 1) as NodeType[];
+    recordUserLayers({
+      layerId: selected.map(e => e.sourceId).join(','),
+      userId: userInfo.userId,
+      disableLayerId: disabledArr.join(',')
+    });
+  }
+};
+
+// 处理图层删除后数据更新
+const handleFeaturesItemDel = () => {
+  checkedNodes.length = 0;
+  layerInfoDrawer.value = false;
+  handleNodeCheck();
+};
 </script>
 <script lang="ts">
 export default {
@@ -278,9 +488,14 @@ export default {
       :default-expanded-keys="defaultExpandedKeys"
       :default-checked-keys="defaultCheckedKeys"
       node-key="id"
-      :props="defaultProps"
+      :props="{
+        disabled: data => data.disabled,
+        children: 'children',
+        label: 'label' // 关键配置
+      }"
       show-checkbox
-      @check="handleNodeClick"
+      @check="handleNodeCheck"
+      @node-click="handleNodeClick"
     >
       <template #default="{ node, data }">
         <el-tooltip effect="dark" :content="node.label" placement="right">
@@ -290,13 +505,18 @@ export default {
               :src="data.treeNodeIcon"
               style="height: 30px"
             />
-            <span>{{ node.label }}</span>
+            <span :class="{ 'label-disabled': data.disabled }">{{
+              node.label
+            }}</span>
           </div>
         </el-tooltip>
       </template>
     </el-tree>
-    <SvDrawer v-model="pointInfoDrawer" title="信息详情" :width="450">
-      <info-point-layer-item :feature="pointFeature" />
+    <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">
+      <LayerFeaturesItemInfo
+        :feature="layerInfoFeature"
+        @del-success="handleFeaturesItemDel"
+      />
     </SvDrawer>
   </div>
 </template>
@@ -320,9 +540,20 @@ export default {
     }
   }
 
+  .label-disabled {
+    color: #adafb5;
+    //text-decoration: line-through;
+  }
+
   &::v-deep {
     .el-tree-node__content {
       height: fit-content !important;
+    }
+
+    .el-checkbox__input.is-disabled .el-checkbox__inner {
+      background-color: #dbdbdb;
+      border-color: #adafb5;
+      cursor: not-allowed;
     }
   }
 }

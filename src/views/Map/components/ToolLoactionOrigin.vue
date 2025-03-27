@@ -24,6 +24,14 @@ const locationOrigin = () => {
    */
   emits('toolAccordion', 0);
 };
+
+const showStyleBox = ref(false);
+onMounted(() => {
+  const ti = setTimeout(() => {
+    showStyleBox.value = true;
+    clearTimeout(ti);
+  }, 500);
+});
 </script>
 <script lang="ts">
 export default {
@@ -33,7 +41,11 @@ export default {
 
 <template>
   <el-tooltip effect="dark" content="定位到当前位置" placement="right-start">
-    <div class="tool-item-btn cur-pointer" @click.stop="locationOrigin">
+    <div
+      v-show="showStyleBox"
+      class="tool-item-btn cur-pointer"
+      @click.stop="locationOrigin"
+    >
       <svg class="icon svg-20" aria-hidden="true">
         <use href="#radar"></use>
       </svg>
@@ -45,6 +57,6 @@ export default {
 @import 'style';
 .tool-item-btn {
   left: 10px;
-  bottom: 65px;
+  bottom: 165px;
 }
 </style>

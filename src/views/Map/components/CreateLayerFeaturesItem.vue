@@ -1,20 +1,27 @@
-<!-- 点位图层点位信息编辑 -->
+<!-- 新增点位图层点位信息 -->
 <script setup lang="ts">
 import { getPointInfo, savePointInfo } from '@/apis/user';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import type { UploadProps, FormInstance } from 'element-plus';
+import { basicStore } from '@/pinia';
+import { getRegeo } from '@/apis/amap';
 
 const props = defineProps({
   feature: {
     type: Object,
     required: true
+  },
+  layerId: {
+    type: Number,
+    required: true
   }
 });
+const emit = defineEmits(['submitSuccess']);
 const watcher = watch(
   () => props.feature,
   (val: any) => {
-    id.value = val.properties.id;
-    layerId.value = val.properties.layerId;
+    form.value = {};
+    layerId.value = props.feature.properties.layerId;
     handleGetPointInfo();
   }
 );
@@ -22,23 +29,22 @@ const watcher = watch(
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
-const id = ref<number>(0); // 数据Id用于查询
 const layerId = ref<number>(0); // 图层ID
 const config = ref<any>({}); // 配置项
 const form = ref<any>({}); // 表单数据
+const userInfo = basicStore.getUserInfo();
 const rules = ref<any>({});
 const formRef = ref<FormInstance>();
 
 // 查询点位信息
 const handleGetPointInfo = () => {
   getPointInfo({
-    pointId: id.value,
+    pointId: 0,
     layerId: layerId.value
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
       config.value = data.config.filter((e: any) => e.joinColName !== 'status');
-      form.value = data.data;
       config.value.forEach((e: any) => {
         if (e.isRequired === 1) {
           rules.value[e.joinColName] = [
@@ -50,6 +56,22 @@ const handleGetPointInfo = () => {
           ];
         }
       });
+      form.value = data.data;
+      form.value.longtitude = props.feature.properties.centerPoint[0];
+      form.value.latitude = props.feature.properties.centerPoint[1];
+      form.value.createDate = new Date().toLocaleString();
+      form.value.creator = userInfo.userName;
+      const layerType = props.feature.properties.layerType;
+      if (layerType === 30) {
+        form.value.location = props.feature.geometry.coordinates;
+      }
+      if (!form.value.address) {
+        getRegeo(`${form.value.longtitude},${form.value.latitude}`).then(
+          (res: any) => {
+            form.value.address = res.regeocode.formatted_address;
+          }
+        );
+      }
     }
   });
 };
@@ -71,7 +93,8 @@ const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
 const handleAvatarSuccess: UploadProps['onSuccess'] = (
   res,
   uploadFile,
-  joinColName
+  uploadFiles,
+  joinColName: string
 ) => {
   if (res.code === 200) {
     form.value[joinColName] = res.data;
@@ -83,14 +106,15 @@ const handleSave = () => {
   formRef.value &&
     formRef.value.validate(valid => {
       if (valid) {
-        form.value.id = id.value;
+        form.value.id = 0;
         savePointInfo(form.value).then(res => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
+            form.value = {};
+            emit('submitSuccess', res.data);
+            layerId.value = 0;
           }
         });
-      } else {
-        return false;
       }
     });
 };
@@ -101,22 +125,21 @@ onUnmounted(() => {
 </script>
 <script lang="ts">
 export default {
-  name: 'InfoPointLayerItem'
+  name: 'CreateLayerFeaturesItem'
 };
 </script>
 
 <template>
   <div class="info-container">
-    <el-row>
-      <el-button size="small" @click="handleSave">保存</el-button>
-    </el-row>
+    <!-- 信息表单 -->
     <el-form
       ref="formRef"
       :model="form"
+      :rules="rules"
       label-width="120px"
       label-position="left"
       size="small"
-      :rules="rules"
+      style="margin-bottom: 40px"
     >
       <el-row>
         <el-col :span="24">
@@ -174,8 +197,13 @@ export default {
               :disabled="e.isReadOnly === 1"
               :show-file-list="false"
               :on-success="
-                (res, uploadFile) =>
-                  handleAvatarSuccess(res, uploadFile, e.joinColName)
+                (res, uploadFile, uploadFiles) =>
+                  handleAvatarSuccess(
+                    res,
+                    uploadFile,
+                    uploadFiles,
+                    e.joinColName
+                  )
               "
               :before-upload="beforeAvatarUpload"
             >
@@ -208,6 +236,12 @@ export default {
         </el-col>
       </el-row>
     </el-form>
+    <!-- 功能按钮组 -->
+    <el-row class="btn-row">
+      <el-button size="small" type="primary" @click="handleSave"
+        >提 交</el-button
+      >
+    </el-row>
   </div>
 </template>
 
@@ -222,6 +256,14 @@ export default {
       border-radius: 5px;
       background: #efefef9c;
     }
+  }
+
+  .btn-row {
+    position: absolute;
+    bottom: 15px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
   }
 
   // 上传图标
@@ -255,6 +297,48 @@ export default {
         top: 2px;
         right: 2px;
         cursor: pointer;
+      }
+    }
+  }
+
+  .layer-select-container {
+    margin-top: 30px;
+    > div {
+      margin: 5px;
+      box-shadow: 0 0 10px #ccc;
+      border-radius: 10px;
+      padding: 10px;
+
+      > div {
+        @include flex(row, flex-start, center);
+        flex-wrap: wrap;
+
+        > div {
+          width: 100px;
+          height: 130px;
+          margin: 10px;
+          border: 1px solid #aaa;
+          border-radius: 5px;
+          padding: 5px;
+          cursor: pointer;
+          position: relative;
+          @include flex(column, flex-start, center);
+
+          &:hover {
+            border: 1px dashed var(--el-color-primary);
+          }
+
+          &.layer-selected {
+            border: 2px solid var(--el-color-primary);
+          }
+
+          > span {
+            padding: 3px 5px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+          }
+        }
       }
     }
   }
