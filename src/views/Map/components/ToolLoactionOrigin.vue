@@ -40,7 +40,7 @@ export default {
 </script>
 
 <template>
-  <el-tooltip effect="dark" content="定位到当前位置" placement="right-start">
+  <el-tooltip effect="dark" content="定位到当前位置" placement="left-start">
     <div
       v-show="showStyleBox"
       class="tool-item-btn cur-pointer"
@@ -56,7 +56,11 @@ export default {
 <style scoped lang="scss">
 @import 'style';
 .tool-item-btn {
-  left: 10px;
+  right: 15px !important;
+  left: unset !important;
   bottom: 165px;
+  background-color: #fff !important;
+  color: var(--primary-color) !important;
+  border: 1px solid #d5d5d5;
 }
 </style>

@@ -8,7 +8,21 @@ const userInfo = getUserInfo();
 const userName = ref(userInfo.userName);
 const router = useRouter();
 
-const icon = require('@/assets/img/logo3.png');
+const icon1 = require('@/assets/img/logo3.png');
+const icon2 = require('@/assets/img/logo2.png');
+const icon = ref(icon2);
+
+// 监视路由变化
+watch(
+  () => router.currentRoute.value.path,
+  () => {
+    if (router.currentRoute.value.path === '/Main/MainMap') {
+      icon.value = icon2;
+    } else {
+      icon.value = icon1;
+    }
+  }
+);
 
 // 退出系统
 const quitSystem = () => {

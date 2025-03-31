@@ -850,8 +850,13 @@ export default {
   <div>
     <div class="marker-layer-list">
       <div v-if="groupLayerList.length > 0" class="layer-select-container">
-        <div v-for="(e, i) in groupLayerList" :key="i">
-          <h4>{{ e.groupName }}</h4>
+        <div
+          v-for="(e, i) in groupLayerList.filter(
+            j => Array.isArray(j.layerList) && j.layerList.length
+          )"
+          :key="i"
+        >
+          <h5>{{ e.groupName }}</h5>
           <div>
             <div
               v-for="(f, j) in e.layerList"
@@ -887,21 +892,21 @@ export default {
               </el-tooltip>
               <!-- 图层类型 icon -->
               <svg
-                v-if="f.layerType === 10"
+                v-if="f.layerType === 10 && false"
                 class="icon svg-20"
                 aria-hidden="true"
               >
                 <use href="#local-6l5af795"></use>
               </svg>
               <svg
-                v-else-if="f.layerType === 20"
+                v-if="f.layerType === 20 && false"
                 class="icon svg-20"
                 aria-hidden="true"
               >
                 <use href="#xianduan"></use>
               </svg>
               <svg
-                v-else-if="f.layerType === 30"
+                v-if="f.layerType === 30 && false"
                 class="icon svg-20"
                 aria-hidden="true"
               >
@@ -936,41 +941,43 @@ export default {
     border-radius: 10px;
     padding: 10px 0;
 
-    > h4 {
+    > h5 {
       border-left: 3px solid #0066ff;
-      padding-left: 8px;
-      height: 18px;
-      line-height: 18px;
+      padding-left: 6px;
+      height: 16px;
+      line-height: 16px;
     }
 
     > div {
-      @include flex(column, flex-start, flex-start);
+      @include flex(row, flex-start, flex-start);
       flex-wrap: wrap;
       > div {
-        width: 100%;
-        height: 40px;
-        margin: 10px 0 0;
-        padding: 0 10px;
+        width: 85px;
+        height: 65px;
+        margin: 5px;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.25);
         cursor: pointer;
         position: relative;
         border-radius: 5px;
-        @include flex(row, flex-start, center);
+        @include flex(column, center, center);
 
         &:hover {
-          //border: 1px dashed var(--el-color-primary);
-          background-color: #f1f1f1;
+          border: 1px dashed var(--el-color-primary);
         }
 
         &.layer-selected {
-          //border: 2px solid var(--el-color-primary);
           background-color: #f1f1f1;
         }
 
         .layer-name {
-          margin-left: 10px;
           font-size: 12px;
           font-weight: 600;
           color: #333;
+          width: 60px;
+          text-align: center;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         > .fill-layer {

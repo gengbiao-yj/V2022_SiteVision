@@ -166,7 +166,7 @@ export default {
     border-bottom: 1px #d3d3d3 solid;
     padding: 0 8px;
     > span {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
       color: #8f8989;
     }
