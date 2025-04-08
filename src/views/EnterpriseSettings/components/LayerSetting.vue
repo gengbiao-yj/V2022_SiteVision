@@ -496,6 +496,14 @@ export default {
             <el-icon v-else class="uploader-icon"><Plus /></el-icon>
           </el-upload>
         </el-form-item>
+        <el-form-item v-if="layerInfo.layerType === 10" label="图标显示比例：">
+          <el-slider
+            v-model="layerInfo.displayScale"
+            show-stops
+            :max="2"
+            :step="0.1"
+          />
+        </el-form-item>
       </el-form>
     </el-dialog>
     <!-- 新增群组 -->

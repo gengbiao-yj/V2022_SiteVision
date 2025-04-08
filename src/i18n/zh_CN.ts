@@ -154,6 +154,7 @@ export default {
     markerPoint: '标注点位',
     markerLine: '标注线段',
     markerPolygon: '标注范围',
-    closeMarker: '关闭标注工具'
+    closeMarker: '关闭标注工具',
+    measureCircle: '测量圆面积'
   }
 };

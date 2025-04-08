@@ -151,7 +151,9 @@ export default {
 @import 'style';
 .map-style-box {
   $bgc: hsla(0, 0%, 100%, 0.9);
-  @include box-size(var(--width), auto);
+  //@include box-size(var(--width), auto);
+  min-width: var(--width);
+  height: auto;
   @include pseudo-element-striangle(12px, $bgc);
   //position: absolute;
   position: fixed;

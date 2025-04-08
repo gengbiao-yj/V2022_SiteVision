@@ -193,6 +193,20 @@ export default {
     font-size: 12px;
     box-shadow: 0 0 0 1px #ccc;
   }
+  &:deep(.pointer-layer-remark) {
+    width: 150px;
+    background-color: white;
+    border-radius: 2px;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 3px;
+    font-size: 12px;
+    box-shadow: 0 0 0 1px #ccc;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   &:deep(.measure-line-close) {
     @include box-size(16px, 18px);
     @include flex(row, center, center);

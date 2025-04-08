@@ -4,7 +4,9 @@ import type { ElTree } from 'element-plus';
 import {
   getLegendList,
   handleGetLayerData,
-  recordUserLayers
+  recordUserLayers,
+  getVisualAttributesInfo,
+  addLayersAttribute
 } from '@/apis/user';
 import {
   CreateImgMarkerLayer,
@@ -23,6 +25,7 @@ import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
 import { calculateCenter } from '@/utils';
+import { Marker, MarkerOptions } from 'mapbox-gl';
 
 type NodeType = {
   id: number;
@@ -188,6 +191,8 @@ const handleNodeCheck = () => {
   // 如果 没有任何选中的图层，则清除所有图层数据
   if (selected.length === 0) {
     Object.keys(layerCollection).forEach(key => {
+      // 删除点位图层的tag标记
+      layerCollection[key].clearMarker();
       layerCollection[key].features.length = 0;
       layerCollection[key].changeFeatures();
     });
@@ -211,6 +216,8 @@ const handleNodeCheck = () => {
   delArr.forEach((e: NodeType) => {
     const { layerId } = e;
     if (layerCollection[layerId]) {
+      // 删除点位图层的tag标记
+      layerCollection[layerId].clearMarker();
       layerCollection[layerId].features.length = 0;
       layerCollection[layerId].changeFeatures();
 
@@ -261,7 +268,8 @@ const handelGetLayerList = (list: NodeType[][]) => {
       minimumLongitude,
       geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
       layerId,
-      zoomLevel: map.value.getZoom()
+      zoomLevel: map.value.getZoom(),
+      userId: userInfo.userId
     };
     promiseList.push(
       handleGetLayerData(params).then(res => {
@@ -285,6 +293,8 @@ const handelGetLayerList = (list: NodeType[][]) => {
             // 删除图层
             delArr.forEach((e: string) => {
               if (layerCollection[e]) {
+                // 删除点位图层的tag标记
+                layerCollection[e].clearMarker();
                 layerCollection[e].features.length = 0;
                 layerCollection[e].changeFeatures();
 
@@ -322,7 +332,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
         'icon-opacity': 1
       },
       '', // 不指定图层统一icon，由点位 Feature 数据自定义icon
-      0.5
+      data[0].displayScale || 0.5
     );
     map.value.on('mouseenter', [layerId], () => {
       map.value.setCursor('pointer');
@@ -337,23 +347,45 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
       MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
     });
   }
-
-  layerCollection[layerId].features = data.map((e: any) => ({
-    type: 'Feature',
-    properties: {
-      id: e.id,
-      layerId,
-      avg: 10,
-      icon: layerId, // 由图层id注册的图片
-      layerType: e.layerType,
-      sourceData: e
-    },
-    geometry: {
-      type: 'Point',
-      coordinates: [e.longtitude, e.latitude]
-    }
-  }));
+  layerCollection[layerId].features = data.map((e: any) => {
+    return {
+      type: 'Feature',
+      properties: {
+        id: e.id,
+        layerId,
+        avg: 10,
+        icon: layerId, // 由图层id注册的图片
+        layerType: e.layerType,
+        sourceData: e
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: [e.longtitude, e.latitude]
+      }
+    };
+  });
   layerCollection[layerId]?.changeFeatures();
+
+  // 添加标记
+  layerCollection[layerId].marker = data.map((e: any) => {
+    let tagMarker;
+    if (Array.isArray(e.attributeList) && e.attributeList.length) {
+      const ele = document.createElement('div');
+      ele.setAttribute('class', 'pointer-layer-remark');
+      const option: MarkerOptions = {
+        element: ele,
+        anchor: 'left',
+        offset: [-75, 28]
+      };
+      ele.innerText = e.attributeList.reduce((acc: any, cur: any) => {
+        return acc ? acc + ',' + e[cur.joinColName] : acc + e[cur.joinColName];
+      }, '');
+      tagMarker = new Marker(option)
+        .setLngLat([e.longtitude, e.latitude])
+        .addTo(map.value);
+    }
+    return tagMarker;
+  });
 };
 
 // 生成、更新多边形图层
@@ -471,6 +503,62 @@ const handleFeaturesItemDel = () => {
   layerInfoDrawer.value = false;
   handleNodeCheck();
 };
+
+// 处理图层额外设置
+const parentLabel = ref<string>('');
+const layerLabel = ref<string>('');
+const layerSetVisionList = ref<any[]>([]);
+const showLayerSet = ref<boolean>(false);
+const handleLayerSet = (node: any, data: any) => {
+  if (layerLabel.value === data.label) {
+    showLayerSet.value = !showLayerSet.value;
+    layerLabel.value = '';
+    parentLabel.value = '';
+  } else {
+    showLayerSet.value = true;
+    parentLabel.value = node.parent.label;
+    layerLabel.value = data.label;
+    getLayerSetVisionList(data.layerId);
+  }
+};
+
+// 获取图层可视属性设置列表
+const getLayerSetVisionList = (layerId: number) => {
+  getVisualAttributesInfo({
+    layerId,
+    userId: userInfo.userId
+  }).then(res => {
+    if (res.code === 200) {
+      layerSetVisionList.value = res.data.map((e: any) => {
+        e.isChoose = e.isChoose === 1;
+        e.layerId = layerId;
+        return e;
+      });
+    }
+  });
+};
+
+// 保存图层可视属性设置列表
+const handleSaveLayerSetVisionList = () => {
+  if (
+    Array.isArray(layerSetVisionList.value) &&
+    layerSetVisionList.value.length
+  ) {
+    addLayersAttribute({
+      layerId: layerSetVisionList.value[0].layerId,
+      userId: userInfo.userId,
+      attribute: layerSetVisionList.value
+        .filter((a: any) => a.isChoose)
+        .map((e: any) => e.id)
+        .join(',')
+    }).then(res => {
+      if (res.code === 200) {
+        ElMessage.success('保存成功');
+        showLayerSet.value = false;
+      }
+    });
+  }
+};
 </script>
 <script lang="ts">
 export default {
@@ -480,38 +568,74 @@ export default {
 
 <template>
   <div class="filter-tree-container">
-    <el-tree
-      ref="filterTreeRef"
-      v-loading="treeLoading"
-      class="layer-filter-tree"
-      :data="treeData"
-      :default-expanded-keys="defaultExpandedKeys"
-      :default-checked-keys="defaultCheckedKeys"
-      node-key="id"
-      :props="{
-        disabled: data => data.disabled,
-        children: 'children',
-        label: 'label' // 关键配置
-      }"
-      show-checkbox
-      @check="handleNodeCheck"
-      @node-click="handleNodeClick"
-    >
-      <template #default="{ node, data }">
-        <el-tooltip effect="dark" :content="node.label" placement="right">
-          <div class="tree-node-item">
-            <el-image
-              v-if="!!data.treeNodeIcon"
-              :src="data.treeNodeIcon"
-              style="height: 30px"
-            />
-            <span :class="{ 'label-disabled': data.disabled }">{{
-              node.label
-            }}</span>
+    <div class="filter-tree-box">
+      <el-tree
+        ref="filterTreeRef"
+        v-loading="treeLoading"
+        class="layer-filter-tree"
+        :data="treeData"
+        :default-expanded-keys="defaultExpandedKeys"
+        :default-checked-keys="defaultCheckedKeys"
+        node-key="id"
+        :props="{
+          disabled: data => data.disabled,
+          children: 'children',
+          label: 'label' // 关键配置
+        }"
+        show-checkbox
+        @check="handleNodeCheck"
+        @node-click="handleNodeClick"
+      >
+        <template #default="{ node, data }">
+          <el-tooltip effect="dark" :content="node.label" placement="right">
+            <div class="tree-node-item">
+              <el-image
+                v-if="!!data.treeNodeIcon"
+                :src="data.treeNodeIcon"
+                style="height: 30px"
+              />
+              <span :class="{ 'label-disabled': data.disabled }">{{
+                node.label
+              }}</span>
+              <el-icon
+                v-if="data.type === 10"
+                :size="16"
+                color="#333"
+                @click.stop="handleLayerSet(node, data)"
+                ><MoreFilled
+              /></el-icon>
+            </div>
+          </el-tooltip>
+        </template>
+      </el-tree>
+      <div v-show="showLayerSet" class="layer-set">
+        <div class="mg-b-10 layer-set-header">
+          <el-tag size="small">{{ parentLabel }} / {{ layerLabel }}</el-tag>
+          <span @click="handleSaveLayerSetVisionList">保存</span>
+        </div>
+        <div class="layer-set-item__container">
+          <div class="layer-set-item__header">设置可视属性</div>
+          <div class="layer-set-item__content">
+            <el-table :data="layerSetVisionList" size="small">
+              <el-table-column prop="name" label="选择" width="45">
+                <template #default="scope">
+                  <el-checkbox
+                    v-model="scope.row.isChoose"
+                    size="small"
+                  ></el-checkbox>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="attributeName"
+                label="属性名称"
+                min-width="120"
+                show-overflow-tooltip
+              />
+            </el-table>
           </div>
-        </el-tooltip>
-      </template>
-    </el-tree>
+        </div>
+      </div>
+    </div>
     <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">
       <LayerFeaturesItemInfo
         :feature="layerInfoFeature"
@@ -523,8 +647,61 @@ export default {
 
 <style scoped lang="scss">
 .filter-tree-container {
-  max-height: 400px;
-  overflow: auto;
+  > .filter-tree-box {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+
+    > .el-tree {
+      width: 265px;
+      max-height: 400px;
+      overflow: auto;
+    }
+    > .layer-set {
+      width: 240px;
+      padding: 10px 0 10px 10px;
+      height: 400px;
+      overflow: auto;
+      border-left: 1px solid #d3d3d3;
+
+      > .layer-set-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        > span:nth-child(2) {
+          cursor: pointer;
+          color: #333;
+          font-size: 12px;
+          &:hover {
+            color: #409eff;
+            text-decoration: underline;
+          }
+        }
+      }
+
+      > .layer-set-item__container {
+        width: 100%;
+        height: auto;
+        border: 1px solid #ebebeb;
+        border-radius: 5px;
+
+        > .layer-set-item__header {
+          height: 30px;
+          font-size: 12px;
+          color: #646464;
+          line-height: 30px;
+          padding: 0 10px;
+          background-color: #f5f5f5;
+          border-bottom: 1px solid #ebebeb;
+        }
+
+        > .layer-set-item__content {
+          padding: 10px;
+        }
+      }
+    }
+  }
 }
 .layer-filter-tree {
   padding: 8px 0;
@@ -532,11 +709,22 @@ export default {
 
   .tree-node-item {
     @include flex(row, flex-start, center);
-    padding: 2px 0;
+    padding: 2px 10px 2px 0;
     font-size: 13px;
+    width: 100%;
 
     > .el-image {
       margin-right: 10px;
+    }
+
+    > i {
+      margin-left: auto;
+      opacity: 0;
+      transition: all 0.3s;
+
+      &:hover {
+        opacity: 1;
+      }
     }
   }
 

@@ -361,6 +361,28 @@ function getSearchConfig(Data: { cusNo: string }) {
   });
 }
 
+// 获取图层可视属性设置列表
+function getVisualAttributesInfo(Data: { layerId: number; userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/getVisualAttributesInfo',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存图层可视属性设置列表
+function addLayersAttribute(Data: {
+  layerId: number;
+  userId: number;
+  attribute: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/addLayersAttribute',
+    method: 'post',
+    params: Data
+  });
+}
+
 function handleGetSiteDetail(Data: {
   cusNo: string;
   siteId: number;
@@ -549,5 +571,7 @@ export {
   savePointInfo,
   getSearchConfig,
   recordUserLayers,
-  delPointInfo
+  delPointInfo,
+  getVisualAttributesInfo,
+  addLayersAttribute
 };

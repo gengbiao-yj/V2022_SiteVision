@@ -44,7 +44,7 @@ const selectMarker = () => {
   }
 };
 
-/*  标注点位
+/*  标注点位开始
 ------------------------------------------------ */
 const MPTooltips = [] as Array<Marker | null>; // 历史标注点的tip集合 【【】】
 let MPTooltip: Marker; // 指示标签
@@ -239,8 +239,10 @@ const handleMPSuccess = (data: any) => {
     layerCollection[layerId]?.changeFeatures();
   }
 };
+/*  标注点位结束
+------------------------------------------------ */
 
-/*  标注线段
+/*  标注线段开始
 ------------------------------------------------ */
 const MLTooltips = [] as Array<Array<Marker>>; // 历史标注线的tip集合 【【】】
 let MLCurrentPoints = [] as Array<Position>; // 当前标注线段的点位集合【】
@@ -460,8 +462,10 @@ const addDeleteTip = () => {
   el.addEventListener('click', delFunc);
   MLCurrentTooltips.push(marker);
 };
+/*  标注线段结束
+------------------------------------------------ */
 
-/*  标注多边形
+/*  标注多边形开始
 ------------------------------------------------ */
 let MApoints = [] as Position[]; // 本次标注采集点集合
 let ppPosition = [] as Position[][];
@@ -740,6 +744,8 @@ const handleMASuccess = (data: any) => {
     layerCollection[layerId + 'line']?.changeFeatures();
   }
 };
+/*  标注多边形结束
+------------------------------------------------ */
 
 /*  选取标注工具
 ------------------------------------------------ */
@@ -813,19 +819,11 @@ const handleMarkerSuccess = (data: any) => {
   data.layerType === 30 && handleMASuccess(data);
 };
 
-// 检查标记时，地图缩放是否符合图层设置的规则
+// 开始标记时，检查地图缩放是否符合图层设置的规则，不符合则缩放地图
 const checkZoomLevel = (point: any) => {
   const zoomLevelMin = layerConfig.zoomLevelMin || 3;
   const zoomLevelMax = layerConfig.zoomLevelMax || 18;
   const zoom = map.value.getZoom();
-  console.log(
-    'zoom',
-    zoom,
-    'zoomLevelMin',
-    zoomLevelMin,
-    'zoomLevelMax',
-    zoomLevelMax
-  );
   if (zoom < zoomLevelMin || zoom > zoomLevelMax) {
     map.value.flyTo({
       center: point,
@@ -952,10 +950,10 @@ export default {
       @include flex(row, flex-start, flex-start);
       flex-wrap: wrap;
       > div {
-        width: 85px;
+        width: 45px;
         height: 65px;
         margin: 5px;
-        box-shadow: 0 0 5px rgba(0, 0, 0, 0.25);
+        //box-shadow: 0 0 5px rgba(0, 0, 0, 0.25);
         cursor: pointer;
         position: relative;
         border-radius: 5px;
@@ -973,7 +971,7 @@ export default {
           font-size: 12px;
           font-weight: 600;
           color: #333;
-          width: 60px;
+          width: 45px;
           text-align: center;
           overflow: hidden;
           text-overflow: ellipsis;

@@ -1,5 +1,5 @@
 import { ref, Ref, onMounted } from 'vue';
-import mapboxgl, { Map } from 'mapbox-gl';
+import mapboxgl, { Map, Marker } from 'mapbox-gl';
 import { basicStore } from '@/pinia';
 import { AMAP } from '@/plugin/Axios/config';
 import { amapIP } from '@/apis/amap';
@@ -296,6 +296,7 @@ class CreateLayer {
   protected paint: LinePaint | CirclePaint | FillPaint | SymbolPaint;
   protected beforeId: string | undefined;
   public features = [] as Feature<Geometry, GeoJsonProperties>[]; // Geo 数据池
+  public marker = [] as Marker[]; // 标记
   constructor(
     key: string,
     paint: LinePaint | CirclePaint | FillPaint | SymbolPaint,
@@ -324,6 +325,14 @@ class CreateLayer {
     };
     const source = map.value.getSource(`${this.key}`) as GeoJSONSource;
     source.setData(json);
+  }
+
+  // 清空 Marker 标记
+  public clearMarker() {
+    this.marker.forEach(e => {
+      !!e && e.remove();
+    });
+    this.marker = [];
   }
 
   // 改变单个feature数据

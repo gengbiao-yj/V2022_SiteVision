@@ -153,6 +153,7 @@ export default {
     markerPoint: 'Marker Point',
     markerLine: 'Marker Line',
     markerPolygon: 'Marker Polygon',
-    closeMarker: 'Close Marker'
+    closeMarker: 'Close Marker',
+    measureCircle: 'Measure Circle Area'
   }
 };
