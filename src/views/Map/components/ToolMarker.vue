@@ -810,7 +810,8 @@ const handleGetLegendList = () => {
     if (code === 200) {
       groupLayerList.value = data
         .filter(
-          (d: any) => Array.isArray(d.layerList) && d.layerList.length > 0
+          (d: any) =>
+            Array.isArray(d.layerList) && d.layerList.length > 0 && !!d.cusNo // 群组图层包含图层列表且cusNo有值（非公共图层）
         )
         .map((e: any) => {
           e.layerList = e.layerList.filter((f: any) => f.isSystemData === 0); // 点位图层且是非系统数据的图层（自定义标注）
