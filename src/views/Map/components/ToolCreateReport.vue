@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
+import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
+
 const activeName = ref<'Isochronous' | 'bufferArea' | 'custom'>('Isochronous');
 
 /**
@@ -15,8 +17,10 @@ import {
   isochronousMax,
   isochronousMarks,
   isochronousOption,
-  isochronousCoordinates,
-  isochronousDrawer
+  isochronousFeature,
+  isochronousDrawer,
+  isochronousFillLayer,
+  isochronousDeleteMarkers
 } from '@/views/Map/components/ToolCreareReport/IsochronousLayer';
 
 const isochronousBtnChange = (val: 'reset' | 'draw' | '') => {
@@ -37,9 +41,11 @@ import {
   bufferAreaMax,
   bufferAreaMarks,
   bufferDrawer,
-  bufferCoordinates,
+  bufferFeature,
   calculateBufferAreaData,
-  clearBufferAreaLayer
+  clearBufferAreaLayer,
+  bufferAreaFillLayer,
+  bufferAreaDeleteMarkers
 } from '@/views/Map/components/ToolCreareReport/BufferAreaLayer';
 const bufferBtnChange = (val: 'reset' | 'draw' | '') => {
   if (val === 'draw') {
@@ -55,11 +61,24 @@ const bufferBtnChange = (val: 'reset' | 'draw' | '') => {
 import {
   measureArea,
   customDrawer,
-  customCoordinates,
+  customFeature,
   clearCustomLayer,
   customOption,
-  btnDisabled
+  btnDisabled,
+  MAFillLayer,
+  MAResTips
 } from '@/views/Map/components/ToolCreareReport/CustomLayer';
+import {
+  CreateFillLayer,
+  CreateLineLayer,
+  layerCollection,
+  layerInfoDrawer,
+  layerInfoFeature,
+  map,
+  MPLayerInfoDrawer,
+  ReportLayerInfoDrawer
+} from '@/views/Map/utils';
+import { calculateCenter } from '@/utils';
 const customBtnChange = (val: 'reset' | 'draw' | '') => {
   if (val === 'draw') {
     measureArea();
@@ -70,8 +89,7 @@ const customBtnChange = (val: 'reset' | 'draw' | '') => {
 /**
  * 查看报告
  */
-const reportDrawer = ref<boolean>(false);
-const reportCoordinates = ref<any>(); // 被点击商圈的坐标集合
+const reportFeature = ref<any>(); // 被点击商圈的坐标集合
 watch(
   [
     () => isochronousDrawer.value,
@@ -79,14 +97,16 @@ watch(
     () => customDrawer.value
   ],
   ([v1, v2, v3]) => {
-    reportDrawer.value = v1 || v2 || v3;
-    v1 && (reportCoordinates.value = isochronousCoordinates.value);
-    v2 && (reportCoordinates.value = bufferCoordinates.value);
-    v3 && (reportCoordinates.value = customCoordinates.value);
+    ReportLayerInfoDrawer.value = v1 || v2 || v3;
+    v1 && (reportFeature.value = isochronousFeature.value);
+    v2 && (reportFeature.value = bufferFeature.value);
+    v3 && (reportFeature.value = customFeature.value);
+    MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+    layerInfoDrawer.value = false; // 关闭点位详情弹窗
   }
 );
 watch(
-  () => reportDrawer.value,
+  () => ReportLayerInfoDrawer.value,
   val => {
     if (!val) {
       isochronousDrawer.value = false;
@@ -95,6 +115,108 @@ watch(
     }
   }
 );
+
+// 图层信息提交成功
+const handleMarkerSuccess = (data: any) => {
+  data.layerType === 30 && handleMASuccess(data);
+};
+
+// 多边形信息提交成功
+const handleMASuccess = (data: any) => {
+  ReportLayerInfoDrawer.value = false;
+  let index;
+  if (activeName.value === 'Isochronous') {
+    index = isochronousFillLayer!.features.findIndex(
+      (item: any) => item.properties.id === reportFeature.value.properties.id
+    );
+  } else if (activeName.value === 'bufferArea') {
+    index = bufferAreaFillLayer!.features.findIndex(
+      (item: any) => item.properties.id === reportFeature.value.properties.id
+    );
+  } else if (activeName.value === 'custom') {
+    index = MAFillLayer!.features.findIndex(
+      (item: any) => item.properties.id === reportFeature.value.properties.id
+    );
+  }
+  if (index >= 0) {
+    // 删除标记点
+    activeName.value === 'Isochronous' &&
+      isochronousDeleteMarkers[index]?._element.click();
+    activeName.value === 'bufferArea' &&
+      bufferAreaDeleteMarkers[index]?._element.click();
+    activeName.value === 'custom' && MAResTips[index]?._element.click();
+    const layerId = data.layerId + '';
+    // 更新点位图层
+    if (!layerCollection[layerId]) {
+      // 未创建图层则先行创建
+      layerCollection[layerId + 'line'] = new CreateLineLayer(
+        layerId + 'line',
+        {
+          'line-color': data.borderColor || '#ff0000',
+          'line-width': data.borderThickness || 1,
+          'line-dasharray': [5, data.borderLine === 'line' ? 0 : 5]
+        },
+        'backgroundLayer'
+      );
+      layerCollection[layerId] = new CreateFillLayer(
+        layerId,
+        {
+          'fill-color': data.fillColor || '#ff0000'
+        },
+        'backgroundLayer'
+      );
+      map.value.on('mouseenter', [layerId], () => {
+        map.value.setCursor('pointer');
+      });
+      map.value.on('mouseleave', [layerId], () => {
+        map.value.setCursor('');
+      });
+      // 点击打开点位详情弹窗
+      map.value.on('click', layerId, (e: any) => {
+        const centerPoint = calculateCenter(
+          e.features[0].geometry.coordinates[0]
+        ) as any;
+        layerInfoFeature.value = e.features[0];
+        layerInfoFeature.value.properties.centerPoint = centerPoint;
+        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      });
+    }
+    layerCollection[layerId].features.push({
+      type: 'Feature',
+      properties: {
+        id: data.id,
+        layerId,
+        avg: 10,
+        // icon: layerId, // 由图层id注册的图片
+        layerType: data.layerType,
+        sourceData: data
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: data.location ? JSON.parse(data.location) : []
+      }
+    });
+    layerCollection[layerId + 'line'].features.push({
+      type: 'Feature',
+      properties: {
+        id: data.id,
+        layerId,
+        avg: 10,
+        // icon: layerId, // 由图层id注册的图片
+        layerType: data.layerType,
+        sourceData: data
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: data.location ? JSON.parse(data.location) : []
+      }
+    });
+    layerCollection[layerId]?.changeFeatures();
+    layerCollection[layerId + 'line']?.changeFeatures();
+  }
+};
 </script>
 <script lang="ts">
 export default {
@@ -105,7 +227,7 @@ export default {
 <template>
   <el-tabs
     v-model="activeName"
-    tabPosition="left"
+    tab-position="left"
     class="report-tabs"
     style="height: 215px; padding-bottom: 8px"
   >
@@ -119,9 +241,9 @@ export default {
           class="mg-l-10"
           @change="changeIsochronousType"
         >
-          <el-radio-button label="walking">步行</el-radio-button>
-          <el-radio-button label="cycling">骑行</el-radio-button>
-          <el-radio-button label="driving">驾车</el-radio-button>
+          <el-radio-button label="455001">步行</el-radio-button>
+          <el-radio-button label="455002">骑行</el-radio-button>
+          <el-radio-button label="455003">驾车</el-radio-button>
         </el-radio-group>
       </div>
       <!-- 等时圈范围 -->
@@ -196,8 +318,12 @@ export default {
       </div>
     </el-tab-pane>
   </el-tabs>
-  <SvDrawer v-model="reportDrawer">
-    {{ reportCoordinates }}
+  <SvDrawer v-model="ReportLayerInfoDrawer">
+    <CreateLayerFeaturesItem
+      :feature="reportFeature"
+      :layer-id="0"
+      @submit-success="handleMarkerSuccess"
+    />
   </SvDrawer>
 </template>
 

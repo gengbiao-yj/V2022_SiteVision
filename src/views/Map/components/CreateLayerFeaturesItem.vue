@@ -40,11 +40,13 @@ const formRef = ref<FormInstance>();
 const handleGetPointInfo = () => {
   getPointInfo({
     pointId: 0,
-    layerId: layerId.value
+    layerId: layerId.value,
+    evaluationType: props.feature.properties.evaluationType,
+    cusNo: userInfo.cusNo
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
-      config.value = data.config.filter((e: any) => e.joinColName !== 'status');
+      config.value = data.config.filter((e: any) => e.isShow === 1);
       config.value.forEach((e: any) => {
         if (e.isRequired === 1) {
           rules.value[e.joinColName] = [
@@ -64,6 +66,14 @@ const handleGetPointInfo = () => {
       const layerType = props.feature.properties.layerType;
       if (layerType === 30) {
         form.value.location = props.feature.geometry.coordinates;
+      }
+      if (props.feature.properties.evaluationType === 1) {
+        // 评估报告-等时圈类型、时间范围
+        form.value.def1 = props.feature.properties.isochronousType;
+        form.value.def2 = props.feature.properties.minutes;
+      } else if (props.feature.properties.evaluationType === 2) {
+        // 评估报告-缓冲区半径
+        form.value.def1 = props.feature.properties.radius + 'm';
       }
       if (!form.value.address) {
         getRegeo(`${form.value.longtitude},${form.value.latitude}`).then(

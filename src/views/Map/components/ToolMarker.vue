@@ -10,7 +10,8 @@ import {
   MPLayerInfoDrawer,
   layerInfoDrawer,
   layerInfoFeature,
-  startZoom
+  startZoom,
+  ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import { getLength, getArea, calculateCenter } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
@@ -74,6 +75,7 @@ const markerPoint = () => {
       MarkerFeature.value = e.features[0];
       !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
       layerInfoDrawer.value = false; // 关闭点位详情弹窗
+      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     });
   }
 
@@ -187,6 +189,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   MarkerFeature.value = fes;
   !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
   layerInfoDrawer.value = false; // 关闭点位详情弹窗
+  ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
 };
 
 // 点位信息提交成功
@@ -219,6 +222,7 @@ const handleMPSuccess = (data: any) => {
         layerInfoFeature.value = e.features[0];
         !layerInfoDrawer.value && (layerInfoDrawer.value = true);
         MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
       });
     }
     layerCollection[layerId].features.push({
@@ -559,6 +563,7 @@ const markerPolygonRightClick = () => {
   MarkerFeature.value.properties.centerPoint = centerPoint;
   !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
   layerInfoDrawer.value = false; // 关闭图层详情弹窗
+  ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
 };
 
 // 鼠标拖动动态变更标注多边形面积
@@ -660,6 +665,7 @@ const markerPolygon = () => {
       MarkerFeature.value.properties.centerPoint = centerPoint;
       !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
       layerInfoDrawer.value = false; // 关闭图层详情弹窗
+      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     }
   });
 };
@@ -708,6 +714,7 @@ const handleMASuccess = (data: any) => {
         layerInfoFeature.value.properties.centerPoint = centerPoint;
         !layerInfoDrawer.value && (layerInfoDrawer.value = true);
         MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
       });
     }
     layerCollection[layerId].features.push({

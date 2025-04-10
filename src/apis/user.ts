@@ -406,7 +406,12 @@ function handleGetSiteDetail(Data: {
 }
 
 // 获取点位图层点信息
-function getPointInfo(Data: { layerId: number; pointId: number }) {
+function getPointInfo(Data: {
+  layerId: number;
+  pointId: number;
+  evaluationType: number | undefined;
+  cusNo: string;
+}) {
   return http.request<ResponseResult<any>>({
     url: '/mark/getPointInfo',
     method: 'post',

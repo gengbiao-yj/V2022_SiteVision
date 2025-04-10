@@ -15,8 +15,8 @@ import type { Position } from 'geojson';
 import { ElMessageBox } from 'element-plus/es';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 
-type Type = 'walking' | 'cycling' | 'driving';
-export const isochronousType = ref<Type>('walking'); // 类型
+type Type = '455001' | '455002' | '455003';
+export const isochronousType = ref<Type>('455001'); // 类型
 export const isochronousTime = ref<number>(5); // 时间
 export const isochronousOption = ref<'reset' | 'draw' | ''>(''); // 操作
 type Marks = '1min' | '5min' | '10min' | '30min';
@@ -27,11 +27,11 @@ export const isochronousMarks = ref<Record<number, Marks>>({
 export const isochronousMin = ref<1 | 5>(1);
 export const isochronousMax = ref<10 | 30>(30);
 export const isochronousDrawer = ref(false); // 商圈分析弹窗
-export const isochronousCoordinates = ref<Position[][]>([]); // 被点击商圈的坐标数据集
+export const isochronousFeature = ref<Position[][]>([]); // 被点击商圈的坐标数据集
 
 // 修改等时圈范围
 export const changeIsochronousType = (val: Type) => {
-  if (val === 'walking' || val === 'cycling') {
+  if (val === '455001' || val === '455002') {
     isochronousMarks.value = {
       1: '1min',
       30: '30min'
@@ -39,7 +39,7 @@ export const changeIsochronousType = (val: Type) => {
     isochronousTime.value = 5;
     isochronousMin.value = 1;
     isochronousMax.value = 30;
-  } else if (val === 'driving') {
+  } else if (val === '455003') {
     isochronousMarks.value = {
       5: '5min',
       10: '10min'
@@ -51,10 +51,10 @@ export const changeIsochronousType = (val: Type) => {
 };
 
 // 创建等时圈图层
-let isochronousFillLayer: CreateFillLayer | null; // 多边形填充图层
+export let isochronousFillLayer: CreateFillLayer | null; // 多边形填充图层
 let isochronousLineLayer: CreateLineLayer | null; // 多边形边框图层
 let isochronousMarkerLayer: CreateImgMarkerLayer | null; // 多边形指示图标图层
-const isochronousDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
+export const isochronousDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
 const createIsochronousLayer = () => {
   isochronousFillLayer = new CreateFillLayer('isochronousFillLayer', {
     'fill-color': '#cb45fe',
@@ -78,8 +78,11 @@ const createIsochronousLayer = () => {
     map.value.setCursor('');
   });
   map.value.on('click', 'isochronousFillLayer', (e: any) => {
-    isochronousCoordinates.value = e.features[0].geometry.coordinates;
-    isochronousDrawer.value = !isochronousDrawer.value;
+    isochronousFeature.value = e.features[0];
+    e.features[0].properties.centerPoint = calculateCenter(
+      e.features[0].geometry.coordinates[0]
+    ) as any;
+    !isochronousDrawer.value && (isochronousDrawer.value = true);
   });
 };
 
@@ -97,7 +100,12 @@ export const calculateIsochronousData = () => {
     try {
       isochronousOption.value = '';
       map.value.setCursor('default');
-      const filterType = isochronousType.value;
+      const type = {
+        '455001': 'walking',
+        '455002': 'cycling',
+        '455003': 'driving'
+      };
+      const filterType: any = type[isochronousType.value];
       const minutes = isochronousTime.value;
       // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
       const { lat, lon } = CoordinateTransform.gcj_decrypt(
@@ -115,6 +123,14 @@ export const calculateIsochronousData = () => {
             j[1] = lat;
           });
           if (e.properties) {
+            e.properties.id = Date.now();
+            e.properties.avg = 10;
+            e.properties.layerType = 30;
+            e.properties.layerId = 0;
+            e.properties.evaluationType = 1; // 1：等时圈 2：缓冲区 3：自定义
+            e.properties.isochronousType = isochronousType.value; // 等时圈类型
+            e.properties.minutes = minutes + 'min'; // 等时圈时间
+
             const centerPoint = calculateCenter(
               e.geometry.coordinates[0]
             ) as any;

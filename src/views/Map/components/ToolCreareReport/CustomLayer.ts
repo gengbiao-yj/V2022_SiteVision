@@ -17,13 +17,13 @@ let MApoints = [] as Position[]; // 本次测量采集点集合
 let ppPosition = [] as Position[][];
 let MAPointLayer: CreateCycleLayer; // 面积测量点位图层
 let MALineLayer: CreateLineLayer; // 面积测量线段图层
-let MAFillLayer: CreateFillLayer; // 面积测量填充图层
+export let MAFillLayer: CreateFillLayer; // 面积测量填充图层
 let customMarkerLayer: CreateImgMarkerLayer; // 多边形指示图标图层
 let MLTooltip: Marker; // 拖拽线指示标签
 const MLTooltipEl = document.createElement('div');
 MLTooltipEl.setAttribute('class', 'measure-line-result');
 export const customDrawer = ref(false); // 商圈分析弹窗
-export const customCoordinates = ref<Position[][]>([]); // 被点击商圈的坐标数据集
+export const customFeature = ref<Position[][]>([]); // 被点击商圈的坐标数据集
 export const customOption = ref<'reset' | 'draw' | ''>(''); // 操作
 export const btnDisabled = ref(false);
 
@@ -54,7 +54,13 @@ const measureAreaLeftClick = (e: MapMouseEvent) => {
         type: 'Polygon',
         coordinates: ppPosition
       },
-      properties: {}
+      properties: {
+        id: Date.now(),
+        avg: 10,
+        layerType: 30,
+        layerId: 0,
+        evaluationType: 3 // 1：等时圈 2：缓冲区 3：自定义
+      }
     });
     MAPointLayer.changeFeatures();
     MALineLayer.changeFeatures();
@@ -101,7 +107,7 @@ const measureMoveArea = (e: MapMouseEvent) => {
 };
 
 // 结束测量，增加面积结果以及删除tip
-const MAResTips: Array<Marker | null> = [];
+export const MAResTips: Array<Marker | null> = [];
 const getMARes = () => {
   // 增加 tip
   const centerPoint = calculateCenter(MApoints) as any;
@@ -116,7 +122,7 @@ const getMARes = () => {
   customMarkerLayer?.changeFeatures();
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-area-close');
-  el.innerText = getArea(MApoints) + ' ×';
+  el.innerText = getArea(MApoints) + ' X';
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',
@@ -186,9 +192,18 @@ export const measureArea = () => {
   map.value.on('mousemove', measureMoveArea);
   map.value.on('click', measureAreaLeftClick);
   map.value.once('contextmenu', measureAreaRightClick);
+  map.value.on('mouseenter', ['maFillLayer'], () => {
+    map.value.setCursor('pointer');
+  });
+  map.value.on('mouseleave', ['maFillLayer'], () => {
+    map.value.setCursor('');
+  });
   map.value.on('click', 'maFillLayer', (e: any) => {
-    customCoordinates.value = e.features[0].geometry.coordinates;
-    customDrawer.value = !customDrawer.value;
+    customFeature.value = e.features[0];
+    e.features[0].properties.centerPoint = calculateCenter(
+      e.features[0].geometry.coordinates[0]
+    ) as any;
+    !customDrawer.value && (customDrawer.value = true);
   });
   btnDisabled.value = true;
 };

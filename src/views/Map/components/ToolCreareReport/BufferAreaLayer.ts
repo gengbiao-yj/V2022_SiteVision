@@ -24,13 +24,13 @@ export const bufferAreaMarks = ref({
   5000: '5000m'
 });
 export const bufferDrawer = ref(false); // 商圈分析弹窗
-export const bufferCoordinates = ref<Position[][]>([]); // 被点击商圈的坐标数据集
+export const bufferFeature = ref<Position[][]>([]); // 被点击商圈的坐标数据集
 
 // 创建缓冲区图层
-let bufferAreaFillLayer: CreateFillLayer | null; // 多边形填充图层
+export let bufferAreaFillLayer: CreateFillLayer | null; // 多边形填充图层
 let bufferAreaLineLayer: CreateLineLayer | null; // 多边形边框图层
 let bufferAreaMarkerLayer: CreateImgMarkerLayer | null; // 多边形指示图标图层
-const bufferAreaDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
+export const bufferAreaDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
 const createBufferAreaLayer = () => {
   bufferAreaFillLayer = new CreateFillLayer('bufferAreaFillLayer', {
     'fill-color': '#cb45fe',
@@ -54,8 +54,11 @@ const createBufferAreaLayer = () => {
     map.value.setCursor('');
   });
   map.value.on('click', 'bufferAreaFillLayer', (e: any) => {
-    bufferCoordinates.value = e.features[0].geometry.coordinates;
-    bufferDrawer.value = !bufferDrawer.value;
+    bufferFeature.value = e.features[0];
+    e.features[0].properties.centerPoint = calculateCenter(
+      e.features[0].geometry.coordinates[0]
+    ) as any;
+    !bufferDrawer.value && (bufferDrawer.value = true);
   });
 };
 
@@ -81,7 +84,14 @@ export const calculateBufferAreaData = () => {
             type: 'Polygon',
             coordinates: [ret]
           },
-          properties: {}
+          properties: {
+            id: Date.now(),
+            avg: 10,
+            layerType: 30,
+            layerId: 0,
+            evaluationType: 2, // 1：等时圈 2：缓冲区 3：自定义
+            radius: bufferAreaRadius.value
+          }
         }
       ] as Feature<Polygon, GeoJsonProperties>[];
       // 图层添加数据
@@ -101,7 +111,7 @@ export const calculateBufferAreaData = () => {
         const area = getArea(ret);
         let el: HTMLDivElement | null = document.createElement('div');
         el.setAttribute('class', 'measure-area-close font-13-500');
-        el.innerText = `R:${bufferAreaRadius.value / 1000}km / S:${area} ✘`;
+        el.innerText = `R:${bufferAreaRadius.value / 1000}km / S:${area} X`;
         const option: MarkerOptions = {
           element: el,
           anchor: 'top',

@@ -18,7 +18,8 @@ import {
   MPLayerInfoDrawer,
   layerInfoFeature,
   CreateLineLayer,
-  CreateFillLayer
+  CreateFillLayer,
+  ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import { basicStore } from '@/pinia';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
@@ -345,6 +346,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
       layerInfoFeature.value = e.features[0];
       !layerInfoDrawer.value && (layerInfoDrawer.value = true);
       MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     });
   }
   layerCollection[layerId].features = data.map((e: any) => {
@@ -439,6 +441,7 @@ const handleCreatePolygonLayer = (data: any, layerId: string) => {
       layerInfoFeature.value.properties.centerPoint = centerPoint;
       !layerInfoDrawer.value && (layerInfoDrawer.value = true);
       MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     });
   }
 

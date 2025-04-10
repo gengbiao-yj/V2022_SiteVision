@@ -47,6 +47,7 @@ export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图
 export const layerInfoDrawer = ref<boolean>(false); // 图层fea信息展示抽屉
 export const layerInfoFeature = ref<any>({ properties: { type: 0 } }); // 图层fea信息数据
 export const MPLayerInfoDrawer = ref<boolean>(false); // 标记图层fea信息录入抽屉
+export const ReportLayerInfoDrawer = ref<boolean>(false); // 报告图层fea信息录入抽屉
 export const rasterSource = ref<
   {
     id: number;
