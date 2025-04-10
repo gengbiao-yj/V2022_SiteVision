@@ -1,18 +1,21 @@
 <!-- 组件：地图切换 - 卫星路网图、矢量路网图 -->
 <script setup lang="ts">
-import { map } from '@/views/Map/utils';
+import { map, rasterSource } from '@/views/Map/utils';
 import { AMAP } from '@/plugin/Axios/config';
 
 const emits = defineEmits(['toolAccordion']);
+
 const visibleStyleBox = ref(false); // 地图切换弹窗状态
 defineExpose({
   visible: visibleStyleBox
 });
+
 // 关闭地图切换弹窗
 const closeStyleBox = () => {
   visibleStyleBox.value = false;
 };
-// 展示地图切换弹窗
+
+// 展示底图切换弹窗
 const showStyleBox = () => {
   visibleStyleBox.value = !visibleStyleBox.value;
   /**
@@ -22,18 +25,55 @@ const showStyleBox = () => {
   emits('toolAccordion', 1);
 };
 const showBox = ref(false);
+
 /**
- * 更换地图
+ * 更换底图
  */
-type AmapType = 'AMAP_VECTORNROAD' | 'AMAP_SATELLITE';
+type AmapType = 'AMAP_VECTORNROAD' | 'AMAP_SATELLITE' | 'GEOQ_GREY';
+const amapType = ref<AmapType>('AMAP_VECTORNROAD');
 const changeStyle = (type: AmapType) => {
   // 地图切换
-  ['AMAP_VECTORNROAD', 'AMAP_SATELLITE'].forEach(e => {
+  amapType.value = type;
+  const mapCodes = rasterSource.value.map(e => e.mapCode);
+  mapCodes.forEach(e => {
     const showState = e === type ? 'visible' : 'none';
     map.value.setLayoutProperty(e, 'visibility', showState);
   });
   // 判断是否需要添加路网(针对卫星图)
   if (type === 'AMAP_SATELLITE') {
+    map.value.addSource('roadLayer', {
+      type: 'raster',
+      tiles: [AMAP.AMAP_ROAD],
+      tileSize: 256
+    });
+    map.value.addLayer({
+      id: 'roadLayer',
+      type: 'raster',
+      paint: {
+        'raster-opacity': 1.0,
+        'raster-opacity-transition': {
+          duration: 0
+        },
+        'raster-fade-duration': 5
+      },
+      source: 'roadLayer'
+    });
+    rasterSource.value.forEach(e => {
+      if (e.mapCode === 'AMAP_SATELLITE') {
+        e.roadSwitch = true;
+      }
+    });
+  } else {
+    if (map.value.getSource('roadLayer')) {
+      map.value.removeLayer('roadLayer');
+      map.value.removeSource('roadLayer');
+    }
+  }
+};
+
+// 切换路网开关
+const changeRoadStyle = (val: boolean) => {
+  if (val) {
     map.value.addSource('roadLayer', {
       type: 'raster',
       tiles: [AMAP.AMAP_ROAD],
@@ -90,16 +130,31 @@ export default {
   </el-tooltip>
   <transition name="fromLeft">
     <div v-show="visibleStyleBox" class="map-style-box left-bottom">
-      <img
-        class="cur-pointer"
-        src="../../../assets/img/AMAP_VECTORNROAD.png"
-        @click.stop="changeStyle('AMAP_VECTORNROAD')"
-      />
-      <img
-        class="cur-pointer"
-        src="../../../assets/img/AMAP_SATELLITE.png"
-        @click.stop="changeStyle('AMAP_SATELLITE')"
-      />
+      <div v-for="(e, i) in rasterSource" :key="i">
+        <img
+          class="cur-pointer"
+          :src="e.imageUrl"
+          :style="{ borderWidth: amapType === e.mapCode ? '2px' : '0px' }"
+          @click.stop="changeStyle(e.mapCode)"
+        />
+        <div
+          v-if="e.mapCode === 'AMAP_SATELLITE'"
+          class="road-switch"
+          @click.stop
+        >
+          <el-switch
+            v-show="amapType === 'AMAP_SATELLITE'"
+            v-model="e.roadSwitch"
+            inline-prompt
+            active-text="路网"
+            inactive-text="路网"
+            size="small"
+            style="--el-switch-on-color: #137ace; --el-switch-off-color: #888"
+            width="50px"
+            @change="changeRoadStyle"
+          />
+        </div>
+      </div>
     </div>
   </transition>
 </template>
@@ -112,21 +167,37 @@ export default {
 }
 .map-style-box {
   $bgc: rgba(0, 0, 0, 0.38);
-  @include box-size(280px, 140px);
+  @include box-size(auto, 140px);
   @include pseudo-element-striangle(12px, $bgc);
   @include flex(row, flex-start, center);
-  //position: absolute;
   position: fixed;
   left: 60px;
   bottom: 210px;
   background: $bgc;
   border-radius: 5px;
   padding: 0 8px;
-  > img {
-    width: 125px;
+  > div {
     margin-right: 8px;
-    border-radius: 5px;
-    border: 1px solid #060e88;
+    position: relative;
+
+    &:last-child {
+      margin-right: 0;
+    }
+
+    img {
+      width: 125px;
+      border-radius: 5px;
+      border: solid #137ace;
+    }
+
+    .road-switch {
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      padding: 0 5px;
+      background-color: white;
+      border-radius: 3px;
+    }
   }
 }
 </style>

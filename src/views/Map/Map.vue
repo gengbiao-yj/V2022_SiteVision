@@ -208,14 +208,14 @@ export default {
     white-space: nowrap;
   }
   &:deep(.measure-line-close) {
-    @include box-size(16px, 18px);
+    @include box-size(auto, 18px);
     @include flex(row, center, center);
     background-color: white;
     border-radius: 4px;
     box-shadow: 0 0 0 1px #ccc;
     cursor: pointer;
-    font-size: 16px;
-    color: red;
+    font-size: 12px;
+    padding: 0 3px;
   }
   &:deep(.measure-area-close) {
     @include box-size(auto, 18px);
@@ -224,10 +224,9 @@ export default {
     border-radius: 4px;
     box-shadow: 0 0 0 1px #ccc;
     cursor: pointer;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     padding: 2px;
-    color: red;
   }
   &:deep(.font-13-500) {
     font-size: 13px !important;

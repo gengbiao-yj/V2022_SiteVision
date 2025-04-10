@@ -106,7 +106,7 @@ const measureMoveArea = (e: MapMouseEvent) => {
     const index = MAFillLayer.features.length - 1;
     MAFillLayer.changeIndexFeature(index, fillMovePoints);
     const area = getArea(MApoints, point);
-    MATooltipEl.innerText = `面积：${area} - 【右键结束测量】`;
+    MATooltipEl.innerText = `S：${area} - 【右键结束测量】`;
   }
   MATooltip.setLngLat(point);
 };
@@ -118,7 +118,7 @@ const getMARes = () => {
   const endPoint = MApoints[MApoints.length - 1] as LngLatLike;
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-area-close');
-  el.innerText = getArea(MApoints) + ' ×';
+  el.innerText = 'S：' + getArea(MApoints) + ' X';
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',
@@ -149,18 +149,18 @@ const getMARes = () => {
 export const measureArea = () => {
   // 新建图层
   if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
-    MAPointLayer = new CreateCycleLayer('maPointLayer', {
+    MAPointLayer = new CreateCycleLayer('MAPointLayer', {
       'circle-color': '#ffffff',
       'circle-radius': 4.5,
       'circle-stroke-width': 2,
       'circle-stroke-color': '#ff0000'
     });
-    MALineLayer = new CreateLineLayer('maLineLayer', {
+    MALineLayer = new CreateLineLayer('MALineLayer', {
       'line-color': '#ff0000',
       'line-width': 2,
       'line-opacity': 0.65
     });
-    MAFillLayer = new CreateFillLayer('maFillLayer', {
+    MAFillLayer = new CreateFillLayer('MAFillLayer', {
       'fill-color': '#ff0000',
       'fill-opacity': 0.15
     });
@@ -175,4 +175,11 @@ export const measureArea = () => {
   map.value.on('mousemove', measureMoveArea);
   map.value.on('click', measureAreaLeftClick);
   map.value.once('contextmenu', measureAreaRightClick);
+};
+
+// 全部清除
+export const clearAllMA = () => {
+  MAResTips.forEach(e => {
+    e && e.getElement().click();
+  });
 };

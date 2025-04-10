@@ -154,6 +154,8 @@ export default {
     markerLine: 'Marker Line',
     markerPolygon: 'Marker Polygon',
     closeMarker: 'Close Marker',
-    measureCircle: 'Measure Circle Area'
+    measureCircle: 'Measure Circle Area',
+    clearAll: 'Clear All',
+    measurePoint: 'Measure lngLat'
   }
 };

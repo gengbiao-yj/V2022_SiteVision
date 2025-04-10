@@ -133,8 +133,10 @@ const getMeasureLineRes = (coords: LngLatLike) => {
     anchor: 'left',
     offset: [8, 0]
   };
-  ele.innerHTML =
-    MLCurrentPoints.length === 0 ? '起点' : getLength(MLCurrentPoints, coords);
+  ele.innerText =
+    MLCurrentPoints.length === 0
+      ? 'start'
+      : 'L：' + getLength(MLCurrentPoints, coords);
   const marker = new Marker(option).setLngLat(coords).addTo(map.value);
   MLCurrentTooltips.push(marker);
 };
@@ -197,7 +199,7 @@ const measureMoveLine = (e: MapMouseEvent) => {
     const index = MLFixLine.features.length - 1;
     MLPreCurrentPoints = [...MLCurrentPoints, point];
     const newFixLinePoints = computeFixedLinePoints(MLPreCurrentPoints);
-    MLTooltipEl.innerText = getLength(MLCurrentPoints, point);
+    MLTooltipEl.innerText = 'L：' + getLength(MLCurrentPoints, point);
     MLFixLine.changeIndexFeature(index, newFixLinePoints);
   } else {
     MLTooltipEl.innerText = '点击左键开始测量，右键结束测量';
@@ -213,7 +215,7 @@ const addDeleteTip = () => {
   const endPoint = MLCurrentPoints[MLCurrentPoints.length - 1] as LngLatLike;
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-line-close');
-  el.innerText = '×';
+  el.innerText = 'X';
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',
@@ -237,4 +239,13 @@ const addDeleteTip = () => {
   };
   el.addEventListener('click', delFunc);
   MLCurrentTooltips.push(marker);
+};
+
+// 全部清除
+export const clearAllML = () => {
+  MLTooltips.forEach(e => {
+    e.forEach(ee => {
+      ee && ee.getElement().click();
+    });
+  });
 };

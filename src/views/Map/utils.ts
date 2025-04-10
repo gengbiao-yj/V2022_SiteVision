@@ -1,9 +1,10 @@
 import { ref, Ref, onMounted } from 'vue';
-import mapboxgl, { Map, Marker } from 'mapbox-gl';
+import mapboxgl, { AnyLayer, Map, Marker } from 'mapbox-gl';
 import { basicStore } from '@/pinia';
 import { AMAP } from '@/plugin/Axios/config';
 import { amapIP } from '@/apis/amap';
-import { throttle } from '@/utils';
+import { storage, throttle } from '@/utils';
+import { getAmapTypeList } from '@/apis/user';
 import type {
   MapWheelEvent,
   MapMouseEvent,
@@ -46,6 +47,15 @@ export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图
 export const layerInfoDrawer = ref<boolean>(false); // 图层fea信息展示抽屉
 export const layerInfoFeature = ref<any>({ properties: { type: 0 } }); // 图层fea信息数据
 export const MPLayerInfoDrawer = ref<boolean>(false); // 标记图层fea信息录入抽屉
+export const rasterSource = ref<
+  {
+    id: number;
+    mapName: string;
+    mapCode: string;
+    mapUrl: string;
+    isDefault: 0 | 1;
+  }[]
+>([]);
 
 /**
  * 高德 IP 定位获取浏览器环境所在地址定位
@@ -65,6 +75,22 @@ const IPPosition = async () => {
     basicStore.setLoactionData(data);
   } catch (error) {
     console.log(error);
+  }
+};
+
+/**
+ * 获取底图（矢量+路网+标注、卫星、灰色）
+ * @author GengBiao
+ */
+const getRasterSource = async () => {
+  const { code, data } = await getAmapTypeList({
+    userId: storage.getLocal('userInfo').value.userId || 1
+  });
+  if (code === 200) {
+    rasterSource.value = data.map((item: any) => {
+      item.roadSwitch = true;
+      return item;
+    });
   }
 };
 
@@ -201,47 +227,36 @@ export function UseInitMap() {
     layerInfoDrawer.value = false;
     MPLayerInfoDrawer.value = false;
     await IPPosition();
+    await getRasterSource();
     const AmapV3IP = basicStore.getLoactionData();
     const {
       centerLngLat: { lng, lat }
     } = AmapV3IP;
     mapboxgl.accessToken = AMAP.AMAP_ACCESSTOKEN;
+    const _rasterSource = rasterSource.value.reduce((pre: any, cur) => {
+      pre[cur.mapCode] = {
+        type: 'raster',
+        tiles: [cur.mapUrl],
+        scheme: 'xyz',
+        tileSize: 256
+      };
+      return pre;
+    }, {});
+    const _rasterLayer: AnyLayer[] = rasterSource.value.map(e => ({
+      id: e.mapCode,
+      type: 'raster',
+      source: e.mapCode,
+      layout: {
+        visibility: e.isDefault === 1 ? 'visible' : 'none'
+      }
+    }));
     _map.value = new IMap({
       container: _mapContainer.value, // container ID
       style: {
         version: 8,
         name: 'Mapbox Streets',
-        sources: {
-          VECTORNROAD: {
-            type: 'raster',
-            tiles: [AMAP.AMAP_VECTORNROAD],
-            scheme: 'xyz',
-            tileSize: 256
-          },
-          SATELLITE: {
-            type: 'raster',
-            tiles: [AMAP.AMAP_SATELLITE],
-            tileSize: 256
-          }
-        },
-        layers: [
-          {
-            id: 'AMAP_VECTORNROAD',
-            type: 'raster',
-            source: 'VECTORNROAD',
-            layout: {
-              visibility: 'visible'
-            }
-          },
-          {
-            id: 'AMAP_SATELLITE',
-            type: 'raster',
-            source: 'SATELLITE',
-            layout: {
-              visibility: 'none'
-            }
-          }
-        ]
+        sources: _rasterSource,
+        layers: _rasterLayer
       },
       center: [lng, lat], // starting position [lng, lat]
       zoom: initZoom, // starting zoom

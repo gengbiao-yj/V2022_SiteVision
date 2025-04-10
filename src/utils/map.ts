@@ -259,7 +259,7 @@ export const getArea = (points: Position[], coords?: LngLatLike) => {
 };
 
 /**
- * 测量距离
+ * 测量距离，返回单位为米或公里
  * @param points
  * @param coords
  */
@@ -273,4 +273,14 @@ export const getLength = (points: Position[], coords: LngLatLike) => {
     len = len.toFixed(2) + 'km';
   }
   return len;
+};
+
+/**
+ * 测量距离，返回单位默认公里
+ * @param points
+ * @param coords
+ */
+export const getLengthKM = (points: Position[]) => {
+  const line = turf.lineString(points);
+  return turf.length(line);
 };

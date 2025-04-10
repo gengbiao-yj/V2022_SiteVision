@@ -134,6 +134,15 @@ function getLegendList(Data: { cusNo: string; userId?: number }) {
   });
 }
 
+// 获取底图配置
+function getAmapTypeList(Data: { userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/common/initMap',
+    method: 'post',
+    params: Data
+  });
+}
+
 /*  列表数据
 ------------------------------------------------ */
 // 机会点列表
@@ -573,5 +582,6 @@ export {
   recordUserLayers,
   delPointInfo,
   getVisualAttributesInfo,
-  addLayersAttribute
+  addLayersAttribute,
+  getAmapTypeList
 };
