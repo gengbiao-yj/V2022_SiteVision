@@ -118,9 +118,9 @@ const handleDelete = () => {
         layerId: layerId.value
       });
       if (code === 200) {
-        emit('delSuccess');
-        // 触发图层数据删除成功事件
-        busEmit('layerFeaturesItemDel', id.value);
+        emit('delSuccess', id.value, layerId.value);
+        // 触发图层数据删除成功事件，给搜索栏删除对应数据
+        busEmit('layerFeaturesItemDel', id.value, layerId.value);
         ElMessage({
           type: 'success',
           message: $t('others.deletionCompletion')

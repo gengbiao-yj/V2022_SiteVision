@@ -1,6 +1,11 @@
 <!-- name:地图主页 -->
 <script setup lang="ts">
-import { UseInitMap } from './utils';
+import {
+  layerCollection,
+  layerInfoDrawer,
+  layerInfoFeature,
+  UseInitMap
+} from './utils';
 import { busOn } from '@/utils/hooks';
 import toolNav from '@/views/Map/components/ToolNav.vue';
 import toolBox from '@/views/Map/components/ToolBox.vue';
@@ -14,6 +19,8 @@ import toolMarker from '@/views/Map/components/ToolMarker.vue';
 import toolFilter from '@/views/Map/components/ToolFilter.vue';
 import toolBookmark from '@/views/Map/components/ToolBookmark.vue';
 import { basicStore } from '@/pinia';
+import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
+import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
 
 const systemSettings = ref(basicStore.systemParams);
 const { map, mapContainer } = UseInitMap();
@@ -58,6 +65,32 @@ const toolAccordion = (index: number) => {
       e.value.visible = false;
     }
   });
+};
+
+// 图层单个 feature 数据删除
+const handleFeatureDel = (id: number, layerId: number) => {
+  try {
+    [layerId + '', layerId + 'line'].forEach(_layerId => {
+      if (layerCollection[_layerId]) {
+        const index = layerCollection[_layerId].features.findIndex(
+          (e: any) => e.properties.id === id
+        );
+        const layer = layerCollection[_layerId];
+        layer.features.splice(index, 1);
+        layer.changeFeatures();
+        if (
+          Array.isArray(layer.marker) &&
+          layer.marker.length > 0 &&
+          layer.marker[index]
+        ) {
+          layer.marker[index].remove();
+          layer.marker.splice(index, 1);
+        }
+      }
+    });
+  } catch (error) {
+    console.log(error);
+  }
 };
 </script>
 <script lang="ts">
@@ -178,6 +211,13 @@ export default {
     >
       <tool-filter />
     </toolBox>
+    <!-- 图层单个 feature 数据详情 -->
+    <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">
+      <LayerFeaturesItemInfo
+        :feature="layerInfoFeature"
+        @del-success="handleFeatureDel"
+      />
+    </SvDrawer>
   </div>
 </template>
 

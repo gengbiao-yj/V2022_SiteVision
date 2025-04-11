@@ -241,6 +241,26 @@ const handleMPSuccess = (data: any) => {
       }
     });
     layerCollection[layerId]?.changeFeatures();
+    // 添加可视属性 marker 标签
+    if (Array.isArray(data.attributeList) && data.attributeList.length) {
+      let tagMarker;
+      const ele = document.createElement('div');
+      ele.setAttribute('class', 'pointer-layer-remark');
+      const option: MarkerOptions = {
+        element: ele,
+        anchor: 'left',
+        offset: [-75, 28]
+      };
+      ele.innerText = data.attributeList.reduce((acc: any, cur: any) => {
+        return acc
+          ? acc + ',' + data[cur.joinColName]
+          : acc + data[cur.joinColName];
+      }, '');
+      tagMarker = new Marker(option)
+        .setLngLat([data.longtitude, data.latitude])
+        .addTo(map.value);
+      layerCollection[layerId].marker.push(tagMarker);
+    }
   }
 };
 /*  标注点位结束

@@ -23,8 +23,6 @@ import {
 } from '@/views/Map/utils';
 import { basicStore } from '@/pinia';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
-import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
-import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
 import { calculateCenter } from '@/utils';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 
@@ -194,8 +192,7 @@ const handleNodeCheck = () => {
     Object.keys(layerCollection).forEach(key => {
       // 删除点位图层的tag标记
       layerCollection[key].clearMarker();
-      layerCollection[key].features.length = 0;
-      layerCollection[key].changeFeatures();
+      layerCollection[key].clearAllFeature();
     });
     treeLoading.value = false;
     checkedNodes.length = 0;
@@ -219,13 +216,11 @@ const handleNodeCheck = () => {
     if (layerCollection[layerId]) {
       // 删除点位图层的tag标记
       layerCollection[layerId].clearMarker();
-      layerCollection[layerId].features.length = 0;
-      layerCollection[layerId].changeFeatures();
+      layerCollection[layerId].clearAllFeature();
 
       // 填充图层的边框线也要删除
       if (layerCollection[layerId + 'line']) {
-        layerCollection[layerId + 'line'].features.length = 0;
-        layerCollection[layerId + 'line'].changeFeatures();
+        layerCollection[layerId + 'line'].clearAllFeature();
       }
     }
   });
@@ -296,13 +291,11 @@ const handelGetLayerList = (list: NodeType[][]) => {
               if (layerCollection[e]) {
                 // 删除点位图层的tag标记
                 layerCollection[e].clearMarker();
-                layerCollection[e].features.length = 0;
-                layerCollection[e].changeFeatures();
+                layerCollection[e].clearAllFeature();
 
                 // 填充图层的边框线也要删除
                 if (layerCollection[e + 'line']) {
-                  layerCollection[e + 'line'].features.length = 0;
-                  layerCollection[e + 'line'].changeFeatures();
+                  layerCollection[e + 'line'].clearAllFeature();
                 }
               }
             });
@@ -502,13 +495,6 @@ const handleNodeClick = (data: any, node: any, c: any, d: any) => {
   }
 };
 
-// 处理图层删除后数据更新
-const handleFeaturesItemDel = () => {
-  checkedNodes.length = 0;
-  layerInfoDrawer.value = false;
-  handleNodeCheck();
-};
-
 // 处理图层额外设置
 const parentLabel = ref<string>('');
 const layerLabel = ref<string>('');
@@ -641,12 +627,6 @@ export default {
         </div>
       </div>
     </div>
-    <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">
-      <LayerFeaturesItemInfo
-        :feature="layerInfoFeature"
-        @del-success="handleFeaturesItemDel"
-      />
-    </SvDrawer>
   </div>
 </template>
 
