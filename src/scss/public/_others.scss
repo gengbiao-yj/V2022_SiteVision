@@ -11,7 +11,6 @@
   cursor: pointer;
 }
 
-
 .tx-align-l {
   text-align: left;
 }
@@ -26,4 +25,8 @@
 
 .w-80px {
   width: 80px;
+}
+
+.el-dialog__header {
+  margin-right: 0 !important;
 }

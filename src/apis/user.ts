@@ -392,6 +392,27 @@ function addLayersAttribute(Data: {
   });
 }
 
+// 保存书签列表
+function saveUserBookmark(Data: any[]) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/saveUserBookmark',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取书签列表
+function getUserBookmark(Data: { userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/getUserBookmark',
+    method: 'post',
+    params: Data
+  });
+}
+
 function handleGetSiteDetail(Data: {
   cusNo: string;
   siteId: number;
@@ -588,5 +609,7 @@ export {
   delPointInfo,
   getVisualAttributesInfo,
   addLayersAttribute,
-  getAmapTypeList
+  getAmapTypeList,
+  saveUserBookmark,
+  getUserBookmark
 };

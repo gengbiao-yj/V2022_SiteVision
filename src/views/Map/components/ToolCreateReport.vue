@@ -253,18 +253,20 @@ export default {
           v-model="isochronousTime"
           :min="isochronousMin"
           :max="isochronousMax"
+          size="small"
           class="mg-l-10 mg-t-5"
         />
-        <el-slider
-          v-model="isochronousTime"
-          style="width: 145px"
-          :step="1"
-          :min="isochronousMin"
-          :max="isochronousMax"
-          :marks="isochronousMarks"
-          class="mg-l-15"
-        />
       </div>
+      <el-slider
+        v-model="isochronousTime"
+        style="width: 145px"
+        :step="1"
+        size="small"
+        :min="isochronousMin"
+        :max="isochronousMax"
+        :marks="isochronousMarks"
+        class="mg-l-15"
+      />
       <!-- 操作 -->
       <div class="option-btn">
         <el-radio-group
@@ -284,18 +286,20 @@ export default {
           v-model="bufferAreaRadius"
           :min="bufferAreaMin"
           :max="bufferAreaMax"
+          size="small"
           class="mg-l-10 mg-t-5"
         />
-        <el-slider
-          v-model="bufferAreaRadius"
-          style="width: 145px"
-          :step="10"
-          :min="bufferAreaMin"
-          :max="bufferAreaMax"
-          :marks="bufferAreaMarks"
-          class="mg-l-15"
-        />
       </div>
+      <el-slider
+        v-model="bufferAreaRadius"
+        style="width: 145px"
+        :step="10"
+        size="small"
+        :min="bufferAreaMin"
+        :max="bufferAreaMax"
+        :marks="bufferAreaMarks"
+        class="mg-l-15"
+      />
       <!-- 操作 -->
       <div class="option-btn">
         <el-radio-group v-model="bufferAreaOption" @change="bufferBtnChange">
@@ -343,6 +347,9 @@ export default {
 
 .option-row {
   margin: 10px 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
 
   > span {
     font-size: 13px;

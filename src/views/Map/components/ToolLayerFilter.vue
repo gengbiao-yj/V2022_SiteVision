@@ -1,4 +1,4 @@
-<!-- 图例筛选 -->
+<!-- 图层筛选 -->
 <script setup lang="ts">
 import type { ElTree } from 'element-plus';
 import {
@@ -369,6 +369,8 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
   layerCollection[layerId]?.changeFeatures();
 
   // 添加标记
+  // 先清除再添加
+  layerCollection[layerId].clearMarker();
   layerCollection[layerId].marker = data.map((e: any) => {
     let tagMarker;
     if (Array.isArray(e.attributeList) && e.attributeList.length) {
@@ -724,8 +726,10 @@ export default {
       margin-left: auto;
       opacity: 0;
       transition: all 0.3s;
+    }
 
-      &:hover {
+    &:hover {
+      > i {
         opacity: 1;
       }
     }

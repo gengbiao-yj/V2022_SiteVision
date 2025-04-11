@@ -441,7 +441,7 @@ const addDeleteTip = () => {
   let endPoint = MLCurrentPoints[MLCurrentPoints.length - 1] as LngLatLike;
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-line-close');
-  el.innerText = '×';
+  el.innerText = 'X';
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',
@@ -591,7 +591,7 @@ const getMARes = () => {
   let endPoint = MApoints[MApoints.length - 1] as LngLatLike;
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-area-close');
-  el.innerText = getArea(MApoints) + ' ×';
+  el.innerText = getArea(MApoints) + ' X';
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',

@@ -130,11 +130,14 @@ export default {
   </el-tooltip>
   <transition name="fromLeft">
     <div v-show="visibleStyleBox" class="map-style-box left-bottom">
-      <div v-for="(e, i) in rasterSource" :key="i">
+      <div
+        v-for="(e, i) in rasterSource"
+        :key="i"
+        :style="{ borderColor: amapType === e.mapCode ? '#137ace' : '#fff' }"
+      >
         <img
           class="cur-pointer"
           :src="e.imageUrl"
-          :style="{ borderWidth: amapType === e.mapCode ? '2px' : '0px' }"
           @click.stop="changeStyle(e.mapCode)"
         />
         <div
@@ -154,6 +157,16 @@ export default {
             @change="changeRoadStyle"
           />
         </div>
+        <!-- 底图名称 -->
+        <div
+          class="map-name"
+          :style="{
+            backgroundColor:
+              amapType === e.mapCode ? '#137ace' : 'rgba(19, 122, 206, 0.65)'
+          }"
+        >
+          {{ e.mapName }}
+        </div>
       </div>
     </div>
   </transition>
@@ -163,31 +176,35 @@ export default {
 @import 'style';
 .tool-item-btn {
   left: 10px;
-  bottom: 210px;
+  bottom: 165px;
 }
 .map-style-box {
-  $bgc: rgba(0, 0, 0, 0.38);
+  //$bgc: rgba(0, 0, 0, 0.38);
+  $bgc: hsla(0, 0%, 100%, 0.9);
   @include box-size(auto, 140px);
   @include pseudo-element-striangle(12px, $bgc);
   @include flex(row, flex-start, center);
   position: fixed;
   left: 60px;
-  bottom: 210px;
+  bottom: 165px;
   background: $bgc;
   border-radius: 5px;
   padding: 0 8px;
+  box-shadow: 0px 0px 5px 2px #a6a6a6;
+
   > div {
     margin-right: 8px;
     position: relative;
-
-    &:last-child {
-      margin-right: 0;
-    }
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    width: 125px;
+    height: 125px;
+    border-radius: 5px;
+    overflow: hidden;
 
     img {
       width: 125px;
-      border-radius: 5px;
-      border: solid #137ace;
+      height: 125px;
     }
 
     .road-switch {
@@ -197,6 +214,24 @@ export default {
       padding: 0 5px;
       background-color: white;
       border-radius: 3px;
+    }
+
+    .map-name {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 25px;
+      line-height: 25px;
+      text-align: center;
+      background-color: rgba(19, 122, 206, 0.5);
+      //border-bottom-left-radius: 5px;
+      //border-bottom-right-radius: 5px;
+      color: #eee;
+      font-size: 14px;
+    }
+
+    &:last-child {
+      margin-right: 0;
     }
   }
 }

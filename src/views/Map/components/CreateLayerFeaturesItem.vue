@@ -41,7 +41,7 @@ const handleGetPointInfo = () => {
   getPointInfo({
     pointId: 0,
     layerId: layerId.value,
-    evaluationType: props.feature.properties.evaluationType,
+    evaluationType: props.feature.properties.evaluationType || '',
     cusNo: userInfo.cusNo
   }).then(res => {
     const { code, data } = res;
@@ -141,6 +141,12 @@ export default {
 
 <template>
   <div class="info-container">
+    <!-- 功能按钮组 -->
+    <el-row>
+      <el-button size="small" type="primary" @click="handleSave"
+        >保 存</el-button
+      >
+    </el-row>
     <!-- 信息表单 -->
     <el-form
       ref="formRef"
@@ -149,7 +155,6 @@ export default {
       label-width="120px"
       label-position="left"
       size="small"
-      style="margin-bottom: 40px"
     >
       <el-row>
         <el-col :span="24">
@@ -246,12 +251,6 @@ export default {
         </el-col>
       </el-row>
     </el-form>
-    <!-- 功能按钮组 -->
-    <el-row class="btn-row">
-      <el-button size="small" type="primary" @click="handleSave"
-        >提 交</el-button
-      >
-    </el-row>
   </div>
 </template>
 
@@ -266,14 +265,6 @@ export default {
       border-radius: 5px;
       background: #efefef9c;
     }
-  }
-
-  .btn-row {
-    position: absolute;
-    bottom: 15px;
-    width: 100%;
-    display: flex;
-    justify-content: center;
   }
 
   // 上传图标

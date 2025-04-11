@@ -12,6 +12,7 @@ import toolCreateReport from '@/views/Map/components/ToolCreateReport.vue';
 import toolLayerFilter from '@/views/Map/components/ToolLayerFilter.vue';
 import toolMarker from '@/views/Map/components/ToolMarker.vue';
 import toolFilter from '@/views/Map/components/ToolFilter.vue';
+import toolBookmark from '@/views/Map/components/ToolBookmark.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -36,6 +37,9 @@ const createReport = ref();
 const layerFilter = ref();
 const layerMarked = ref();
 const searchData = ref();
+const bookmark = ref({
+  visible: false
+});
 
 const toolAccordion = (index: number) => {
   const tools = [
@@ -46,7 +50,8 @@ const toolAccordion = (index: number) => {
     createReport,
     layerFilter,
     layerMarked,
-    searchData
+    searchData,
+    bookmark
   ];
   tools.forEach((e, i) => {
     if (i !== index) {
@@ -76,6 +81,19 @@ export default {
     <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
     <!-- 切换地图 -->
     <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
+    <!-- 书签 -->
+    <toolBox
+      ref="bookmark"
+      tooltip="书签"
+      title="标注书签"
+      :click-away="false"
+      svg="#bookmark"
+      :show-header="true"
+      :bottom="210"
+      @toolAccordion="toolAccordion(8)"
+    >
+      <toolBookmark :visible="bookmark.visible" />
+    </toolBox>
     <!-- 测量工具 -->
     <toolBox
       ref="measure"
@@ -156,7 +174,7 @@ export default {
       :top="65"
       striangle="left-top"
       width="360px"
-      @toolAccordion="toolAccordion(6)"
+      @toolAccordion="toolAccordion(7)"
     >
       <tool-filter />
     </toolBox>

@@ -131,8 +131,8 @@ export default {
         </div>
       </div>
       <div
-        class="screenshot-box"
         v-loading="screenshotLoad"
+        class="screenshot-box"
         element-loading-text="生成中。。。"
         element-loading-svg-view-box="-10, -10, 50, 50"
         element-loading-background="rgba(122, 122, 122, 0.3)"
@@ -230,13 +230,15 @@ export default {
       </div>
     </el-tab-pane>
   </el-tabs>
-  <div @click.stop>
-    <el-image-viewer
-      v-if="showImgPreview"
-      :url-list="imgPreviewLst"
-      @close="showImgPreview = false"
-    />
-  </div>
+  <teleport to="body">
+    <div @click.stop>
+      <el-image-viewer
+        v-if="showImgPreview"
+        :url-list="imgPreviewLst"
+        @close="showImgPreview = false"
+      />
+    </div>
+  </teleport>
 </template>
 
 <style scoped lang="scss">
@@ -264,6 +266,7 @@ export default {
 }
 .screenshot-box {
   @include flex(column, center, center);
+  width: 265px;
   position: relative;
   cursor: pointer;
   border: 1px #d3d3d3 solid;
@@ -287,6 +290,7 @@ export default {
 }
 .history-screenshot-box {
   @include flex(row, sapce-between, center);
+  width: 265px;
   padding: 2px;
   border-radius: 4px;
   margin-bottom: 1px;
