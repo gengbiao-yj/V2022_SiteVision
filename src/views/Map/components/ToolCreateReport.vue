@@ -2,41 +2,18 @@
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
 
-const activeName = ref<'Isochronous' | 'bufferArea' | 'custom'>('Isochronous');
-
+const activeName = ref<'Isochronous' | 'bufferArea' | 'custom'>('');
+const emit = defineEmits(['close']);
 /**
  * 等时圈相关
  */
-import {
-  calculateIsochronousData,
-  clearIsochronousLayer,
-  changeIsochronousType,
-  isochronousTime,
-  isochronousType,
-  isochronousMin,
-  isochronousMax,
-  isochronousMarks,
-  isochronousOption,
-  isochronousFeature,
-  isochronousDrawer,
-  isochronousFillLayer,
-  isochronousDeleteMarkers
-} from '@/views/Map/components/ToolCreareReport/IsochronousLayer';
-
-const isochronousBtnChange = (val: 'reset' | 'draw' | '') => {
-  if (val === 'draw') {
-    calculateIsochronousData();
-  } else if (val === 'reset') {
-    clearIsochronousLayer();
-  }
-};
+import { handleMarkIsochronous } from '@/views/Map/components/utils/MapDrawIsochronous';
 
 /**
  * 缓冲区相关
  */
 import {
   bufferAreaRadius,
-  bufferAreaOption,
   bufferAreaMin,
   bufferAreaMax,
   bufferAreaMarks,
@@ -47,13 +24,6 @@ import {
   bufferAreaFillLayer,
   bufferAreaDeleteMarkers
 } from '@/views/Map/components/ToolCreareReport/BufferAreaLayer';
-const bufferBtnChange = (val: 'reset' | 'draw' | '') => {
-  if (val === 'draw') {
-    calculateBufferAreaData();
-  } else if (val === 'reset') {
-    clearBufferAreaLayer();
-  }
-};
 
 /**
  * 自定义相关
@@ -63,8 +33,6 @@ import {
   customDrawer,
   customFeature,
   clearCustomLayer,
-  customOption,
-  btnDisabled,
   MAFillLayer,
   MAResTips
 } from '@/views/Map/components/ToolCreareReport/CustomLayer';
@@ -79,13 +47,22 @@ import {
   ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import { calculateCenter } from '@/utils';
-const customBtnChange = (val: 'reset' | 'draw' | '') => {
-  if (val === 'draw') {
-    measureArea();
-  } else if (val === 'reset') {
-    clearCustomLayer();
-  }
-};
+
+const {
+  drawIsochronous,
+  clearAllIsochronous,
+  changeIsochronousType,
+  isochronousTime,
+  isochronousType,
+  isochronousMin,
+  isochronousMax,
+  isochronousMarks,
+  isochronousFeature,
+  isochronousDrawer,
+  isochronousFillLayer,
+  isochronousDeleteMarkers
+} = handleMarkIsochronous();
+
 /**
  * 查看报告
  */
@@ -126,7 +103,7 @@ const handleMASuccess = (data: any) => {
   ReportLayerInfoDrawer.value = false;
   let index;
   if (activeName.value === 'Isochronous') {
-    index = isochronousFillLayer!.features.findIndex(
+    index = isochronousFillLayer.value!.features.findIndex(
       (item: any) => item.properties.id === reportFeature.value.properties.id
     );
   } else if (activeName.value === 'bufferArea') {
@@ -217,6 +194,36 @@ const handleMASuccess = (data: any) => {
     layerCollection[layerId + 'line']?.changeFeatures();
   }
 };
+
+// 处理关闭
+const handleClose = () => {
+  activeName.value = '';
+  emit('close');
+};
+
+// 清除所有
+const clearAll = () => {
+  clearAllIsochronous();
+  clearBufferAreaLayer();
+  clearCustomLayer();
+};
+
+// 开始标注生成报告
+const handleMearsureStart = (type: 'Isochronous' | 'bufferArea' | 'custom') => {
+  activeName.value = type;
+
+  if (type === 'Isochronous') {
+    drawIsochronous(
+      'isochronousReportFillLayer',
+      'isochronousReportBorderLineLayer',
+      'isochronousReportMarkerLayer'
+    );
+  } else if (type === 'bufferArea') {
+    calculateBufferAreaData();
+  } else if (type === 'custom') {
+    measureArea();
+  }
+};
 </script>
 <script lang="ts">
 export default {
@@ -225,103 +232,134 @@ export default {
 </script>
 
 <template>
-  <el-tabs
-    v-model="activeName"
-    tab-position="left"
-    class="report-tabs"
-    style="height: 215px; padding-bottom: 8px"
+  <div class="measure-container">
+    <!-- 等时圈 -->
+    <el-tooltip effect="dark" content="等时圈" placement="top-start">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': activeName === 'Isochronous' }"
+        @click="handleMearsureStart('Isochronous')"
+      >
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#kaishidengshijianpaizhao"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <!-- 缓冲区 -->
+    <el-tooltip effect="dark" content="缓冲区" placement="top-start">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': activeName === 'bufferArea' }"
+        @click="handleMearsureStart('bufferArea')"
+      >
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#dengshiquanfenxi"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <!-- 自定义 -->
+    <el-tooltip effect="dark" content="自定义" placement="top-start">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': activeName === 'custom' }"
+        @click="handleMearsureStart('custom')"
+      >
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#huaduobianxing"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <!-- 全部清除 -->
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.clearAll')"
+      placement="top-start"
+    >
+      <div class="measure-item" @click="clearAll">
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#clear-filled"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <!-- 关闭 -->
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.closeMeasure')"
+      placement="top-start"
+    >
+      <div class="measure-item mg-l-a" @click="handleClose">
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#close-one-gddcimmp"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+  </div>
+  <!-- 等时圈 -->
+  <div
+    v-show="'Isochronous' === activeName"
+    style="height: 125px; padding-bottom: 8px"
   >
-    <el-tab-pane label="等时圈" name="Isochronous">
-      <!-- 等时圈类型 -->
-      <div class="option-row">
-        <span class="mg-b-5">等时圈类型</span>
-        <el-radio-group
-          v-model="isochronousType"
-          size="small"
-          class="mg-l-10"
-          @change="changeIsochronousType"
-        >
-          <el-radio-button label="455001">步行</el-radio-button>
-          <el-radio-button label="455002">骑行</el-radio-button>
-          <el-radio-button label="455003">驾车</el-radio-button>
-        </el-radio-group>
-      </div>
-      <!-- 等时圈范围 -->
-      <div class="option-row">
-        <span>等时圈范围</span>
-        <el-input-number
-          v-model="isochronousTime"
-          :min="isochronousMin"
-          :max="isochronousMax"
-          size="small"
-          class="mg-l-10 mg-t-5"
-        />
-      </div>
-      <el-slider
-        v-model="isochronousTime"
-        style="width: 145px"
-        :step="1"
+    <!-- 等时圈类型 -->
+    <div class="option-row">
+      <span class="mg-b-5">等时圈类型</span>
+      <el-radio-group
+        v-model="isochronousType"
         size="small"
+        class="mg-l-10"
+        @change="changeIsochronousType"
+      >
+        <el-radio-button label="455001">步行</el-radio-button>
+        <el-radio-button label="455002">骑行</el-radio-button>
+        <el-radio-button label="455003">驾车</el-radio-button>
+      </el-radio-group>
+    </div>
+    <!-- 等时圈范围 -->
+    <div class="option-row">
+      <span>等时圈范围</span>
+      <el-input-number
+        v-model="isochronousTime"
         :min="isochronousMin"
         :max="isochronousMax"
-        :marks="isochronousMarks"
-        class="mg-l-15"
-      />
-      <!-- 操作 -->
-      <div class="option-btn">
-        <el-radio-group
-          v-model="isochronousOption"
-          @change="isochronousBtnChange"
-        >
-          <el-radio-button label="reset">清除</el-radio-button>
-          <el-radio-button label="draw">选取</el-radio-button>
-        </el-radio-group>
-      </div>
-    </el-tab-pane>
-    <el-tab-pane label="缓冲区" name="bufferArea">
-      <!-- 缓冲区半径 -->
-      <div class="option-row">
-        <span>缓冲区半径</span>
-        <el-input-number
-          v-model="bufferAreaRadius"
-          :min="bufferAreaMin"
-          :max="bufferAreaMax"
-          size="small"
-          class="mg-l-10 mg-t-5"
-        />
-      </div>
-      <el-slider
-        v-model="bufferAreaRadius"
-        style="width: 145px"
-        :step="10"
         size="small"
+        class="mg-l-10 mg-t-5"
+      />
+    </div>
+    <el-slider
+      v-model="isochronousTime"
+      style="width: 218px"
+      :step="1"
+      size="small"
+      :min="isochronousMin"
+      :max="isochronousMax"
+      :marks="isochronousMarks"
+    />
+  </div>
+  <!-- 缓冲区 -->
+  <div
+    v-show="'bufferArea' === activeName"
+    style="height: 125px; padding-bottom: 8px"
+  >
+    <!-- 缓冲区半径 -->
+    <div class="option-row">
+      <span>缓冲区半径</span>
+      <el-input-number
+        v-model="bufferAreaRadius"
         :min="bufferAreaMin"
         :max="bufferAreaMax"
-        :marks="bufferAreaMarks"
-        class="mg-l-15"
+        size="small"
+        class="mg-l-10 mg-t-5"
       />
-      <!-- 操作 -->
-      <div class="option-btn">
-        <el-radio-group v-model="bufferAreaOption" @change="bufferBtnChange">
-          <el-radio-button label="reset">清除</el-radio-button>
-          <el-radio-button label="draw">选取</el-radio-button>
-        </el-radio-group>
-      </div>
-    </el-tab-pane>
-    <el-tab-pane label="自定义" name="custom">
-      <!-- 操作 -->
-      <div class="option-btn">
-        <el-radio-group
-          v-model="customOption"
-          :disabled="btnDisabled"
-          @change="customBtnChange"
-        >
-          <el-radio-button label="reset">清空</el-radio-button>
-          <el-radio-button label="draw">选取</el-radio-button>
-        </el-radio-group>
-      </div>
-    </el-tab-pane>
-  </el-tabs>
+    </div>
+    <el-slider
+      v-model="bufferAreaRadius"
+      style="width: 218px"
+      :step="10"
+      size="small"
+      :min="bufferAreaMin"
+      :max="bufferAreaMax"
+      :marks="bufferAreaMarks"
+    />
+  </div>
   <SvDrawer v-model="ReportLayerInfoDrawer">
     <CreateLayerFeaturesItem
       :feature="reportFeature"
@@ -332,16 +370,61 @@ export default {
 </template>
 
 <style scoped lang="scss">
-.report-tabs {
-  &:deep(.el-tabs--left),
-  &:deep(.el-tabs__content),
-  &:deep(.el-tabs__header) {
-    height: 100%;
+::v-deep {
+  .el-input-number__decrease,
+  .el-input-number__increase {
+    top: 2px !important;
+  }
+  .el-input-number--small {
+    width: 142px !important;
   }
 
-  &:deep(.el-tabs__item) {
-    padding-left: 10px;
-    padding-right: 18px;
+  .el-slider {
+    border: 1px solid #dcdfe6;
+    padding: 0 10px;
+    border-radius: 3px;
+  }
+
+  .el-slider__button {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .el-slider__marks {
+    > div:nth-child(1) {
+      left: 5% !important;
+    }
+
+    > div:nth-child(2) {
+      left: 95% !important;
+    }
+  }
+}
+
+.measure-container {
+  @include flex(row, flex-start, center);
+  border-bottom: 1px solid #d3d3d3;
+  margin: 0 -10px;
+  padding: 0 10px;
+
+  .measure-item {
+    @include box-size(30px, 30px);
+    @include flex(row, center, center);
+    margin-right: 8px;
+    cursor: pointer;
+
+    &:not(:last-child):hover {
+      background-color: #dedede;
+    }
+
+    &:last-child {
+      margin-right: 0;
+      justify-content: flex-end;
+    }
+  }
+
+  .measure-item__selected {
+    background-color: #dedede;
   }
 }
 
@@ -355,13 +438,5 @@ export default {
     font-size: 13px;
     color: #5e6677;
   }
-}
-
-.option-btn {
-  @include box-size(100%, 35px);
-  @include flex(row, center, center);
-  padding-right: 15px;
-  position: absolute;
-  bottom: 0px;
 }
 </style>

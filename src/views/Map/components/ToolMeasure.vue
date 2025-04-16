@@ -1,25 +1,18 @@
-<!-- 组件：测量线段、面积 -->
+<!-- 组件：测量 -->
 <script setup lang="ts">
 import { map } from '@/views/Map/utils';
-import {
-  measureLine,
-  clearAllML
-} from '@/views/Map/components/ToolMeasure/MeasureLine';
-import {
-  measureArea,
-  clearAllMA
-} from '@/views/Map/components/ToolMeasure/MeasureArea';
-import {
-  measureCycleArea,
-  clearAllMC
-} from '@/views/Map/components/ToolMeasure/MeasureCycleArea';
-import {
-  measurePoint,
-  clearAllMP
-} from '@/views/Map/components/ToolMeasure/MeasurePoint';
+import { handleMarkLine } from '@/views/Map/components/utils/MapDrawLine';
+import { handleMarkPolygon } from '@/views/Map/components/utils/MapDrawPolygon';
+import { handleMarkCycle } from '@/views/Map/components/utils/MapDrawCycle';
+import { handleMarkPoint } from '@/views/Map/components/utils/MapDrawPoint';
 
 const emit = defineEmits(['close']);
-const measure = ref<'0' | '1' | '2' | '3'>('0'); // 测量工具类别：1- 测距离 2- 测面积 3- 初始状态
+const measure = ref<'0' | '1' | '2' | '3'>('0'); // 测量工具类别：1- 测距离 2- 测面积 3- 测量圆圈面积
+
+const { drawPoint, clearAllPoint } = handleMarkPoint();
+const { drawLine, clearAllLine } = handleMarkLine();
+const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
+const { drawCycle, clearAllCycle } = handleMarkCycle();
 
 /**
  * 选择测量工具
@@ -27,13 +20,13 @@ const measure = ref<'0' | '1' | '2' | '3'>('0'); // 测量工具类别：1- 测�
 const selectMeasure = () => {
   map.value.setCursor('crosshair');
   if (measure.value === '0') {
-    measurePoint();
+    drawPoint();
   } else if (measure.value === '1') {
-    measureLine();
+    drawLine('MLLine', 'MLPoint'); // measure line ML
   } else if (measure.value === '2') {
-    measureArea();
+    drawPolygon('MABorderLine', 'MAPoint', 'MAFill'); // measure area MA
   } else if (measure.value === '3') {
-    measureCycleArea();
+    drawCycle('MCABorderLine', 'MCARadiusLine', 'MCAPoint', 'MCAFill'); // measure cycle area MCA
   }
 };
 const handleClickTool = (index: '0' | '1' | '2' | '3') => {
@@ -43,10 +36,10 @@ const handleClickTool = (index: '0' | '1' | '2' | '3') => {
 
 // 全部清除
 const clearAll = () => {
-  clearAllMP();
-  clearAllML();
-  clearAllMA();
-  clearAllMC();
+  clearAllPoint();
+  clearAllLine();
+  clearAllPolygon();
+  clearAllCycle();
 };
 </script>
 <script lang="ts">
@@ -64,7 +57,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item" @click="handleClickTool('0')">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#local-6l5af795"></use>
         </svg>
       </div>
@@ -76,7 +69,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item" @click="handleClickTool('1')">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#xianduan"></use>
         </svg>
       </div>
@@ -88,7 +81,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item" @click="handleClickTool('2')">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#huaduobianxing"></use>
         </svg>
       </div>
@@ -100,7 +93,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item" @click="handleClickTool('3')">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#dengshiquanfenxi"></use>
         </svg>
       </div>
@@ -112,7 +105,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item" @click="clearAll">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#clear-filled"></use>
         </svg>
       </div>
@@ -123,7 +116,7 @@ export default {
       placement="top-start"
     >
       <div class="measure-item mg-l-a" @click="emit('close')">
-        <svg class="icon svg-20" aria-hidden="true">
+        <svg class="icon svg-18" aria-hidden="true">
           <use href="#close-one-gddcimmp"></use>
         </svg>
       </div>

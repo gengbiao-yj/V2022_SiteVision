@@ -393,7 +393,7 @@ function addLayersAttribute(Data: {
 }
 
 // 保存书签列表
-function saveUserBookmark(Data: any[]) {
+function saveUserBookmark(Data: any) {
   return http.request<ResponseResult<any>>({
     url: '/map/saveUserBookmark',
     headers: {

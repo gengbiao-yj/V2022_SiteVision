@@ -42,7 +42,6 @@ type NodeType = {
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL.split('.cn/');
 const fileUrl = `${baseURLArr[0]}.cn/`;
-// const layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图层实例合集
 
 const userInfo = basicStore.getUserInfo();
 const filterTreeRef = ref<InstanceType<typeof ElTree>>();
@@ -578,25 +577,24 @@ export default {
         @node-click="handleNodeClick"
       >
         <template #default="{ node, data }">
-          <el-tooltip effect="dark" :content="node.label" placement="right">
-            <div class="tree-node-item">
-              <el-image
-                v-if="!!data.treeNodeIcon"
-                :src="data.treeNodeIcon"
-                style="height: 30px"
-              />
-              <span :class="{ 'label-disabled': data.disabled }">{{
-                node.label
-              }}</span>
-              <el-icon
-                v-if="data.type === 10"
-                :size="16"
-                color="#333"
-                @click.stop="handleLayerSet(node, data)"
-                ><MoreFilled
-              /></el-icon>
-            </div>
-          </el-tooltip>
+          <div class="tree-node-item">
+            <el-image
+              v-if="!!data.treeNodeIcon"
+              :src="data.treeNodeIcon"
+              style="height: 30px"
+            />
+            <span :class="{ 'label-disabled': data.disabled }">{{
+              node.label
+            }}</span>
+            <el-icon
+              v-if="data.type === 10"
+              :size="16"
+              color="#333"
+              @click.stop="handleLayerSet(node, data)"
+            >
+              <MoreFilled
+            /></el-icon>
+          </div>
         </template>
       </el-tree>
       <div v-show="showLayerSet" class="layer-set">

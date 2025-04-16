@@ -67,7 +67,7 @@ const mapStyleBox = ref() as Ref<HTMLDivElement>;
 const toolItemBtn = ref() as Ref<HTMLDivElement>;
 const openContentBox = () => {
   emits('toolAccordion');
-  visibleStyleBox.value = true;
+  visibleStyleBox.value = !visibleStyleBox.value;
 };
 const closeStyleBox = () => {
   visibleStyleBox.value = false;

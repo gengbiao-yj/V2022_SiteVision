@@ -978,7 +978,7 @@ export default {
       @include flex(row, flex-start, flex-start);
       flex-wrap: wrap;
       > div {
-        width: 45px;
+        width: 48px;
         height: 65px;
         margin: 5px;
         //box-shadow: 0 0 5px rgba(0, 0, 0, 0.25);
@@ -999,7 +999,7 @@ export default {
           font-size: 12px;
           font-weight: 600;
           color: #333;
-          width: 45px;
+          width: 48px;
           text-align: center;
           overflow: hidden;
           text-overflow: ellipsis;

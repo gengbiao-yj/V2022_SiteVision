@@ -11,12 +11,10 @@ import {
 import type { MapMouseEvent } from 'mapbox-gl';
 import { calculateCenter, getArea, createGeoJSONCircle } from '@/utils';
 import type { Position } from 'geojson';
-import { ElMessageBox } from 'element-plus/es';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 import type { Feature, GeoJsonProperties, Polygon } from 'geojson';
 
 export const bufferAreaRadius = ref<number>(100); // 缓冲区半径
-export const bufferAreaOption = ref<'reset' | 'draw' | ''>(''); // 操作
 export const bufferAreaMin = ref<number>(100); // 半径最小值
 export const bufferAreaMax = ref<number>(5000); // 半径最大值
 export const bufferAreaMarks = ref({
@@ -32,25 +30,33 @@ let bufferAreaLineLayer: CreateLineLayer | null; // 多边形边框图层
 let bufferAreaMarkerLayer: CreateImgMarkerLayer | null; // 多边形指示图标图层
 export const bufferAreaDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
 const createBufferAreaLayer = () => {
-  bufferAreaFillLayer = new CreateFillLayer('bufferAreaFillLayer', {
-    'fill-color': '#cb45fe',
-    'fill-opacity': 0.3
-  });
-  bufferAreaLineLayer = new CreateLineLayer('bufferAreaLineLayer', {
-    'line-color': '#cb45fe',
-    'line-width': 2,
-    'line-opacity': 0.8
-  });
+  bufferAreaFillLayer = new CreateFillLayer(
+    'bufferAreaFillLayer',
+    {
+      'fill-color': '#cb45fe',
+      'fill-opacity': 0.3
+    },
+    'backgroundLayer'
+  );
+  bufferAreaLineLayer = new CreateLineLayer(
+    'bufferAreaLineLayer',
+    {
+      'line-color': '#cb45fe',
+      'line-width': 2,
+      'line-opacity': 0.8
+    },
+    'backgroundLayer'
+  );
   bufferAreaMarkerLayer = new CreateImgMarkerLayer(
     'bufferAreaMarkerLayer',
     { 'icon-opacity': 1 },
     require('@/assets/img/map/slmcom.png'),
-    0.5
+    0
   );
-  map.value.on('mouseenter', ['bufferAreaMarkerLayer'], () => {
+  map.value.on('mouseenter', ['bufferAreaFillLayer'], () => {
     map.value.setCursor('pointer');
   });
-  map.value.on('mouseleave', ['bufferAreaMarkerLayer'], () => {
+  map.value.on('mouseleave', ['bufferAreaFillLayer'], () => {
     map.value.setCursor('');
   });
   map.value.on('click', 'bufferAreaFillLayer', (e: any) => {
@@ -70,7 +76,6 @@ export const calculateBufferAreaData = () => {
   }
   const mapClick = async (e: MapMouseEvent) => {
     try {
-      bufferAreaOption.value = '';
       map.value.setCursor('default');
       const ret = createGeoJSONCircle(
         [e.lngLat.lng, e.lngLat.lat],
@@ -111,7 +116,11 @@ export const calculateBufferAreaData = () => {
         const area = getArea(ret);
         let el: HTMLDivElement | null = document.createElement('div');
         el.setAttribute('class', 'measure-area-close font-13-500');
-        el.innerText = `R:${bufferAreaRadius.value / 1000}km / S:${area} X`;
+        el.innerHTML = `
+          半径:${bufferAreaRadius.value / 1000}km / 面积:${area} 
+          <span style="margin-left: 5px;line-height: 8px;">
+            <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+          </span>`;
         const option: MarkerOptions = {
           element: el,
           anchor: 'top',
@@ -135,7 +144,7 @@ export const calculateBufferAreaData = () => {
           el?.removeEventListener('click', delFunc);
           el = null;
         };
-        el.addEventListener('click', delFunc);
+        el.querySelector('span')?.addEventListener('click', delFunc);
         bufferAreaDeleteMarkers.push(marker);
       });
       bufferAreaFillLayer?.features.push(...features);
@@ -160,19 +169,7 @@ export const calculateBufferAreaData = () => {
 
 // 清除缓冲区图层
 export const clearBufferAreaLayer = () => {
-  ElMessageBox.confirm('确认清除所有已选取的缓冲区嘛？')
-    .then(() => {
-      bufferAreaOption.value = '';
-      bufferAreaFillLayer?.removeLayer();
-      bufferAreaLineLayer?.removeLayer();
-      bufferAreaMarkerLayer?.removeLayer();
-      bufferAreaFillLayer = null;
-      bufferAreaLineLayer = null;
-      bufferAreaMarkerLayer = null;
-      bufferAreaDeleteMarkers.forEach(e => e?.remove());
-      bufferAreaDeleteMarkers.length = 0;
-    })
-    .catch(err => {
-      console.log(err);
-    });
+  bufferAreaDeleteMarkers.forEach(e => {
+    e && e.getElement().querySelector('span')?.click();
+  });
 };

@@ -54,7 +54,7 @@ export default {
     <el-container>
       <el-aside v-if="!_isIframe" width="50px">
         <div class="main-aside-icon" @click="router.push('/Main/MainMap')">
-          <el-image style="width: 40px" fit="contain" :src="icon" />
+          <el-image style="width: 34px" fit="contain" :src="icon" />
         </div>
         <div class="main-aside-menu"></div>
         <div class="main-aside-personal">
@@ -143,7 +143,7 @@ export default {
 
   .main-aside-icon {
     height: 80px;
-    padding: 5px;
+    padding: 8px;
     cursor: pointer;
   }
   .main-aside-menu {

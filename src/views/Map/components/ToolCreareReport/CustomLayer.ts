@@ -11,7 +11,6 @@ import {
 } from '@/views/Map/utils';
 import { calculateCenter, getArea } from '@/utils';
 import { LngLatLike, MapMouseEvent, Marker, MarkerOptions } from 'mapbox-gl';
-import { ElMessageBox } from 'element-plus/es';
 
 let MApoints = [] as Position[]; // 本次测量采集点集合
 let ppPosition = [] as Position[][];
@@ -24,7 +23,6 @@ const MLTooltipEl = document.createElement('div');
 MLTooltipEl.setAttribute('class', 'measure-line-result');
 export const customDrawer = ref(false); // 商圈分析弹窗
 export const customFeature = ref<Position[][]>([]); // 被点击商圈的坐标数据集
-export const customOption = ref<'reset' | 'draw' | ''>(''); // 操作
 export const btnDisabled = ref(false);
 
 // 左键采集本次测量所需点位
@@ -75,7 +73,13 @@ const measureAreaLeftClick = (e: MapMouseEvent) => {
 
 // 右键结束测量
 const measureAreaRightClick = () => {
-  customOption.value = '';
+  if (MApoints.length < 3) {
+    ElMessage.warning(
+      '至少需要标注三个点位才能进行面积测量，请继续单击左键选取标注点。'
+    );
+    map.value.once('contextmenu', measureAreaRightClick);
+    return;
+  }
   btnDisabled.value = false;
   // 消除动态更新的点
   const index = MAFillLayer.features.length - 1;
@@ -122,7 +126,11 @@ const getMARes = () => {
   customMarkerLayer?.changeFeatures();
   let el: HTMLDivElement | null = document.createElement('div');
   el.setAttribute('class', 'measure-area-close');
-  el.innerText = getArea(MApoints) + ' X';
+  el.innerHTML = `
+    面积:${getArea(MApoints)}
+    <span style="margin-left: 5px;line-height: 8px;">
+      <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+    </span>`;
   const option: MarkerOptions = {
     element: el,
     anchor: 'top',
@@ -147,40 +155,47 @@ const getMARes = () => {
     el?.removeEventListener('click', delFnc);
     el = null;
   };
-  el.addEventListener('click', delFnc);
+  el.querySelector('span')?.addEventListener('click', delFnc);
 };
 
 // 执行入口
 export const measureArea = () => {
+  map.value.setCursor('crosshair');
   // 新建图层
   if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
-    MAPointLayer = new CreateCycleLayer('maPointLayer', {
-      'circle-color': '#ffffff',
-      'circle-radius': 4.5,
-      'circle-stroke-width': 2,
-      'circle-stroke-color': '#ff0000'
-    });
-    MALineLayer = new CreateLineLayer('maLineLayer', {
-      'line-color': '#ff0000',
-      'line-width': 2,
-      'line-opacity': 0.65
-    });
-    MAFillLayer = new CreateFillLayer('maFillLayer', {
-      'fill-color': '#ff0000',
-      'fill-opacity': 0.15
-    });
+    MAPointLayer = new CreateCycleLayer(
+      'customPointLayer',
+      {
+        'circle-color': '#ffffff',
+        'circle-radius': 4.5,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ff0000'
+      },
+      'backgroundLayer'
+    );
+    MALineLayer = new CreateLineLayer(
+      'customLineLayer',
+      {
+        'line-color': '#ff0000',
+        'line-width': 2,
+        'line-opacity': 0.65
+      },
+      'backgroundLayer'
+    );
+    MAFillLayer = new CreateFillLayer(
+      'customFillLayer',
+      {
+        'fill-color': '#ff0000',
+        'fill-opacity': 0.15
+      },
+      'backgroundLayer'
+    );
     customMarkerLayer = new CreateImgMarkerLayer(
       'customMarkerLayer',
       { 'icon-opacity': 1 },
       require('@/assets/img/map/slmcom.png'),
-      0.5
+      0
     );
-    map.value.on('mouseenter', ['bufferAreaMarkerLayer'], () => {
-      map.value.setCursor('pointer');
-    });
-    map.value.on('mouseleave', ['bufferAreaMarkerLayer'], () => {
-      map.value.setCursor('');
-    });
   }
   MLTooltip = new Marker({
     element: MLTooltipEl,
@@ -192,13 +207,13 @@ export const measureArea = () => {
   map.value.on('mousemove', measureMoveArea);
   map.value.on('click', measureAreaLeftClick);
   map.value.once('contextmenu', measureAreaRightClick);
-  map.value.on('mouseenter', ['maFillLayer'], () => {
+  map.value.on('mouseenter', ['customFillLayer'], () => {
     map.value.setCursor('pointer');
   });
-  map.value.on('mouseleave', ['maFillLayer'], () => {
+  map.value.on('mouseleave', ['customFillLayer'], () => {
     map.value.setCursor('');
   });
-  map.value.on('click', 'maFillLayer', (e: any) => {
+  map.value.on('click', 'customFillLayer', (e: any) => {
     customFeature.value = e.features[0];
     e.features[0].properties.centerPoint = calculateCenter(
       e.features[0].geometry.coordinates[0]
@@ -210,25 +225,7 @@ export const measureArea = () => {
 
 // 清除缓冲区图层
 export const clearCustomLayer = () => {
-  ElMessageBox.confirm('确认清除所有自定义区域嘛？')
-    .then(() => {
-      customOption.value = '';
-      MAPointLayer?.removeLayer();
-      MALineLayer?.removeLayer();
-      MAFillLayer?.removeLayer();
-      customMarkerLayer?.removeLayer();
-      // @ts-ignore
-      MAPointLayer = null;
-      // @ts-ignore
-      MALineLayer = null;
-      // @ts-ignore
-      MAFillLayer = null;
-      // @ts-ignore
-      customMarkerLayer = null;
-      MAResTips.forEach(e => e?.remove());
-      MAResTips.length = 0;
-    })
-    .catch(err => {
-      console.log(err);
-    });
+  MAResTips.forEach(e => {
+    e && e.getElement().querySelector('span')?.click();
+  });
 };

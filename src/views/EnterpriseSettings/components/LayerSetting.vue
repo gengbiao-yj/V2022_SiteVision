@@ -91,6 +91,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.cusNo = userInfo.cusNo;
     layerInfo.value.groupId = item.id;
     layerInfo.value.layerType = layerType.value;
+    layerInfo.value.isSystemData = 0;
   }
   if (type === 1) {
     layerInfo.value = JSON.parse(JSON.stringify(item));
@@ -369,12 +370,9 @@ export default {
         </el-form-item>
         <el-form-item label="系统内置数据：" prop="isSystemData">
           <el-radio-group v-model="layerInfo.isSystemData">
-            <el-radio :label="1" :disabled="layerInfo.isSystemLayer === 1"
-              >是</el-radio
-            >
-            <el-radio :label="0" :disabled="layerInfo.isSystemLayer === 1"
-              >否</el-radio
-            >
+            <!-- :disabled="layerInfo.isSystemLayer === 1" -->
+            <el-radio :label="1" :disabled="true">是</el-radio>
+            <el-radio :label="0" :disabled="true">否</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item

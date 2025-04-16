@@ -18,6 +18,7 @@ import toolLayerFilter from '@/views/Map/components/ToolLayerFilter.vue';
 import toolMarker from '@/views/Map/components/ToolMarker.vue';
 import toolFilter from '@/views/Map/components/ToolFilter.vue';
 import toolBookmark from '@/views/Map/components/ToolBookmark.vue';
+import toolPlotting from '@/views/Map/components/ToolPlotting.vue';
 import { basicStore } from '@/pinia';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
@@ -44,6 +45,7 @@ const createReport = ref();
 const layerFilter = ref();
 const layerMarked = ref();
 const searchData = ref();
+const plotting = ref();
 const bookmark = ref({
   visible: false
 });
@@ -58,7 +60,8 @@ const toolAccordion = (index: number) => {
     layerFilter,
     layerMarked,
     searchData,
-    bookmark
+    bookmark,
+    plotting
   ];
   tools.forEach((e, i) => {
     if (i !== index) {
@@ -127,6 +130,22 @@ export default {
     >
       <toolBookmark :visible="bookmark.visible" />
     </toolBox>
+    <!-- 标绘 -->
+    <toolBox
+      ref="plotting"
+      tooltip="标绘"
+      title="标绘工具"
+      :click-away="false"
+      svg="#anchor"
+      :show-header="false"
+      :bottom="255"
+      width="380px"
+      @toolAccordion="toolAccordion(9)"
+    >
+      <template #default="{ onClose }">
+        <tool-plotting @close="onClose" />
+      </template>
+    </toolBox>
     <!-- 测量工具 -->
     <toolBox
       ref="measure"
@@ -135,7 +154,7 @@ export default {
       :click-away="false"
       svg="#ruler"
       :show-header="false"
-      :bottom="255"
+      :bottom="300"
       @toolAccordion="toolAccordion(2)"
     >
       <template #default="{ onClose }">
@@ -149,7 +168,7 @@ export default {
       title="截图工具"
       :click-away="false"
       svg="#screenshot"
-      :bottom="300"
+      :bottom="345"
       @toolAccordion="toolAccordion(3)"
     >
       <tool-map-img :map="mapContainer" />
@@ -160,12 +179,15 @@ export default {
       tooltip="评估"
       title="生成评估报告"
       :click-away="false"
-      svg="#slide"
+      svg="#chart-pie"
       :top="200"
       striangle="left-top"
+      :show-header="false"
       @toolAccordion="toolAccordion(4)"
     >
-      <tool-create-report />
+      <template #default="{ onClose }">
+        <tool-create-report @close="onClose" />
+      </template>
     </toolBox>
     <!-- 图例筛选 -->
     <toolBox

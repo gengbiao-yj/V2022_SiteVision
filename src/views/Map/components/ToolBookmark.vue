@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { Position } from 'geojson';
 import { CreateImgMarkerLayer, map } from '@/views/Map/utils';
-import { MapMouseEvent } from 'mapbox-gl';
+// import { MapMouseEvent } from 'mapbox-gl';
 import { saveUserBookmark, getUserBookmark } from '@/apis/user';
 import { basicStore } from '@/pinia';
 
@@ -45,7 +45,7 @@ watch(
           'icon-opacity': 1
         },
         require('@/assets/img/map/bookmark.png'), // 不指定图层统一icon，由点位 Feature 数据自定义icon
-        0.1
+        0 // 0.1
       );
     }
     if (val) {
@@ -84,19 +84,25 @@ const addForm = ref({
   lngLat: [],
   zoom: 15
 });
-const handleAddBookmark = () => {
-  map.value.setCursor('crosshair');
-  map.value.once('contextmenu', () => map.value.setCursor(''));
-  addForm.value.name = '';
-  map.value.once('click', (e: MapMouseEvent) => {
-    map.value.setCursor('');
-    addForm.value.lngLat = e.lngLat.toArray();
-    addForm.value.zoom = map.value.getZoom();
-    addBookmarkDialog.value = true;
-  });
-};
+
+// const handleAddBookmark = () => {
+//   map.value.setCursor('crosshair');
+//   map.value.once('contextmenu', () => map.value.setCursor(''));
+//   addForm.value.name = '';
+//   map.value.once('click', (e: MapMouseEvent) => {
+//     map.value.setCursor('');
+//     addForm.value.lngLat = e.lngLat.toArray();
+//     addForm.value.zoom = map.value.getZoom();
+//     addBookmarkDialog.value = true;
+//   });
+// };
+
 // 确认添加书签
 const confirmAddBookmark = () => {
+  // 书签不需要单击采集具体点，直接记录当前视窗的中心点
+  addForm.value.lngLat = map.value.getCenter().toArray();
+  addForm.value.zoom = map.value.getZoom();
+
   const id = Date.now();
   bookmarkList.value.push({
     name: addForm.value.name,
@@ -119,15 +125,18 @@ const confirmAddBookmark = () => {
     }
   });
   bookmarkLayer.changeFeatures();
-  saveUserBookmark(
-    bookmarkList.value.map(a => ({
+  saveUserBookmark({
+    list: bookmarkList.value.map(a => ({
       name: a.name,
       longitude: a.lngLat[0],
       latitude: a.lngLat[1],
       zoomLevel: a.zoom,
       userId: userInfo.userId
-    }))
-  );
+    })),
+    userId: userInfo.userId
+  }).finally(() => {
+    addForm.value.name = '';
+  });
 };
 
 // 删除标签
@@ -137,15 +146,16 @@ const handleDeleteBookmark = (e: Bookmark) => {
     item => item.properties.id !== e.id
   );
   bookmarkLayer.changeFeatures();
-  saveUserBookmark(
-    bookmarkList.value.map(a => ({
+  saveUserBookmark({
+    list: bookmarkList.value.map(a => ({
       name: a.name,
       longitude: a.lngLat[0],
       latitude: a.lngLat[1],
       zoomLevel: a.zoom,
       userId: userInfo.userId
-    }))
-  );
+    })),
+    userId: userInfo.userId
+  });
 };
 </script>
 <script lang="ts">
@@ -156,7 +166,12 @@ export default {
 
 <template>
   <div class="bookmark-container">
-    <el-input v-model="filterFields" size="small" prefix-icon="Search" />
+    <el-input
+      v-model="filterFields"
+      size="small"
+      prefix-icon="Search"
+      placeholder="搜索"
+    />
     <div class="bookmark-list">
       <div
         v-for="(e, i) in bookmarkList.filter(a =>
@@ -177,8 +192,17 @@ export default {
         </svg>
       </div>
     </div>
+    <el-input
+      v-model="addForm.name"
+      autocomplete="off"
+      size="small"
+      prefix-icon="EditPen"
+      placeholder="新书签名称"
+      style="margin-top: 6px"
+      @keydown.enter="confirmAddBookmark"
+    ></el-input>
     <el-divider style="margin: 10px 0" />
-    <el-button size="small" style="width: 100%" @click="handleAddBookmark"
+    <el-button size="small" style="width: 100%" @click="confirmAddBookmark"
       >添加书签</el-button
     >
     <!-- 书签名称 -->

@@ -117,6 +117,7 @@ const handleSave = () => {
     formRef.value.validate(valid => {
       if (valid) {
         form.value.id = 0;
+        form.value.userId = userInfo.userId;
         savePointInfo(form.value).then(res => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
