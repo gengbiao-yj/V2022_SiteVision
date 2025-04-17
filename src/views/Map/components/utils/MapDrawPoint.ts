@@ -1,8 +1,14 @@
-import { LngLatLike, MapMouseEvent, Marker, MarkerOptions } from 'mapbox-gl';
+import mapboxgl, {
+  LngLatLike,
+  MapMouseEvent,
+  Marker,
+  MarkerOptions
+} from 'mapbox-gl';
 import { map } from '@/views/Map/utils';
 
 export const handleMarkPoint = () => {
-  const markers = [] as Array<Marker>; // 历史测量点的marker集合 【marker】
+  const markers = [] as Array<{ properties: any; marker: Marker }>; // 历史测量点的marker集合 【marker】
+  const currentEditPoint = ref<{ properties: any; marker: Marker }>();
   const tooltipEl = document.createElement('div');
   tooltipEl.innerText = '点击左键开始测量，右键结束测量';
   tooltipEl.setAttribute('class', 'measure-line-result');
@@ -19,48 +25,119 @@ export const handleMarkPoint = () => {
    */
   const drawPoint = () => {
     // 单击鼠标左键增加测量点
-    map.value.once('click', measurePointLeftClick);
+    map.value.once('click', handleDrawPoint);
     // 挪动鼠标时显示指示tag
     map.value.on('mousemove', measureMovePoint);
     // 单机鼠标右键重置测量
     map.value.once('contextmenu', measurePointRightClick);
   };
 
-  // 点击标注
-  const measurePointLeftClick = (e: MapMouseEvent) => {
-    let el: HTMLDivElement | null = document.createElement('div');
-    const img = require('@/assets/img/map/dizhi.png');
-    const option: MarkerOptions = {
-      element: el,
-      anchor: 'top',
-      offset: [0, -34]
-    };
-    const marker = new Marker(option)
-      .setLngLat([e.lngLat.lng, e.lngLat.lat])
-      .addTo(map.value);
+  // popup 关闭执行回调函数
+  const popupCloseCallback = ref<() => void>();
+  const handlePopupClose = (callback: () => void) => {
+    popupCloseCallback.value = callback;
+  };
 
-    // 绑定删除事件
+  // 点位点击 回调函数
+  const pointClickCallback = ref<() => void>();
+  const handlePointClick = (callback: () => void) => {
+    pointClickCallback.value = callback;
+  };
+
+  // 点击标注
+  const handleDrawPoint = (e: MapMouseEvent, properties: any = {}) => {
+    const _properties = JSON.parse(JSON.stringify(properties));
+    if (!_properties.styleJson) {
+      _properties.styleJson = {
+        svg: '#local-two-gm4neg8h',
+        image: '',
+        imageList: [],
+        color: '#0066ff', // 图标用svg展示时适用
+        size: 24,
+        showLngLat: false
+      };
+    }
+
+    let el: HTMLDivElement | null = document.createElement('div');
+    // 删除事件
     const index = markers.length;
     const delFunc = (event: Event) => {
       event.stopPropagation();
-      const _marker = markers[index];
+      const _marker = markers[index].marker;
+      // 先移除 Popup 事件监听
+      const popup = _marker.getPopup();
+      if (popup) {
+        popup.off('close', popupCloseCallback.value); // 取消事件绑定
+        popup.remove(); // 手动移除 Popup
+      }
       _marker && _marker.remove();
-      el?.removeEventListener('click', delFunc);
+      el?.querySelector('span')?.removeEventListener('click', delFunc);
+      el?.removeEventListener('click', handleGetCurrentMarker);
       el = null;
     };
     el.innerHTML = `
     <div style="display: flex; flex-flow: column; align-items: center">
-      <img src="${img}">
-      <div class="measure-line-close">
+      <img 
+        src="${_properties.styleJson.image}" 
+        style="{
+          display: ${_properties.styleJson.image ? '' : 'none'};
+          width: ${_properties.styleJson.size + 'px'};
+        }"
+      >
+      <svg 
+        class="icon" 
+        aria-hidden="true" 
+        style="
+          width: ${_properties.styleJson.size + 'px'}; 
+          height: ${_properties.styleJson.size + 'px'}; 
+          display: ${_properties.styleJson.svg ? '' : 'none'};
+          color: ${_properties.styleJson.color}
+        "
+      >
+        <use href="${_properties.styleJson.svg}"></use>
+      </svg>
+      <div 
+        class="measure-line-close lnglat-container" 
+        style="display: ${_properties.styleJson.showLngLat ? '' : 'none'}"
+      >
         经度：${e.lngLat.lng}，纬度：${e.lngLat.lat} 
         <span style="margin-left: 5px;line-height: 8px;">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
         </span>
       </div>
     </div>
-  `;
+    `;
+    // 切换编辑中 marker 信息
+    const handleGetCurrentMarker = () => {
+      currentEditPoint.value = markers[index];
+      pointClickCallback.value && pointClickCallback.value();
+    };
+    // 绑定事件
     el.querySelector('span')?.addEventListener('click', delFunc);
-    markers.push(marker);
+    el.addEventListener('click', handleGetCurrentMarker);
+    // 创建 marker
+    const option: MarkerOptions = {
+      element: el,
+      anchor: 'top',
+      offset: [0, -34]
+    };
+
+    const popup = new mapboxgl.Popup({ offset: 50 });
+    const marker = new Marker(option)
+      .setLngLat([e.lngLat.lng, e.lngLat.lat])
+      .setPopup(popup)
+      .addTo(map.value);
+
+    currentEditPoint.value = {
+      properties: {
+        longtitude: e.lngLat.lng,
+        latitude: e.lngLat.lat,
+        ..._properties
+      },
+      marker
+    };
+    popup.on('close', popupCloseCallback.value as any);
+    markers.push(currentEditPoint.value);
     measurePointRightClick();
   };
 
@@ -81,12 +158,16 @@ export const handleMarkPoint = () => {
   // 全部清除
   const clearAllPoint = () => {
     markers.forEach(e => {
-      e && e.getElement().querySelector('span')?.click();
+      e.marker && e.marker.getElement().querySelector('span')?.click();
     });
   };
 
   return {
     drawPoint,
-    clearAllPoint
+    clearAllPoint,
+    currentEditPoint,
+    handlePopupClose,
+    handlePointClick,
+    handleDrawPoint
   };
 };

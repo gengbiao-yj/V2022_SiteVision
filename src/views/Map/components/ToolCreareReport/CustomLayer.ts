@@ -152,7 +152,7 @@ const getMARes = () => {
     MALineLayer.clearIndexFeature(index);
     MAFillLayer.clearIndexFeature(index);
     customMarkerLayer.clearIndexFeature(index);
-    el?.removeEventListener('click', delFnc);
+    el?.querySelector('span')?.removeEventListener('click', delFnc);
     el = null;
   };
   el.querySelector('span')?.addEventListener('click', delFnc);

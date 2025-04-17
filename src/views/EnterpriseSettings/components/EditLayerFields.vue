@@ -331,10 +331,6 @@ export default {
 
 <style scoped lang="scss">
 // 图层信息编辑弹窗标题
-.dialog-header {
-  @include flex(row, flex-start, center);
-}
-
 .drag-handle {
   cursor: move;
   font-size: 16px;

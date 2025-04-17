@@ -140,7 +140,7 @@ declare interface AmapV3IP {
   city: string; // 城市名称
   province: string; // 省份名称
   rectangle: string; // 城市所在矩形区域，左下右上对标对坐标集
-  status: '0' | '1'; // 返回状态值
+  status: string; // 返回状态值
   adcode: string; // 城市 adcode 编码
   centerLngLat: {
     lng: number;

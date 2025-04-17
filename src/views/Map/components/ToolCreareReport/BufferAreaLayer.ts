@@ -141,7 +141,7 @@ export const calculateBufferAreaData = () => {
           bufferAreaFillLayer!.clearIndexFeature(index);
           bufferAreaLineLayer!.clearIndexFeature(index);
 
-          el?.removeEventListener('click', delFunc);
+          el?.querySelector('span')?.removeEventListener('click', delFunc);
           el = null;
         };
         el.querySelector('span')?.addEventListener('click', delFunc);

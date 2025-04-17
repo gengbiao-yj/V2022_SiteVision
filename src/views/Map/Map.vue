@@ -254,6 +254,17 @@ export default {
     .mapboxgl-ctrl-bottom-left {
       margin-left: var(--scale-offset-left);
     }
+
+    .mapboxgl-popup {
+      max-width: 500px !important;
+    }
+
+    .mapboxgl-popup-close-button {
+      font-size: 25px;
+      font-weight: 500;
+      color: #666;
+      padding: 0 5px;
+    }
   }
 
   > .map {

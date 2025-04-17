@@ -421,7 +421,7 @@ export const handleMarkCycle = () => {
       radiusLineLayer.clearIndexFeature(index);
       borderLayer.clearIndexFeature(index);
       fillLayer.clearIndexFeature(index);
-      el?.removeEventListener('click', delFunc);
+      el?.querySelector('span')?.removeEventListener('click', delFunc);
       el = null;
     };
     el.querySelector('span')?.addEventListener('click', delFunc);

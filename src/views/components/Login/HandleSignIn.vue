@@ -275,7 +275,7 @@ export default {
         style="width: 70%; color: white"
         color="#4695ff"
         @click="loginBtnClick"
-        >登录</el-button
+        >注册</el-button
       >
       <span style="color: #009dff; cursor: pointer" @click="emit('signIn')"
         >使用已有账号登录</span

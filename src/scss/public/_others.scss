@@ -30,3 +30,10 @@
 .el-dialog__header {
   margin-right: 0 !important;
 }
+
+.dialog-header {
+  display: flex;
+  flex-flow: row;
+  justify-content: flex-start;
+  align-items: center;
+}

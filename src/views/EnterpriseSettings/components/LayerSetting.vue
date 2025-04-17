@@ -647,11 +647,6 @@ export default {
   }
 }
 
-// 图层信息编辑弹窗标题
-.dialog-header {
-  @include flex(row, flex-start, center);
-}
-
 // 上传图标
 .icon-uploader {
   &::v-deep {

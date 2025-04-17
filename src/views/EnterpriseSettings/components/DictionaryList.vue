@@ -405,8 +405,4 @@ export default {
     }
   }
 }
-
-.dialog-header {
-  @include flex(row, flex-start, center);
-}
 </style>

@@ -6,12 +6,51 @@ import { handleMarkPolygon } from '@/views/Map/components/utils/MapDrawPolygon';
 import { handleMarkCycle } from '@/views/Map/components/utils/MapDrawCycle';
 import { handleMarkPoint } from '@/views/Map/components/utils/MapDrawPoint';
 import { handleMarkIsochronous } from '@/views/Map/components/utils/MapDrawIsochronous';
+import { dataTypeByTypeID, getUserPlot, getUserPlotTags } from '@/apis/user';
+import { basicStore } from '@/pinia';
+import EditPoint from '@/views/Map/components/ToolPlotting/EditPoint.vue';
 
 const emit = defineEmits(['close']);
-type MeasureType = 0 | 1 | 2 | 3 | 4 | 5;
-const measure = ref<MeasureType>(0); // 测量工具类别：0- 标绘点 1- 标绘线段 2- 标绘多边形 3- 标绘圆圈 4- 标绘等时圈 5- 标绘文本
+const userInfo = basicStore.getUserInfo();
+type MeasureType =
+  | '456001'
+  | '456002'
+  | '456003'
+  | '456004'
+  | '456005'
+  | '456006'
+  | '456010';
+const measure = ref<MeasureType>(); // 测量工具类别：0- 标绘点 1- 标绘线段 2- 标绘多边形 3- 标绘圆圈 4- 标绘文本 5- 标绘等时圈 10- 标签筛选
+const disabled = ref(false);
+// 获取标绘类型字典
+const plotTypeDict = ref<any>([]);
+dataTypeByTypeID({
+  typeID: 456
+}).then((res: any) => {
+  const { code, data } = res;
+  if (code === 200) {
+    plotTypeDict.value = data;
+  }
+});
+// 获取标绘标签
+const plotTagList = ref<any>([]);
+getUserPlotTags({
+  userId: userInfo.userId
+}).then(res => {
+  const { code, data } = res;
+  if (code === 200) {
+    plotTagList.value = data;
+  }
+});
 
-const { drawPoint, clearAllPoint } = handleMarkPoint();
+const {
+  drawPoint,
+  clearAllPoint,
+  currentEditPoint,
+  handlePopupClose,
+  handlePointClick,
+  handleDrawPoint
+} = handleMarkPoint();
 const { drawLine, clearAllLine } = handleMarkLine();
 const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
 const { drawCycle, clearAllCycle } = handleMarkCycle();
@@ -26,20 +65,22 @@ const {
   isochronousType
 } = handleMarkIsochronous();
 
-/**
- * 选择测量工具
- */
+provide('plotTagList', plotTagList);
+provide('currentEditPoint', currentEditPoint);
+provide('measure', measure);
+
+// 选择测量工具
 const selectMeasure = () => {
   map.value.setCursor('crosshair');
-  if (measure.value === 0) {
+  if (measure.value === '456001') {
     drawPoint();
-  } else if (measure.value === 1) {
+  } else if (measure.value === '456002') {
     drawLine('PLLine', 'PLPoint'); // plotting line PL
-  } else if (measure.value === 2) {
+  } else if (measure.value === '456003') {
     drawPolygon('PPBorderLine', 'PPPoint', 'PPFill'); // plotting polygon PP
-  } else if (measure.value === 3) {
+  } else if (measure.value === '456004') {
     drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill'); // plotting circle PC
-  } else if (measure.value === 4) {
+  } else if (measure.value === '456006') {
     drawIsochronous(
       'isochronousPlottingFillLayer',
       'isochronousPlottingBorderLineLayer',
@@ -48,6 +89,7 @@ const selectMeasure = () => {
   }
 };
 const handleClickTool = (index: MeasureType) => {
+  if (disabled.value) return;
   measure.value = index;
   selectMeasure();
 };
@@ -60,6 +102,30 @@ const clearAll = () => {
   clearAllCycle();
   clearAllIsochronous();
 };
+
+/**
+ * 标绘标签筛选
+ */
+const plotTagCheckList = ref([]);
+const handleCheckedPlotTagChange = () => {
+  clearAllPoint();
+  plotTagCheckList.value.length &&
+    getUserPlot({
+      userId: userInfo.userId,
+      plotTagId: plotTagCheckList.value.join(',')
+    }).then(res => {
+      const { code, data } = res;
+      if (code === 200) {
+        data.forEach((e: any) => {
+          e.styleJson = JSON.parse(e.styleJson);
+          handleDrawPoint(
+            { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
+            e
+          );
+        });
+      }
+    });
+};
 </script>
 <script lang="ts">
 export default {
@@ -68,8 +134,17 @@ export default {
 </script>
 
 <template>
+  <!-- 点 -->
+  <EditPoint
+    v-show="measure === '456001'"
+    :user-id="userInfo.userId"
+    :current-edit-point="currentEditPoint"
+    :handle-popup-close="handlePopupClose"
+    :handle-point-click="handlePointClick"
+    :plot-tag-list="plotTagList"
+  />
   <!-- 等时圈 -->
-  <div v-show="measure === 4" class="setting-container">
+  <div v-show="measure === '456006'" class="setting-container">
     <!-- 等时圈类型 -->
     <div class="option-row">
       <span class="mg-b-5">等时圈类型</span>
@@ -105,96 +180,59 @@ export default {
       :marks="isochronousMarks"
     />
   </div>
+  <!-- 标签筛选 -->
+  <div v-show="measure === '456010'" class="setting-container">
+    <h4 class="mg-t-10">选择显示的标签</h4>
+    <el-checkbox-group
+      v-model="plotTagCheckList"
+      @change="handleCheckedPlotTagChange"
+    >
+      <el-checkbox v-for="(e, i) in plotTagList" :key="i" :label="e.id">{{
+        e.name
+      }}</el-checkbox>
+    </el-checkbox-group>
+  </div>
   <!-- 工具栏 -->
   <div class="measure-container">
-    <!-- 标绘点位 -->
-    <el-tooltip effect="dark" content="点位" placement="top-start">
+    <!-- 标绘工具-->
+    <el-tooltip
+      v-for="(e, i) in plotTypeDict"
+      :key="i"
+      effect="dark"
+      :content="e.type_Name"
+      placement="top-start"
+    >
       <div
         class="measure-item"
-        :class="{ selected: selected === 0 }"
-        @click="handleClickTool(0)"
+        :class="{
+          selected: measure === e.dict_Code && !disabled,
+          'not-allowed': disabled
+        }"
+        @click="handleClickTool(e.dict_Code)"
       >
         <svg class="icon svg-18" aria-hidden="true">
-          <use href="#local-6l5af795"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <!-- 标绘线段 -->
-    <el-tooltip effect="dark" content="线段" placement="top-start">
-      <div
-        class="measure-item"
-        :class="{ selected: selected === 1 }"
-        @click="handleClickTool(1)"
-      >
-        <svg class="icon svg-18" aria-hidden="true">
-          <use href="#xianduan"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <!-- 标绘多边形 -->
-    <el-tooltip effect="dark" content="多边形" placement="top-start">
-      <div
-        class="measure-item"
-        :class="{ selected: selected === 2 }"
-        @click="handleClickTool(2)"
-      >
-        <svg class="icon svg-18" aria-hidden="true">
-          <use href="#huaduobianxing"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <!-- 标绘圆 -->
-    <el-tooltip effect="dark" content="圆圈" placement="top-start">
-      <div
-        class="measure-item"
-        :class="{ selected: selected === 3 }"
-        @click="handleClickTool(3)"
-      >
-        <svg class="icon svg-18" aria-hidden="true">
-          <use href="#dengshiquanfenxi"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <!-- 标绘等时圈 -->
-    <el-tooltip effect="dark" content="等时圈" placement="top-start">
-      <div
-        class="measure-item"
-        :class="{ selected: selected === 4 }"
-        @click="handleClickTool(4)"
-      >
-        <svg class="icon svg-18" aria-hidden="true">
-          <use href="#kaishidengshijianpaizhao"></use>
-        </svg>
-      </div>
-    </el-tooltip>
-    <!-- 标绘文本 -->
-    <el-tooltip effect="dark" content="文本" placement="top-start">
-      <div
-        class="measure-item"
-        :class="{ selected: selected === 5 }"
-        @click="handleClickTool(5)"
-      >
-        <svg class="icon svg-18" aria-hidden="true">
-          <use href="#font-size"></use>
+          <use :href="e.logo"></use>
         </svg>
       </div>
     </el-tooltip>
     <!-- 打开关闭标绘 -->
     <el-tooltip effect="dark" content="标绘开关" placement="top-start">
-      <div class="measure-item">
-        <svg class="icon svg-18" aria-hidden="true">
+      <div class="measure-item" @click="disabled = !disabled">
+        <svg v-show="!disabled" class="icon svg-18" aria-hidden="true">
           <use href="#preview-open"></use>
         </svg>
-      </div>
-      <div v-show="false" class="measure-item">
-        <svg class="icon svg-18" aria-hidden="true">
+        <svg v-show="disabled" class="icon svg-18" aria-hidden="true">
           <use href="#preview-close-one"></use>
         </svg>
       </div>
     </el-tooltip>
     <!-- 筛选 -->
     <el-tooltip effect="dark" content="筛选" placement="top-start">
-      <div class="measure-item">
+      <div
+        class="measure-item"
+        :class="{ 'not-allowed': disabled }"
+        @click="measure = '456010'"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#filter-glnh7cfe"></use>
         </svg>
@@ -206,18 +244,27 @@ export default {
       :content="$t('map.clearAll')"
       placement="top-start"
     >
-      <div class="measure-item" @click="clearAll">
+      <div
+        class="measure-item"
+        :class="{ 'not-allowed': disabled }"
+        @click="clearAll"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#clear-filled"></use>
         </svg>
       </div>
     </el-tooltip>
+    <!-- 关闭 -->
     <el-tooltip
       effect="dark"
       :content="$t('map.closeMeasure')"
       placement="top-start"
     >
-      <div class="measure-item mg-l-a" @click="emit('close')">
+      <div
+        class="measure-item mg-l-a"
+        style="background-color: unset"
+        @click="emit('close')"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#close-one-gddcimmp"></use>
         </svg>
@@ -263,12 +310,13 @@ export default {
   @include flex(row, flex-start, center);
 
   .measure-item {
-    @include box-size(30px, 30px);
+    @include box-size(34px, 30px);
     @include flex(row, center, center);
-    margin-right: 8px;
+    padding: 0 4px;
     cursor: pointer;
+    position: relative;
 
-    &:not(:last-child):hover {
+    &:hover {
       background-color: #dedede;
     }
 
@@ -280,6 +328,24 @@ export default {
     &.selected {
       background-color: #dedede;
     }
+
+    &.not-allowed {
+      cursor: not-allowed !important;
+    }
+
+    &.not-allowed:hover {
+      background-color: unset !important;
+    }
+
+    &.not-allowed::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(231, 231, 231, 0.4);
+    }
   }
 }
 
@@ -290,15 +356,21 @@ export default {
   padding: 0 10px;
   min-height: 140px;
 
+  // 属性设置行
   .option-row {
     margin: 10px 0;
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
 
     > span {
       font-size: 13px;
-      color: #5e6677;
+      color: #333;
+      width: 80px;
+    }
+
+    > div {
+      width: calc(100% - 80px);
     }
   }
 }

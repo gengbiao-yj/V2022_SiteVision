@@ -404,6 +404,48 @@ function saveUserBookmark(Data: any) {
   });
 }
 
+// 获取标绘标签
+function getUserPlotTags(Data: { userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/getUserPlotTags',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存标绘标签
+function saveUserPlotTags(Data: { list: any[]; userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/saveUserPlotTags',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
+// 由标签获取标绘信息
+function getUserPlot(Data: { userId: number; plotTagId: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/getUserPlot',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存标绘信息（点、线、面、圆、等时圈、文本）
+function saveUserPlot(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/saveUserPlot',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
 // 获取书签列表
 function getUserBookmark(Data: { userId: number }) {
   return http.request<ResponseResult<any>>({
@@ -611,5 +653,9 @@ export {
   addLayersAttribute,
   getAmapTypeList,
   saveUserBookmark,
-  getUserBookmark
+  getUserBookmark,
+  getUserPlotTags,
+  saveUserPlotTags,
+  saveUserPlot,
+  getUserPlot
 };

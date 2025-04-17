@@ -173,10 +173,6 @@ export default {
 
 <style scoped lang="scss">
 // 图层信息编辑弹窗标题
-.dialog-header {
-  @include flex(row, flex-start, center);
-}
-
 .group-tag-container {
   display: flex;
   gap: 0.5rem;

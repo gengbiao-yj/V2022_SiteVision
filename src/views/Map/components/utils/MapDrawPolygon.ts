@@ -147,7 +147,7 @@ export const handleMarkPolygon = () => {
       pointLayer.clearIndexFeature(index);
       borderLayer.clearIndexFeature(index);
       fillLayer.clearIndexFeature(index);
-      el?.removeEventListener('click', delFnc);
+      el?.querySelector('span')?.removeEventListener('click', delFnc);
       el = null;
     };
     el.querySelector('span')?.addEventListener('click', delFnc);
