@@ -122,7 +122,7 @@ export const handleMarkLine = () => {
 
       const linePaint = {
         'line-color': '#ff0000',
-        'line-width': 2,
+        'line-width': 4,
         'line-dasharray': []
       } as any;
       const linePaintByProp = {
@@ -148,13 +148,17 @@ export const handleMarkLine = () => {
     const _point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
     getMeasureLineRes(_point);
     currentPoints.push(_point);
-    addPoint();
+    addPoint({
+      color: '#ff0000',
+      width: 4,
+      dasharray: []
+    });
   };
 
   /**
    * 获取线段长度标签
    */
-  const getMeasureLineRes = (coords: LngLatLike) => {
+  const getMeasureLineRes = (coords: LngLatLike, showDisatnce = true) => {
     const ele = document.createElement('div');
     ele.setAttribute('class', 'measure-line-result');
     const option: MarkerOptions = {
@@ -166,6 +170,7 @@ export const handleMarkLine = () => {
       currentPoints.length === 0
         ? 'start'
         : 'L：' + getLength(currentPoints, coords);
+    ele.style.display = showDisatnce ? '' : 'none';
     const marker = new Marker(option).setLngLat(coords).addTo(map.value);
     currentTooltips.push(marker);
   };
@@ -190,7 +195,7 @@ export const handleMarkLine = () => {
   /**
    * 增加 MLPoint 图层点位数据
    */
-  const addPoint = () => {
+  const addPoint = (properties = {}) => {
     if (currentPoints.length <= 1) {
       point.features.push({
         type: 'Feature',
@@ -198,7 +203,7 @@ export const handleMarkLine = () => {
           type: 'MultiPoint',
           coordinates: [...currentPoints]
         },
-        properties: {}
+        properties
       });
       point.changeFeatures();
       // 增加固定线段图层数据
@@ -209,11 +214,7 @@ export const handleMarkLine = () => {
           type: 'MultiLineString',
           coordinates: []
         },
-        properties: {
-          color: '#ff0000',
-          width: 2,
-          dasharray: []
-        }
+        properties
       });
       fixLine.value.changeFeatures();
     } else {
@@ -276,6 +277,56 @@ export const handleMarkLine = () => {
     currentTooltips.push(marker);
   };
 
+  // 由线段坐标点绘制图层
+  const drawLineByCoordinates = (
+    lineLayerKey: string,
+    cycleLayerKey: string,
+    lineStyleByProp = false,
+    coordinates: Position[][],
+    properties = { styleJson: { showDistance: true } }
+  ) => {
+    _lineStyleByProp = lineStyleByProp;
+    _lineLayerKey = lineLayerKey;
+    _cycleLayerKey = cycleLayerKey;
+
+    initMeasureLine();
+
+    const pointList = [];
+    pointList.push(coordinates[0][0]);
+    pointList.push(coordinates[0][1]);
+    coordinates.forEach((e, i) => {
+      if (i >= 1) {
+        pointList.push(e[1]);
+      }
+    });
+
+    pointList.forEach((a: any) => {
+      currentTooltips = tooltips.value[tooltips.value.length - 1];
+      const _point = a;
+      getMeasureLineRes(_point, properties.styleJson.showDistance);
+      currentPoints.push(_point);
+      addPoint(properties);
+    });
+
+    // 取消事件关联
+    map.value.off('click', measureLineLeftClick);
+    map.value.off('mousemove', measureMoveLine);
+    // 恢复鼠标样式
+    map.value.setCursor('default');
+    // 增加删除tips
+    addDeleteTip();
+    if (preCurrentPoints.length > currentPoints.length) {
+      const index = fixLine.value.features.length - 1;
+      const newFixLinePoints = computeFixedLinePoints(currentPoints);
+      fixLine.value.changeIndexFeature(index, newFixLinePoints);
+    }
+    // 清空缓存数据
+    currentPoints = [];
+    preCurrentPoints = [];
+    currentTooltips = [];
+    fixLine.value.drawing = false;
+  };
+
   // 全部清除
   const clearAllLine = () => {
     tooltips.value.forEach(e => {
@@ -289,6 +340,7 @@ export const handleMarkLine = () => {
     drawLine,
     clearAllLine,
     fixLine,
-    lineTooltips: tooltips
+    lineTooltips: tooltips,
+    drawLineByCoordinates
   };
 };

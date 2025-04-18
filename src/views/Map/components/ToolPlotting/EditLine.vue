@@ -25,7 +25,7 @@ const lineTooltips = inject('lineTooltips') as any;
 const editLineProp = ref<any>({
   styleJson: {
     color: '#ff0000', // 线段颜色
-    width: 3, // 线段宽度
+    width: 4, // 线段宽度
     dasharray: [], // 线型
     dasharrayLabel: 'solid',
     showDistance: true // 显示分段和总距离
@@ -69,6 +69,7 @@ const handlePopupSave = () => {
   const data = JSON.parse(JSON.stringify(editLineProp.value));
   data.styleJson = JSON.stringify(data.styleJson);
   data.location = JSON.stringify(data.location);
+
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
@@ -83,7 +84,6 @@ const handleEditLineProp = (e: MapMouseEvent) => {
   const lineFeature = map.value.queryRenderedFeatures(e.point, {
     layers: [prop.lineLayerKey]
   })[0];
-  console.log(lineFeature);
   editLineIndex = lineLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
@@ -95,13 +95,14 @@ const handleEditLineProp = (e: MapMouseEvent) => {
     editLineProp.value.location = lineFeature.geometry.coordinates;
     editLineProp.value.plotTagId = '';
     editLineProp.value.plotName = '';
-    editLineProp.value.styleJson = {
-      color: '#ff0000', // 线段颜色
-      width: 3, // 线段宽度
-      dasharray: [], // 线型
-      dasharrayLabel: 'solid',
-      showDistance: true // 显示分段和总距离
-    };
+    !editLineProp.value.styleJson &&
+      (editLineProp.value.styleJson = {
+        color: '#ff0000', // 线段颜色
+        width: 4, // 线段宽度
+        dasharray: [], // 线型
+        dasharrayLabel: 'solid',
+        showDistance: true // 显示分段和总距离
+      });
   }
   plotTagId.value = editLineProp.value.plotTagId;
   if (currentPopup) {
@@ -141,9 +142,10 @@ onBeforeUnmount(() => {
 
 // 处理线段颜色
 const handleLineStyle = () => {
-  editLineProp.value.styleJson.dasharray = DASH_PATTERNS.find(
-    (item: any) => item.code === code
-  ).value;
+  const item = DASH_PATTERNS.find(
+    (item: any) => item.code === editLineProp.value.styleJson.dasharrayLabel
+  );
+  editLineProp.value.styleJson.dasharray = item ? item.value : [];
   const properties = lineLayer.value.features[editLineIndex].properties;
   lineLayer.value.features[editLineIndex].properties = {
     ...properties,
@@ -152,6 +154,8 @@ const handleLineStyle = () => {
     width: editLineProp.value.styleJson.width,
     dasharray: editLineProp.value.styleJson.dasharray
   };
+  lineLayer.value.features[editLineIndex].properties.styleJson =
+    editLineProp.value.styleJson;
   lineLayer.value.changeFeatures();
 };
 

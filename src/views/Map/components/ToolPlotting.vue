@@ -54,7 +54,8 @@ const {
   handlePointClick,
   handleDrawPoint
 } = handleMarkPoint();
-const { drawLine, clearAllLine, fixLine, lineTooltips } = handleMarkLine();
+const { drawLine, clearAllLine, fixLine, lineTooltips, drawLineByCoordinates } =
+  handleMarkLine();
 const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
 const { drawCycle, clearAllCycle } = handleMarkCycle();
 const {
@@ -133,6 +134,7 @@ const plotTagCheckList = ref([]);
 const handleCheckedPlotTagChange = () => {
   clearAllPoint();
   clearAllText();
+  clearAllLine();
   plotTagCheckList.value.length &&
     getUserPlot({
       userId: userInfo.userId,
@@ -149,6 +151,16 @@ const handleCheckedPlotTagChange = () => {
               e,
               true
             );
+          // 划线
+          if (e.plotType === '456002') {
+            e.location = JSON.parse(e.location);
+            // 去除所有斜杠
+            e.color = e.styleJson.color;
+            e.width = e.styleJson.width;
+            e.dasharray = e.styleJson.dasharray;
+            drawLineByCoordinates('PLLine', 'PLPoint', true, e.location, e);
+          }
+
           // 画文本
           e.plotType === '456005' &&
             handleDrawText(
