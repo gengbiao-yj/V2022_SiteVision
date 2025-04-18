@@ -3,6 +3,7 @@
 import DictionaryList from '@/views/EnterpriseSettings/components/DictionaryList.vue';
 import DictionaryValueList from '@/views/EnterpriseSettings/components/DictionaryValueList.vue';
 import LayerSetting from '@/views/EnterpriseSettings/components/LayerSetting.vue';
+import SysLayerSetting from '@/views/EnterpriseSettings/components/SysLayerSetting.vue';
 import { getCompanyInfo } from '@/apis/user';
 import { basicStore } from '@/pinia';
 
@@ -24,7 +25,12 @@ const asideMenuChange = (i: number) => {
 };
 
 // 子组件集合
-const isComponent = [DictionaryList, DictionaryValueList, LayerSetting];
+const isComponent = [
+  DictionaryList,
+  DictionaryValueList,
+  LayerSetting,
+  SysLayerSetting
+];
 
 /*  获取企业、品牌信息
 ------------------------------------------------ */
@@ -78,6 +84,12 @@ export default {
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 2 }">{{
               $t(`enterpriseSet.layerWorkshop`)
+            }}</span>
+          </li>
+          <li v-pageAuth="'BuiltInLayer'" @click="asideMenuChange(3)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 3 }">{{
+              $t(`enterpriseSet.builtInLayer`)
             }}</span>
           </li>
           <li ref="tag"></li>

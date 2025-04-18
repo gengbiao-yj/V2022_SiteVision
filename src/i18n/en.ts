@@ -52,7 +52,8 @@ export default {
     dictionaryVal: 'Dictionary Values',
     editDictionary: 'Edit Dictionary',
     addDictionary: 'Add Dictionary',
-    layerWorkshop: 'Layer Workshop'
+    layerWorkshop: 'Layer Workshop',
+    builtInLayer: 'SYS Layer Workshop'
   },
   // 路由元信息 title 字段对应语言
   metaTitle: {

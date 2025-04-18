@@ -7,10 +7,11 @@ import mapboxgl, {
 import { map } from '@/views/Map/utils';
 
 export const handleMarkPoint = () => {
+  let _needPopup = false;
   const markers = [] as Array<{ properties: any; marker: Marker }>; // 历史测量点的marker集合 【marker】
   const currentEditPoint = ref<{ properties: any; marker: Marker }>();
   const tooltipEl = document.createElement('div');
-  tooltipEl.innerText = '点击左键开始测量，右键结束测量';
+  tooltipEl.innerText = '点击左键开始，右键结束';
   tooltipEl.setAttribute('class', 'measure-line-result');
   const tooltip = new Marker({
     element: tooltipEl,
@@ -23,7 +24,8 @@ export const handleMarkPoint = () => {
   /**
    * 功能入口
    */
-  const drawPoint = () => {
+  const drawPoint = (needPopup = false) => {
+    _needPopup = needPopup;
     // 单击鼠标左键增加测量点
     map.value.once('click', handleDrawPoint);
     // 挪动鼠标时显示指示tag
@@ -34,7 +36,7 @@ export const handleMarkPoint = () => {
 
   // popup 关闭执行回调函数
   const popupCloseCallback = ref<() => void>();
-  const handlePopupClose = (callback: () => void) => {
+  const handlePointPopupClose = (callback: () => void) => {
     popupCloseCallback.value = callback;
   };
 
@@ -45,7 +47,12 @@ export const handleMarkPoint = () => {
   };
 
   // 点击标注
-  const handleDrawPoint = (e: MapMouseEvent, properties: any = {}) => {
+  const handleDrawPoint = (
+    e: MapMouseEvent,
+    properties: any = {},
+    needPopup = false
+  ) => {
+    _needPopup = needPopup;
     const _properties = JSON.parse(JSON.stringify(properties));
     if (!_properties.styleJson) {
       _properties.styleJson = {
@@ -54,7 +61,7 @@ export const handleMarkPoint = () => {
         imageList: [],
         color: '#0066ff', // 图标用svg展示时适用
         size: 24,
-        showLngLat: false
+        showLngLat: true
       };
     }
 
@@ -65,10 +72,12 @@ export const handleMarkPoint = () => {
       event.stopPropagation();
       const _marker = markers[index].marker;
       // 先移除 Popup 事件监听
-      const popup = _marker.getPopup();
-      if (popup) {
-        popup.off('close', popupCloseCallback.value); // 取消事件绑定
-        popup.remove(); // 手动移除 Popup
+      if (_needPopup) {
+        const popup = _marker.getPopup();
+        if (popup) {
+          popup.off('close', popupCloseCallback.value); // 取消事件绑定
+          popup.remove(); // 手动移除 Popup
+        }
       }
       _marker && _marker.remove();
       el?.querySelector('span')?.removeEventListener('click', delFunc);
@@ -79,10 +88,10 @@ export const handleMarkPoint = () => {
     <div style="display: flex; flex-flow: column; align-items: center">
       <img 
         src="${_properties.styleJson.image}" 
-        style="{
+        style="
           display: ${_properties.styleJson.image ? '' : 'none'};
           width: ${_properties.styleJson.size + 'px'};
-        }"
+        "
       >
       <svg 
         class="icon" 
@@ -121,12 +130,16 @@ export const handleMarkPoint = () => {
       anchor: 'top',
       offset: [0, -34]
     };
-
-    const popup = new mapboxgl.Popup({ offset: 50 });
     const marker = new Marker(option)
       .setLngLat([e.lngLat.lng, e.lngLat.lat])
-      .setPopup(popup)
       .addTo(map.value);
+
+    // 创建 popup
+    if (_needPopup) {
+      const popup = new mapboxgl.Popup({ offset: 50 });
+      marker.setPopup(popup);
+      popup.on('close', popupCloseCallback.value as any);
+    }
 
     currentEditPoint.value = {
       properties: {
@@ -136,7 +149,6 @@ export const handleMarkPoint = () => {
       },
       marker
     };
-    popup.on('close', popupCloseCallback.value as any);
     markers.push(currentEditPoint.value);
     measurePointRightClick();
   };
@@ -151,7 +163,7 @@ export const handleMarkPoint = () => {
   // 移动鼠标时显示指示tag
   const measureMovePoint = (e: MapMouseEvent) => {
     const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
-    tooltipEl.innerText = '点击左键开始测量，右键结束测量';
+    tooltipEl.innerText = '点击左键开始，右键结束';
     tooltip.setLngLat(point);
   };
 
@@ -166,7 +178,7 @@ export const handleMarkPoint = () => {
     drawPoint,
     clearAllPoint,
     currentEditPoint,
-    handlePopupClose,
+    handlePointPopupClose,
     handlePointClick,
     handleDrawPoint
   };

@@ -6,9 +6,12 @@ import { handleMarkPolygon } from '@/views/Map/components/utils/MapDrawPolygon';
 import { handleMarkCycle } from '@/views/Map/components/utils/MapDrawCycle';
 import { handleMarkPoint } from '@/views/Map/components/utils/MapDrawPoint';
 import { handleMarkIsochronous } from '@/views/Map/components/utils/MapDrawIsochronous';
+import { handleMarkText } from '@/views/Map/components/utils/MapDrawText';
 import { dataTypeByTypeID, getUserPlot, getUserPlotTags } from '@/apis/user';
 import { basicStore } from '@/pinia';
 import EditPoint from '@/views/Map/components/ToolPlotting/EditPoint.vue';
+import EditText from '@/views/Map/components/ToolPlotting/EditText.vue';
+import EditLine from '@/views/Map/components/ToolPlotting/EditLine.vue';
 
 const emit = defineEmits(['close']);
 const userInfo = basicStore.getUserInfo();
@@ -47,11 +50,11 @@ const {
   drawPoint,
   clearAllPoint,
   currentEditPoint,
-  handlePopupClose,
+  handlePointPopupClose,
   handlePointClick,
   handleDrawPoint
 } = handleMarkPoint();
-const { drawLine, clearAllLine } = handleMarkLine();
+const { drawLine, clearAllLine, fixLine, lineTooltips } = handleMarkLine();
 const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
 const { drawCycle, clearAllCycle } = handleMarkCycle();
 const {
@@ -64,22 +67,35 @@ const {
   isochronousTime,
   isochronousType
 } = handleMarkIsochronous();
+const {
+  drawText,
+  clearAllText,
+  currentEditText,
+  handleTextPopupClose,
+  handleTextClick,
+  handleDrawText
+} = handleMarkText();
 
 provide('plotTagList', plotTagList);
 provide('currentEditPoint', currentEditPoint);
+provide('currentEditText', currentEditText);
+provide('lineLayer', fixLine);
+provide('lineTooltips', lineTooltips);
 provide('measure', measure);
 
 // 选择测量工具
 const selectMeasure = () => {
   map.value.setCursor('crosshair');
   if (measure.value === '456001') {
-    drawPoint();
+    drawPoint(true);
   } else if (measure.value === '456002') {
-    drawLine('PLLine', 'PLPoint'); // plotting line PL
+    drawLine('PLLine', 'PLPoint', true); // plotting line PL
   } else if (measure.value === '456003') {
     drawPolygon('PPBorderLine', 'PPPoint', 'PPFill'); // plotting polygon PP
   } else if (measure.value === '456004') {
     drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill'); // plotting circle PC
+  } else if (measure.value === '456005') {
+    drawText(true);
   } else if (measure.value === '456006') {
     drawIsochronous(
       'isochronousPlottingFillLayer',
@@ -101,6 +117,13 @@ const clearAll = () => {
   clearAllPolygon();
   clearAllCycle();
   clearAllIsochronous();
+  clearAllText();
+};
+
+// 标绘功能开关
+const handlePlottingSwitch = () => {
+  disabled.value = !disabled.value;
+  measure.value = '';
 };
 
 /**
@@ -109,6 +132,7 @@ const clearAll = () => {
 const plotTagCheckList = ref([]);
 const handleCheckedPlotTagChange = () => {
   clearAllPoint();
+  clearAllText();
   plotTagCheckList.value.length &&
     getUserPlot({
       userId: userInfo.userId,
@@ -118,10 +142,20 @@ const handleCheckedPlotTagChange = () => {
       if (code === 200) {
         data.forEach((e: any) => {
           e.styleJson = JSON.parse(e.styleJson);
-          handleDrawPoint(
-            { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
-            e
-          );
+          // 画点
+          e.plotType === '456001' &&
+            handleDrawPoint(
+              { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
+              e,
+              true
+            );
+          // 画文本
+          e.plotType === '456005' &&
+            handleDrawText(
+              { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
+              e,
+              true
+            );
         });
       }
     });
@@ -138,10 +172,22 @@ export default {
   <EditPoint
     v-show="measure === '456001'"
     :user-id="userInfo.userId"
-    :current-edit-point="currentEditPoint"
-    :handle-popup-close="handlePopupClose"
+    :handle-popup-close="handlePointPopupClose"
     :handle-point-click="handlePointClick"
     :plot-tag-list="plotTagList"
+  />
+  <!-- 线 -->
+  <EditLine
+    v-show="measure === '456002'"
+    :user-id="userInfo.userId"
+    line-layer-key="PLLine"
+  />
+  <!-- 文本 -->
+  <EditText
+    v-show="measure === '456005'"
+    :user-id="userInfo.userId"
+    :handle-popup-close="handleTextPopupClose"
+    :handle-text-click="handleTextClick"
   />
   <!-- 等时圈 -->
   <div v-show="measure === '456006'" class="setting-container">
@@ -217,7 +263,7 @@ export default {
     </el-tooltip>
     <!-- 打开关闭标绘 -->
     <el-tooltip effect="dark" content="标绘开关" placement="top-start">
-      <div class="measure-item" @click="disabled = !disabled">
+      <div class="measure-item" @click="handlePlottingSwitch">
         <svg v-show="!disabled" class="icon svg-18" aria-hidden="true">
           <use href="#preview-open"></use>
         </svg>

@@ -60,6 +60,10 @@ export const handleCreatePopupEditor = () => {
         this.inputVisible = false;
         this.inputValue = '';
         this.updatePlotTagList();
+      },
+      handleEffect(id: number) {
+        const arr = this.plotTagId.value.split(',');
+        return arr.includes(id + '') ? 'dark' : 'light';
       }
     },
     render(): VNode {
@@ -90,10 +94,7 @@ export const handleCreatePopupEditor = () => {
                   key: tag.name + i,
                   closable: true,
                   disableTransitions: false,
-                  effect:
-                    this.plotTagId.value.indexOf(tag.id) !== -1
-                      ? 'dark'
-                      : 'light',
+                  effect: this.handleEffect(tag.id),
                   style: { marginRight: '10px', cursor: 'pointer' },
                   onClose: () => this.handleClose(i),
                   onClick: () => {

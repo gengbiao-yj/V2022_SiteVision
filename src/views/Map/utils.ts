@@ -326,6 +326,7 @@ class CreateLayer {
   protected beforeId: string | undefined;
   public features = [] as Feature<Geometry, GeoJsonProperties>[]; // Geo 数据池
   public marker = [] as Marker[]; // 标记
+  public drawing = false; // 图层绘制中（线段、填充多边形）
   constructor(
     key: string,
     paint: LinePaint | CirclePaint | FillPaint | SymbolPaint,

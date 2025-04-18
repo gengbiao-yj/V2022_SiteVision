@@ -20,7 +20,7 @@ const { drawCycle, clearAllCycle } = handleMarkCycle();
 const selectMeasure = () => {
   map.value.setCursor('crosshair');
   if (measure.value === '0') {
-    drawPoint();
+    drawPoint(false);
   } else if (measure.value === '1') {
     drawLine('MLLine', 'MLPoint'); // measure line ML
   } else if (measure.value === '2') {

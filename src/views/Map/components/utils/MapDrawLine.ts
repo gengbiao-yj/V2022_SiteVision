@@ -3,23 +3,30 @@ import { map, CreateLineLayer, CreateCycleLayer } from '@/views/Map/utils';
 import { getLength } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
+import { Ref } from 'vue';
 
 export const handleMarkLine = () => {
   let _cycleLayerKey = '';
   let _lineLayerKey = '';
-  const tooltips = [] as Array<Array<Marker>>; // 历史测量线的tip集合 【【】】
+  let _lineStyleByProp = false; // 是否根据属性值显示线段样式
+  const tooltips = ref([]) as Ref<Array<Array<Marker>>>; // 历史测量线的tip集合 【【】】
   let currentPoints = [] as Array<Position>; // 当前测量线段的点位集合【】
   let preCurrentPoints = [] as Array<Position>; // 当前测量线段的已选点位与预选点位集合【】
   let currentTooltips = [] as Array<Marker>; // 当前测量线段的tip集合【】
   let point: CreateCycleLayer;
-  let fixLine: CreateLineLayer;
+  const fixLine = ref<CreateLineLayer>() as Ref<CreateLineLayer>;
   let tooltip: Marker; // 拖拽线指示标签
   const tooltipEl = document.createElement('div');
   tooltipEl.setAttribute('class', 'measure-line-result');
   /**
    * 功能入口
    */
-  const drawLine = (lineLayerKey: string, cycleLayerKey: string) => {
+  const drawLine = (
+    lineLayerKey: string,
+    cycleLayerKey: string,
+    lineStyleByProp = false
+  ) => {
+    _lineStyleByProp = lineStyleByProp;
     _lineLayerKey = lineLayerKey;
     _cycleLayerKey = cycleLayerKey;
     // 初始化数据、图层
@@ -42,6 +49,7 @@ export const handleMarkLine = () => {
     map.value.once('contextmenu', () => {
       if (currentPoints.length < 2) {
         measureLineRightClickAtUnfinished();
+        fixLine.value.drawing = false;
         return;
       }
       // 取消事件关联
@@ -54,14 +62,15 @@ export const handleMarkLine = () => {
       // 增加删除tips
       addDeleteTip();
       if (preCurrentPoints.length > currentPoints.length) {
-        const index = fixLine.features.length - 1;
+        const index = fixLine.value.features.length - 1;
         const newFixLinePoints = computeFixedLinePoints(currentPoints);
-        fixLine.changeIndexFeature(index, newFixLinePoints);
+        fixLine.value.changeIndexFeature(index, newFixLinePoints);
       }
       // 清空缓存数据
       currentPoints = [];
       preCurrentPoints = [];
       currentTooltips = [];
+      fixLine.value.drawing = false;
     });
   };
 
@@ -69,19 +78,19 @@ export const handleMarkLine = () => {
    * 线段未测量完成时点击右键执行取消
    */
   const measureLineRightClickAtUnfinished = () => {
-    const index = tooltips.length - 1 || 0;
-    const _tooltips = tooltips[index];
+    const index = tooltips.value.length - 1 || 0;
+    const _tooltips = tooltips.value[index];
     Array.isArray(_tooltips) &&
       _tooltips.forEach(e => {
         e.remove();
       });
-    tooltips.splice(index, 1);
+    tooltips.value.splice(index, 1);
 
     if (!!point && Array.isArray(point.features)) {
       point.features.splice(index, 1);
       point.changeFeatures();
-      fixLine.features.splice(index, 1);
-      fixLine.changeFeatures();
+      fixLine.value.features.splice(index, 1);
+      fixLine.value.changeFeatures();
     }
     tooltip && tooltip.remove();
     // 取消事件关联
@@ -99,36 +108,43 @@ export const handleMarkLine = () => {
    * 初始化数据、图层
    */
   const initMeasureLine = () => {
-    if (!point && !fixLine) {
+    if (!point && !fixLine.value) {
       point = new CreateCycleLayer(
         _cycleLayerKey,
         {
           'circle-color': '#ffffff',
           'circle-radius': 4.5,
           'circle-stroke-width': 2,
-          'circle-stroke-color': '#ff0000'
+          'circle-stroke-color': '#888'
         },
         'backgroundLayer'
       );
 
-      fixLine = new CreateLineLayer(
+      const linePaint = {
+        'line-color': '#ff0000',
+        'line-width': 2,
+        'line-dasharray': []
+      } as any;
+      const linePaintByProp = {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-dasharray': ['get', 'dasharray']
+      } as any;
+      fixLine.value = new CreateLineLayer(
         _lineLayerKey,
-        {
-          'line-color': '#ff0000',
-          'line-width': 2,
-          'line-opacity': 0.65
-        },
+        _lineStyleByProp ? linePaintByProp : linePaint,
         'backgroundLayer'
       );
     }
-    tooltips.push([] as Array<Marker>);
+    fixLine.value.drawing = true; // 绘制状态
+    tooltips.value.push([] as Array<Marker>);
   };
 
   /**
    * 鼠标左键单击，开启连线点选择功能
    */
   const measureLineLeftClick = (e: MapMouseEvent) => {
-    currentTooltips = tooltips[tooltips.length - 1];
+    currentTooltips = tooltips.value[tooltips.value.length - 1];
     const _point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
     getMeasureLineRes(_point);
     currentPoints.push(_point);
@@ -186,20 +202,25 @@ export const handleMarkLine = () => {
       });
       point.changeFeatures();
       // 增加固定线段图层数据
-      fixLine.features.push({
+      fixLine.value.features.push({
+        id: Date.now(),
         type: 'Feature',
         geometry: {
           type: 'MultiLineString',
           coordinates: []
         },
-        properties: {}
+        properties: {
+          color: '#ff0000',
+          width: 2,
+          dasharray: []
+        }
       });
-      fixLine.changeFeatures();
+      fixLine.value.changeFeatures();
     } else {
       const index = point.features.length - 1;
       point.changeIndexFeature(index, [...currentPoints]);
       const newFixLinePoints = computeFixedLinePoints(currentPoints);
-      fixLine.changeIndexFeature(index, newFixLinePoints);
+      fixLine.value.changeIndexFeature(index, newFixLinePoints);
     }
   };
 
@@ -209,13 +230,13 @@ export const handleMarkLine = () => {
   const measureMoveLine = (e: MapMouseEvent) => {
     const _point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
     if (currentPoints.length > 0) {
-      const index = fixLine.features.length - 1;
+      const index = fixLine.value.features.length - 1;
       preCurrentPoints = [...currentPoints, _point];
       const newFixLinePoints = computeFixedLinePoints(preCurrentPoints);
       tooltipEl.innerText = 'L：' + getLength(currentPoints, _point);
-      fixLine.changeIndexFeature(index, newFixLinePoints);
+      fixLine.value.changeIndexFeature(index, newFixLinePoints);
     } else {
-      tooltipEl.innerText = '点击左键开始测量，右键结束测量';
+      tooltipEl.innerText = '点击左键开始，右键结束';
     }
     tooltip.setLngLat(_point);
   };
@@ -238,16 +259,16 @@ export const handleMarkLine = () => {
     const marker = new Marker(option).setLngLat(endPoint).addTo(map.value);
 
     // 绑定删除事件
-    const index = tooltips.length - 1;
+    const index = tooltips.value.length - 1;
     const delFunc = (event: Event) => {
       event.stopPropagation();
-      const _tooltips = tooltips[index];
+      const _tooltips = tooltips.value[index];
       _tooltips.forEach(e => {
         e.remove();
       });
-      tooltips.splice(index, 1, []);
+      tooltips.value.splice(index, 1, []);
       point.clearIndexFeature(index);
-      fixLine.clearIndexFeature(index);
+      fixLine.value.clearIndexFeature(index);
       el?.removeEventListener('click', delFunc);
       el = null;
     };
@@ -257,7 +278,7 @@ export const handleMarkLine = () => {
 
   // 全部清除
   const clearAllLine = () => {
-    tooltips.forEach(e => {
+    tooltips.value.forEach(e => {
       e.forEach(ee => {
         ee && ee.getElement().click();
       });
@@ -266,6 +287,8 @@ export const handleMarkLine = () => {
 
   return {
     drawLine,
-    clearAllLine
+    clearAllLine,
+    fixLine,
+    lineTooltips: tooltips
   };
 };

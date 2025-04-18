@@ -52,7 +52,8 @@ export default {
     dictionaryVal: '字典值',
     editDictionary: '编辑字典',
     addDictionary: '新增字典',
-    layerWorkshop: '图层工坊'
+    layerWorkshop: '图层工坊',
+    builtInLayer: '内置图层'
   },
   // 路由元信息 title 字段对应语言
   metaTitle: {
@@ -150,7 +151,7 @@ export default {
   map: {
     measureDistance: '测量距离',
     measureArea: '测量面积',
-    closeMeasure: '关闭测量工具',
+    closeMeasure: '关闭',
     markerPoint: '标注点位',
     markerLine: '标注线段',
     markerPolygon: '标注范围',

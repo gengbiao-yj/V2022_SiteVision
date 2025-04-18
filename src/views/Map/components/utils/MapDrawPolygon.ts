@@ -102,7 +102,7 @@ export const handleMarkPolygon = () => {
   const measureMoveArea = (e: MapMouseEvent) => {
     const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
     if (points.length < 1) {
-      tooltipEl.innerText = '点击左键开始测量，右键结束测量';
+      tooltipEl.innerText = '点击左键开始，右键结束';
     } else if (points.length < 3) {
       tooltipEl.innerText = '请继续点击选取坐标点';
     } else {

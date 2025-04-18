@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-  getUserPlotTags,
-  saveUserPlot,
-  // saveUserPlot,
-  saveUserPlotTags
-} from '@/apis/user';
+import { getUserPlotTags, saveUserPlot, saveUserPlotTags } from '@/apis/user';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import { UploadProps } from 'element-plus';
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
@@ -48,9 +43,7 @@ const editPointProp = ref<any>({
     imageList: [],
     color: '#0066ff', // 图标用svg展示时适用
     size: 24,
-    showLngLat: false,
-    clientX: 0,
-    clientY: 0
+    showLngLat: false
   }
 });
 const popupApp = ref<App | null>(null);

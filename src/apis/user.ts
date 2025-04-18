@@ -515,6 +515,18 @@ function getLayersList(Data: {
   });
 }
 
+// 获取内置图层列表
+function getSysLayersList(Data: {
+  cusNo: string;
+  layerType: 10 | 20 | 30; // 对应点、线、面
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/getSysLayersList',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
 // 获取图层编辑-群组下拉项
 function getGroupList(Data: { cusNo: string }) {
   return http.request<ResponseResult<any>>({
@@ -528,6 +540,15 @@ function getGroupList(Data: { cusNo: string }) {
 function getSystemLayerData(Data: { layerType: 10 | 20 | 30 }) {
   return http.request<ResponseResult<SysDataOption[]>>({
     url: '/layers/getSystemLayerData',
+    method: 'post',
+    data: qs.stringify(Data)
+  });
+}
+
+// 获取图层编辑-自有数据下拉项 (admin 编辑)
+function getSysLayersDataList(Data: { layerType: 10 | 20 | 30 }) {
+  return http.request<ResponseResult<SysDataOption[]>>({
+    url: '/layers/getSysLayersDataList',
     method: 'post',
     data: qs.stringify(Data)
   });
@@ -569,6 +590,18 @@ function saveLayersBasicInfo(Data: any) {
   });
 }
 
+// 保存图层信息(admin编辑
+function saveSysLayersInfo(Data: any) {
+  return http.request<ResponseResult<number>>({
+    url: '/layers/saveSysLayersInfo',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
 // 删除图层
 function delLayersInfo(Data: { layerId: number }) {
   return http.request<ResponseResult<number>>({
@@ -594,6 +627,30 @@ function getLayerAttributeInfo(Data: {
 function saveLayerAttributeInfo(Data: any) {
   return http.request<ResponseResult<any>>({
     url: '/layers/saveLayerAttributeInfo',
+    headers: {
+      'Content-Type': 'application/json;charset=UTF-8'
+    },
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取图层信息字段(admin编辑)
+function getSysLayerAttributeInfo(Data: {
+  layerId: number;
+  dataCode: string | undefined;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/getSysLayerAttributeInfo',
+    method: 'post',
+    params: Data
+  });
+}
+
+// 保存图层信息字段(admin编辑)
+function saveSysLayerAttributeInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/layers/saveSysLayerAttributeInfo',
     headers: {
       'Content-Type': 'application/json;charset=UTF-8'
     },
@@ -657,5 +714,10 @@ export {
   getUserPlotTags,
   saveUserPlotTags,
   saveUserPlot,
-  getUserPlot
+  getUserPlot,
+  getSysLayersList,
+  getSysLayersDataList,
+  saveSysLayersInfo,
+  getSysLayerAttributeInfo,
+  saveSysLayerAttributeInfo
 };

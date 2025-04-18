@@ -382,7 +382,7 @@ export const handleMarkCycle = () => {
       fillLayer.changeIndexFeature(index, [currentRet]);
       borderLayer.changeIndexFeature(index, [currentRet]);
     } else {
-      tooltipEl.innerText = '点击左键开始测量，右键结束测量';
+      tooltipEl.innerText = '点击左键开始，右键结束';
     }
     tooltip.setLngLat(point);
   };
