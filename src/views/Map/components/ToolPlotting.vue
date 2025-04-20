@@ -12,6 +12,8 @@ import { basicStore } from '@/pinia';
 import EditPoint from '@/views/Map/components/ToolPlotting/EditPoint.vue';
 import EditText from '@/views/Map/components/ToolPlotting/EditText.vue';
 import EditLine from '@/views/Map/components/ToolPlotting/EditLine.vue';
+import EditPolygon from '@/views/Map/components/ToolPlotting/EditPolygon.vue';
+import EditCycle from '@/views/Map/components/ToolPlotting/EditCycle.vue';
 
 const emit = defineEmits(['close']);
 const userInfo = basicStore.getUserInfo();
@@ -46,6 +48,7 @@ getUserPlotTags({
   }
 });
 
+// 点
 const {
   drawPoint,
   clearAllPoint,
@@ -54,10 +57,33 @@ const {
   handlePointClick,
   handleDrawPoint
 } = handleMarkPoint();
+
+// 线
 const { drawLine, clearAllLine, fixLine, lineTooltips, drawLineByCoordinates } =
   handleMarkLine();
-const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
-const { drawCycle, clearAllCycle } = handleMarkCycle();
+
+// 面
+const {
+  drawPolygon,
+  clearAllPolygon,
+  polygonFillLayer,
+  polygonBorderLayer,
+  polygonTips,
+  drawPolygonByPoints
+} = handleMarkPolygon();
+
+// 圆圈
+const {
+  drawCycle,
+  clearAllCycle,
+  cycleRadiusLineLayer,
+  cycleBorderLayer,
+  cycleFillLayer,
+  cycleTips,
+  drawCycleByPoints
+} = handleMarkCycle();
+
+// 等时圈
 const {
   changeIsochronousType,
   clearAllIsochronous,
@@ -68,6 +94,8 @@ const {
   isochronousTime,
   isochronousType
 } = handleMarkIsochronous();
+
+// 文本
 const {
   drawText,
   clearAllText,
@@ -80,8 +108,19 @@ const {
 provide('plotTagList', plotTagList);
 provide('currentEditPoint', currentEditPoint);
 provide('currentEditText', currentEditText);
+
 provide('lineLayer', fixLine);
 provide('lineTooltips', lineTooltips);
+
+provide('polygonFillLayer', polygonFillLayer);
+provide('polygonBorderLayer', polygonBorderLayer);
+provide('polygonTips', polygonTips);
+
+provide('cycleRadiusLineLayer', cycleRadiusLineLayer);
+provide('cycleBorderLayer', cycleBorderLayer);
+provide('cycleFillLayer', cycleFillLayer);
+provide('cycleTips', cycleTips);
+
 provide('measure', measure);
 
 // 选择测量工具
@@ -92,9 +131,9 @@ const selectMeasure = () => {
   } else if (measure.value === '456002') {
     drawLine('PLLine', 'PLPoint', true); // plotting line PL
   } else if (measure.value === '456003') {
-    drawPolygon('PPBorderLine', 'PPPoint', 'PPFill'); // plotting polygon PP
+    drawPolygon('PPBorderLine', 'PPPoint', 'PPFill', true); // plotting polygon PP
   } else if (measure.value === '456004') {
-    drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill'); // plotting circle PC
+    drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill', true); // plotting circle PC
   } else if (measure.value === '456005') {
     drawText(true);
   } else if (measure.value === '456006') {
@@ -132,9 +171,7 @@ const handlePlottingSwitch = () => {
  */
 const plotTagCheckList = ref([]);
 const handleCheckedPlotTagChange = () => {
-  clearAllPoint();
-  clearAllText();
-  clearAllLine();
+  clearAll();
   plotTagCheckList.value.length &&
     getUserPlot({
       userId: userInfo.userId,
@@ -154,11 +191,47 @@ const handleCheckedPlotTagChange = () => {
           // 划线
           if (e.plotType === '456002') {
             e.location = JSON.parse(e.location);
-            // 去除所有斜杠
             e.color = e.styleJson.color;
             e.width = e.styleJson.width;
             e.dasharray = e.styleJson.dasharray;
             drawLineByCoordinates('PLLine', 'PLPoint', true, e.location, e);
+          }
+
+          // 画多边形（面）
+          if (e.plotType === '456003') {
+            e.location = JSON.parse(e.location);
+            e.lineColor = e.styleJson.lineColor;
+            e.fillColor = e.styleJson.fillColor;
+            e.width = e.styleJson.width;
+            e.dasharray = e.styleJson.dasharray;
+            drawPolygonByPoints(
+              'PPBorderLine',
+              'PPPoint',
+              'PPFill',
+              true,
+              e.location,
+              e,
+              e
+            );
+          }
+
+          // 画圆圈
+          if (e.plotType === '456004') {
+            e.location = JSON.parse(e.location);
+            e.lineColor = e.styleJson.lineColor;
+            e.fillColor = e.styleJson.fillColor;
+            e.width = e.styleJson.width;
+            e.dasharray = e.styleJson.dasharray;
+            drawCycleByPoints(
+              'PCBorderLine',
+              'PCRadiusLine',
+              'PCPoint',
+              'PCFill',
+              true,
+              e.location,
+              e,
+              e
+            );
           }
 
           // 画文本
@@ -193,6 +266,18 @@ export default {
     v-show="measure === '456002'"
     :user-id="userInfo.userId"
     line-layer-key="PLLine"
+  />
+  <!-- 面 -->
+  <EditPolygon
+    v-show="measure === '456003'"
+    :user-id="userInfo.userId"
+    fill-layer-key="PPFill"
+  />
+  <!-- 圆圈 -->
+  <EditCycle
+    v-show="measure === '456004'"
+    :user-id="userInfo.userId"
+    fill-layer-key="PCFill"
   />
   <!-- 文本 -->
   <EditText

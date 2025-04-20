@@ -135,6 +135,12 @@ export const handleMarkLine = () => {
         _lineStyleByProp ? linePaintByProp : linePaint,
         'backgroundLayer'
       );
+      map.value.on('mouseenter', _lineLayerKey, () => {
+        map.value.setCursor('pointer');
+      });
+      map.value.on('mouseleave', _lineLayerKey, () => {
+        map.value.setCursor('');
+      });
     }
     fixLine.value.drawing = true; // 绘制状态
     tooltips.value.push([] as Array<Marker>);

@@ -27,7 +27,9 @@ export const handleMarkPoint = () => {
   const drawPoint = (needPopup = false) => {
     _needPopup = needPopup;
     // 单击鼠标左键增加测量点
-    map.value.once('click', handleDrawPoint);
+    map.value.once('click', (e: MapMouseEvent) =>
+      handleDrawPoint(e, {}, needPopup)
+    );
     // 挪动鼠标时显示指示tag
     map.value.on('mousemove', measureMovePoint);
     // 单机鼠标右键重置测量
