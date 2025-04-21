@@ -22,6 +22,7 @@ const plotTagList = inject('plotTagList') as any;
 const measure = inject('measure') as any;
 const lineLayer = inject('lineLayer') as any;
 const lineTooltips = inject('lineTooltips') as any;
+const mapClickPoint = inject('mapClickPoint') as any;
 const editLineProp = ref<any>({
   styleJson: {
     color: '#ff0000', // 线段颜色
@@ -73,13 +74,13 @@ const handlePopupSave = () => {
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
-      editLineProp.value.id = res.data;
-      !editLineProp.value.id && handleLineStyle(); // 把id更新进图层数据里
+      !editLineProp.value.id && (editLineProp.value.id = res.data);
+      handleLineStyle(); // 把id更新进图层数据里
     }
   });
 };
 
-const handleEditLineProp = (e: MapMouseEvent) => {
+const queryRenderedFeatures = (e: MapMouseEvent) => {
   if (lineLayer.value.drawing) return;
   const lineFeature = map.value.queryRenderedFeatures(e.point, {
     layers: [prop.lineLayerKey]
@@ -87,12 +88,17 @@ const handleEditLineProp = (e: MapMouseEvent) => {
   editLineIndex = lineLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
+  handleEditLineProp(e);
+};
+
+const handleEditLineProp = (e: MapMouseEvent) => {
   measure.value = '456002';
   editLineProp.value = lineLayer.value.features[editLineIndex].properties;
   if (!editLineProp.value.plotType) {
     editLineProp.value.plotType = '456002';
     editLineProp.value.userId = prop.userId;
-    editLineProp.value.location = lineFeature.geometry.coordinates;
+    editLineProp.value.location =
+      lineLayer.value.features[editLineIndex].geometry.coordinates;
     editLineProp.value.plotTagId = '';
     editLineProp.value.plotName = '';
     !editLineProp.value.styleJson &&
@@ -119,6 +125,7 @@ const handleEditLineProp = (e: MapMouseEvent) => {
     plotTagId: plotTagId,
     updatePlotName: (newName: string) => {
       editLineProp.value.plotName = newName;
+      handlePopupSave();
     },
     updatePlotTagList: handleUpdatePlotTagList
   });
@@ -132,12 +139,23 @@ const handleEditLineProp = (e: MapMouseEvent) => {
 };
 onMounted(() => {
   const ti = setTimeout(() => {
-    map.value.on('click', prop.lineLayerKey, handleEditLineProp);
+    map.value.on('click', prop.lineLayerKey, queryRenderedFeatures);
+    watch(
+      () => lineLayer.value.drawing,
+      (newV, oldV) => {
+        if (!newV && oldV) {
+          nextTick(() => {
+            editLineIndex = lineLayer.value.features.length - 1 || 0;
+            handleEditLineProp(mapClickPoint.value);
+          });
+        }
+      }
+    );
     clearTimeout(ti);
   }, 1000);
 });
 onBeforeUnmount(() => {
-  map.value.off('click', prop.lineLayerKey, handleEditLineProp);
+  map.value.off('click', prop.lineLayerKey, queryRenderedFeatures);
 });
 
 // 处理线段颜色
@@ -159,17 +177,12 @@ const handleLineStyle = () => {
   lineLayer.value.changeFeatures();
 };
 
-const updateAndSave = () => {
-  handleLineStyle();
-  handlePopupSave();
-};
-
 // 处理线段显示分段和总距离
 const handleDistanceDisplay = (val: boolean) => {
   lineTooltips.value[editLineIndex].forEach((item: Marker) => {
     item.getElement().style.display = val ? '' : 'none';
   });
-  updateAndSave();
+  handlePopupSave();
 };
 </script>
 <script lang="ts">
@@ -188,7 +201,7 @@ export default {
         <el-color-picker
           v-model="editLineProp.styleJson.color"
           show-alpha
-          @change="updateAndSave"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -203,7 +216,7 @@ export default {
           size="small"
           :min="1"
           :max="20"
-          @change="updateAndSave"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -216,7 +229,7 @@ export default {
           v-model="editLineProp.styleJson.dasharrayLabel"
           size="small"
           style="width: 218px"
-          @change="updateAndSave"
+          @change="handlePopupSave"
         >
           <el-option
             v-for="(item, i) in DASH_PATTERNS"

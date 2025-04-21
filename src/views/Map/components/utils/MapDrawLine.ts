@@ -14,7 +14,9 @@ export const handleMarkLine = () => {
   let preCurrentPoints = [] as Array<Position>; // 当前测量线段的已选点位与预选点位集合【】
   let currentTooltips = [] as Array<Marker>; // 当前测量线段的tip集合【】
   let point: CreateCycleLayer;
-  const fixLine = ref<CreateLineLayer>() as Ref<CreateLineLayer>;
+  const fixLine = ref({
+    drawing: false
+  }) as Ref<CreateLineLayer>;
   let tooltip: Marker; // 拖拽线指示标签
   const tooltipEl = document.createElement('div');
   tooltipEl.setAttribute('class', 'measure-line-result');
@@ -108,7 +110,7 @@ export const handleMarkLine = () => {
    * 初始化数据、图层
    */
   const initMeasureLine = () => {
-    if (!point && !fixLine.value) {
+    if (!point) {
       point = new CreateCycleLayer(
         _cycleLayerKey,
         {
