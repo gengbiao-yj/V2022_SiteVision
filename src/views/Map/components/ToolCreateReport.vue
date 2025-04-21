@@ -104,7 +104,7 @@ const handleMASuccess = (data: any) => {
   let index;
   if (activeName.value === 'Isochronous') {
     index = isochronousFillLayer.value!.features.findIndex(
-      (item: any) => item.properties.id === reportFeature.value.properties.id
+      (item: any) => item.id === reportFeature.value.id
     );
   } else if (activeName.value === 'bufferArea') {
     index = bufferAreaFillLayer!.features.findIndex(
@@ -117,8 +117,12 @@ const handleMASuccess = (data: any) => {
   }
   if (index >= 0) {
     // 删除标记点
+    // eslint-disable-next-line
     activeName.value === 'Isochronous' &&
-      isochronousDeleteMarkers[index]?._element.click();
+      isochronousDeleteMarkers.value[index]
+        .getElement()
+        .querySelector('span')
+        ?.click();
     activeName.value === 'bufferArea' &&
       bufferAreaDeleteMarkers[index]?._element.click();
     activeName.value === 'custom' && MAResTips[index]?._element.click();
@@ -216,7 +220,8 @@ const handleMearsureStart = (type: 'Isochronous' | 'bufferArea' | 'custom') => {
     drawIsochronous(
       'isochronousReportFillLayer',
       'isochronousReportBorderLineLayer',
-      'isochronousReportMarkerLayer'
+      'isochronousReportMarkerLayer',
+      false
     );
   } else if (type === 'bufferArea') {
     calculateBufferAreaData();

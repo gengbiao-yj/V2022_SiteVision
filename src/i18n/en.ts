@@ -157,6 +157,6 @@ export default {
     closeMarker: 'Close Marker',
     measureCircle: 'Measure Circle Area',
     clearAll: 'Clear All',
-    measurePoint: 'Measure lngLat'
+    measurePoint: 'Get lngLat'
   }
 };

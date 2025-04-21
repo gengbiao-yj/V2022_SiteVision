@@ -11,6 +11,7 @@ import { calculateCenter, getArea, CoordinateTransform } from '@/utils';
 import { mapBoxIsochrone } from '@/apis/amap';
 import type { Position } from 'geojson';
 import { Marker, MarkerOptions } from 'mapbox-gl';
+import { Ref } from 'vue';
 type Type = '455001' | '455002' | '455003';
 type Marks = '1min' | '5min' | '10min' | '30min';
 
@@ -26,13 +27,18 @@ export const handleMarkIsochronous = () => {
   const isochronousDrawer = ref(false); // 商圈分析弹窗
   const isochronousFeature = ref<Position[][]>([]); // 被点击商圈的坐标数据集
   // 创建等时圈图层
-  const isochronousFillLayer = ref<CreateFillLayer>(); // 多边形填充图层
-  let isochronousLineLayer: CreateLineLayer | null = null; // 多边形边框图层
+  const isochronousFillLayer = ref(<CreateFillLayer>{
+    drawing: false
+  }) as Ref<CreateFillLayer>; // 多边形填充图层
+  const isochronousLineLayer = ref<CreateLineLayer>(); // 多边形边框图层
   let isochronousMarkerLayer: CreateImgMarkerLayer | null = null; // 多边形指示图标图层
-  const isochronousDeleteMarkers: Array<Marker | null> = []; // 多边形删除图标
+  const isochronousDeleteMarkers = ref<Array<Marker>>([]) as Ref<
+    Array<Marker | null>
+  >; // 多边形删除图标
   let _fillLayerKey = '';
   let _borderLineLayerKey = '';
   let _markerLayerKey = '';
+  let _styleByProp = false;
 
   // 修改等时圈范围
   const changeIsochronousType = (val: Type) => {
@@ -55,63 +61,78 @@ export const handleMarkIsochronous = () => {
     }
   };
   const createIsochronousLayer = () => {
-    isochronousFillLayer.value = new CreateFillLayer(
-      _fillLayerKey,
-      {
-        'fill-color': '#cb45fe',
-        'fill-opacity': 0.3
-      },
-      'backgroundLayer'
-    );
-    isochronousLineLayer = new CreateLineLayer(
-      _borderLineLayerKey,
-      {
-        'line-color': '#cb45fe',
-        'line-width': 2,
-        'line-opacity': 0.8
-      },
-      'backgroundLayer'
-    );
-    isochronousMarkerLayer = new CreateImgMarkerLayer(
-      _markerLayerKey,
-      { 'icon-opacity': 1 },
-      require('@/assets/img/map/slmcom.png'),
-      0
-    );
-    map.value.on('mouseenter', _fillLayerKey, () => {
-      map.value.setCursor('pointer');
-    });
-    map.value.on('mouseleave', _fillLayerKey, () => {
-      map.value.setCursor('');
-    });
-    map.value.on('click', _fillLayerKey, (e: any) => {
-      isochronousFeature.value = e.features[0];
-      e.features[0].properties.centerPoint = calculateCenter(
-        e.features[0].geometry.coordinates[0]
-      ) as any;
-      !isochronousDrawer.value && (isochronousDrawer.value = true);
-    });
+    if (!isochronousLineLayer.value && !isochronousMarkerLayer) {
+      const linePaint = {
+        'line-color': '#ff0000',
+        'line-width': 4
+      } as any;
+      const linePaintByProp = {
+        'line-color': ['get', 'lineColor'],
+        'line-width': ['get', 'width'],
+        'line-dasharray': ['get', 'dasharray']
+      } as any;
+      const fillPaint = {
+        'fill-color': 'rgba(255,0,0,0.15)'
+      } as any;
+      const fillPaintByProp = {
+        'fill-color': ['get', 'fillColor']
+      } as any;
+      isochronousFillLayer.value = new CreateFillLayer(
+        _fillLayerKey,
+        _styleByProp ? fillPaintByProp : fillPaint,
+        'backgroundLayer'
+      );
+      isochronousLineLayer.value = new CreateLineLayer(
+        _borderLineLayerKey,
+        _styleByProp ? linePaintByProp : linePaint,
+        'backgroundLayer'
+      );
+      isochronousMarkerLayer = new CreateImgMarkerLayer(
+        _markerLayerKey,
+        { 'icon-opacity': 1 },
+        require('@/assets/img/map/slmcom.png'),
+        0
+      );
+      map.value.on('mouseenter', _fillLayerKey, () => {
+        map.value.setCursor('pointer');
+      });
+      map.value.on('mouseleave', _fillLayerKey, () => {
+        map.value.setCursor('');
+      });
+      map.value.on('click', _fillLayerKey, (e: any) => {
+        isochronousFeature.value = e.features[0];
+        e.features[0].properties.centerPoint = calculateCenter(
+          e.features[0].geometry.coordinates[0]
+        ) as any;
+        !isochronousDrawer.value && (isochronousDrawer.value = true);
+      });
+    }
   };
 
   // 调用 mapbox api 计算等时圈数据
   const drawIsochronous = (
     fillLayerKey: string,
     borderLineLayerKey: string,
-    markerLayerKey: string
+    markerLayerKey: string,
+    styleByProp = false,
+    layerProp = {
+      lineColor: '#ff0000',
+      fillColor: 'rgba(255,0,0,0.15)',
+      width: 4,
+      dasharray: [],
+      styleJson: { showArea: true }
+    }
   ) => {
     _fillLayerKey = fillLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _markerLayerKey = markerLayerKey;
+    _styleByProp = styleByProp;
+
     map.value.setCursor('crosshair');
-    if (
-      !isochronousFillLayer.value &&
-      !isochronousLineLayer &&
-      !isochronousMarkerLayer
-    ) {
-      createIsochronousLayer();
-    }
+    createIsochronousLayer();
     const mapClick = async (e: MapMouseEvent) => {
       try {
+        isochronousFillLayer.value.drawing = true;
         map.value.setCursor('default');
         const type = {
           '455001': 'walking',
@@ -141,13 +162,16 @@ export const handleMarkIsochronous = () => {
               j[1] = lat;
             });
             if (e.properties) {
-              e.properties.id = Date.now();
-              e.properties.avg = 10;
-              e.properties.layerType = 30;
-              e.properties.layerId = 0;
-              e.properties.evaluationType = 1; // 1：等时圈 2：缓冲区 3：自定义
-              e.properties.isochronousType = isochronousType.value; // 等时圈类型
-              e.properties.minutes = minutes + 'min'; // 等时圈时间
+              e.id = Date.now();
+              e.properties = {
+                avg: 10,
+                layerType: 30,
+                layerId: 0,
+                evaluationType: 1,
+                isochronousType: isochronousType.value,
+                minutes: minutes + 'min',
+                ...layerProp
+              };
 
               const centerPoint = calculateCenter(
                 e.geometry.coordinates[0]
@@ -171,6 +195,7 @@ export const handleMarkIsochronous = () => {
                 <span style="margin-left: 5px;line-height: 8px;">
                   <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
                 </span>`;
+              el.style.display = layerProp.styleJson.showArea ? '' : 'none';
               const option: MarkerOptions = {
                 element: el,
                 anchor: 'top',
@@ -181,15 +206,16 @@ export const handleMarkIsochronous = () => {
                 .addTo(map.value);
 
               // 绑定删除事件
+              console.log(isochronousMarkerLayer);
               const index = isochronousMarkerLayer!.features.length - 1;
               const delFunc = (event: Event) => {
                 event.stopPropagation();
-                isochronousDeleteMarkers[index]!.remove();
-                isochronousDeleteMarkers.splice(index, 1, null);
+                isochronousDeleteMarkers.value[index]!.remove();
+                isochronousDeleteMarkers.value.splice(index, 1, null);
 
                 isochronousMarkerLayer!.clearIndexFeature(index);
                 isochronousFillLayer.value!.clearIndexFeature(index);
-                isochronousLineLayer!.clearIndexFeature(index);
+                isochronousLineLayer.value!.clearIndexFeature(index);
 
                 el?.querySelector('span')?.removeEventListener(
                   'click',
@@ -198,13 +224,13 @@ export const handleMarkIsochronous = () => {
                 el = null;
               };
               el.querySelector('span')?.addEventListener('click', delFunc);
-              isochronousDeleteMarkers.push(marker);
+              isochronousDeleteMarkers.value.push(marker);
             }
           });
           isochronousFillLayer.value?.features.push(...features);
           isochronousFillLayer.value?.changeFeatures();
-          isochronousLineLayer?.features.push(...features);
-          isochronousLineLayer?.changeFeatures();
+          isochronousLineLayer.value?.features.push(...features);
+          isochronousLineLayer.value?.changeFeatures();
           map.value.flyTo({
             center: [e.lngLat.lng, e.lngLat.lat],
             zoom: 14
@@ -212,6 +238,7 @@ export const handleMarkIsochronous = () => {
           startZoom.value = 14;
           document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
             '缩放级别:' + startZoom.value;
+          isochronousFillLayer.value.drawing = false;
         }
         map.value.off('click', mapClick);
       } catch (e) {
@@ -222,9 +249,99 @@ export const handleMarkIsochronous = () => {
     map.value.once('click', mapClick);
   };
 
+  // 由坐标点绘制图层
+  const drawIsochronousByPoints = (
+    fillLayerKey: string,
+    borderLineLayerKey: string,
+    markerLayerKey: string,
+    styleByProp = false,
+    coordinates: Position[][],
+    layerProp = {
+      lineColor: '#ff0000',
+      fillColor: 'rgba(255,0,0,0.15)',
+      width: 4,
+      dasharray: [],
+      styleJson: { showArea: true }
+    }
+  ) => {
+    _fillLayerKey = fillLayerKey;
+    _borderLineLayerKey = borderLineLayerKey;
+    _markerLayerKey = markerLayerKey;
+    _styleByProp = styleByProp;
+
+    createIsochronousLayer();
+
+    // 图层添加数据
+    const feature = {
+      id: Date.now(),
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: coordinates
+      },
+      properties: {
+        id: Date.now(),
+        avg: 10,
+        layerType: 30,
+        layerId: 0,
+        evaluationType: 1,
+        isochronousType: isochronousType.value,
+        minutes: isochronousTime.value + 'min',
+        ...layerProp
+      }
+    } as any;
+    const centerPoint = calculateCenter(coordinates[0]) as any;
+    isochronousMarkerLayer?.features.push({
+      type: 'Feature',
+      geometry: {
+        type: 'Point',
+        coordinates: centerPoint
+      },
+      properties: {}
+    });
+    isochronousMarkerLayer?.changeFeatures();
+    // 创建删除图标
+    const area = getArea(coordinates[0]);
+    let el: HTMLDivElement | null = document.createElement('div');
+    el.setAttribute('class', 'measure-area-close font-13-500');
+    el.innerHTML = `
+      面积:${area}
+        <span style="margin-left: 5px;line-height: 8px;">
+          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+        </span>`;
+    el.style.display = layerProp.styleJson.showArea ? '' : 'none';
+    const option: MarkerOptions = {
+      element: el,
+      anchor: 'top',
+      offset: [0, 10]
+    };
+    const marker = new Marker(option).setLngLat(centerPoint).addTo(map.value);
+
+    // 绑定删除事件
+    const index = isochronousMarkerLayer!.features.length - 1;
+    const delFunc = (event: Event) => {
+      event.stopPropagation();
+      isochronousDeleteMarkers.value[index]!.remove();
+      isochronousDeleteMarkers.value.splice(index, 1, null);
+
+      isochronousMarkerLayer!.clearIndexFeature(index);
+      isochronousFillLayer.value!.clearIndexFeature(index);
+      isochronousLineLayer.value!.clearIndexFeature(index);
+
+      el?.querySelector('span')?.removeEventListener('click', delFunc);
+      el = null;
+    };
+    el.querySelector('span')?.addEventListener('click', delFunc);
+    isochronousDeleteMarkers.value.push(marker);
+    isochronousFillLayer.value?.features.push(feature);
+    isochronousFillLayer.value?.changeFeatures();
+    isochronousLineLayer.value?.features.push(feature);
+    isochronousLineLayer.value?.changeFeatures();
+  };
+
   // 清除等时圈图层
   const clearAllIsochronous = () => {
-    isochronousDeleteMarkers.forEach(e => {
+    isochronousDeleteMarkers.value.forEach(e => {
       e && e.getElement().querySelector('span')?.click();
     });
   };
@@ -237,10 +354,12 @@ export const handleMarkIsochronous = () => {
     isochronousMax,
     isochronousFeature,
     isochronousFillLayer,
+    isochronousLineLayer,
     isochronousDeleteMarkers,
     isochronousDrawer,
     changeIsochronousType,
     clearAllIsochronous,
-    drawIsochronous
+    drawIsochronous,
+    drawIsochronousByPoints
   };
 };

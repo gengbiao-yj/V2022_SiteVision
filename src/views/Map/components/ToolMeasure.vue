@@ -50,7 +50,7 @@ export default {
 
 <template>
   <div class="measure-container">
-    <!-- 测量点位 -->
+    <!-- 坐标提取 -->
     <el-tooltip
       effect="dark"
       :content="$t('map.measurePoint')"

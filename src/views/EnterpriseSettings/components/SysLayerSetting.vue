@@ -125,20 +125,6 @@ const handleLayerInfoTypeChange = (type: 10 | 20 | 30) => {
   handleGetSystemLayerData(type);
 };
 
-// 图层信息编辑- 选择系统内置数据时绑定设置信息
-const handleChangeLayerSystemData = (dataCode: string) => {
-  const sysData = sysDataOption.value.find(item => item.dataCode === dataCode);
-  if (sysData) {
-    layerInfo.value.layerName = sysData.layerName; // Icon，DataCode，SelectSQL，AddSQL，DeleteSQL，UpdateSQL
-    layerInfo.value.icon = sysData.icon;
-    layerInfo.value.selectSQL = sysData.selectSQL;
-    layerInfo.value.addSQL = sysData.addSQL;
-    layerInfo.value.deleteSQL = sysData.deleteSQL;
-    layerInfo.value.updateSQL = sysData.updateSQL;
-    layerInfo.value.brandCode = sysData.brandCode;
-  }
-};
-
 // 图层图标上传前约束
 const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
   // if (rawFile.type !== 'image/jpeg') {
@@ -355,15 +341,11 @@ export default {
           <el-input v-model="layerInfo.layerName" />
         </el-form-item>
         <el-form-item label="选择数据：" prop="dataCode">
-          <el-select
-            v-model="layerInfo.dataCode"
-            style="width: 100%"
-            @change="handleChangeLayerSystemData"
-          >
+          <el-select v-model="layerInfo.dataCode" style="width: 100%">
             <el-option
               v-for="item in sysDataOption"
-              :key="item.brandCode"
-              :label="item.brandCode"
+              :key="item.dataCode"
+              :label="item.dataName"
               :value="item.dataCode"
             />
           </el-select>

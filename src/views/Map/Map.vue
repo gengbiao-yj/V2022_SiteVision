@@ -45,7 +45,9 @@ const createReport = ref();
 const layerFilter = ref();
 const layerMarked = ref();
 const searchData = ref();
-const plotting = ref();
+const plotting = ref({
+  visible: false
+});
 const bookmark = ref({
   visible: false
 });
@@ -143,7 +145,7 @@ export default {
       @toolAccordion="toolAccordion(9)"
     >
       <template #default="{ onClose }">
-        <tool-plotting @close="onClose" />
+        <tool-plotting :visible="plotting.visible" @close="onClose" />
       </template>
     </toolBox>
     <!-- 测量工具 -->

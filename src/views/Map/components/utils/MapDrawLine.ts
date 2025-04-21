@@ -122,8 +122,7 @@ export const handleMarkLine = () => {
 
       const linePaint = {
         'line-color': '#ff0000',
-        'line-width': 4,
-        'line-dasharray': []
+        'line-width': 4
       } as any;
       const linePaintByProp = {
         'line-color': ['get', 'color'],

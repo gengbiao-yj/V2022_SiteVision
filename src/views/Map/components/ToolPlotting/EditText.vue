@@ -120,6 +120,7 @@ const handleFontText = (val: string) => {
       text.innerText = val;
       editTextProp.value.styleJson.text = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -133,6 +134,7 @@ const handleFontWeight = () => {
       container.style.fontWeight = val;
       editTextProp.value.styleJson.fontWeight = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -146,6 +148,7 @@ const handleFontItalic = () => {
       container.style.fontStyle = val;
       editTextProp.value.styleJson.fontStyle = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -158,6 +161,7 @@ const handleFontAlign = (val: string) => {
       container.style.textAlign = val;
       editTextProp.value.styleJson.textAlign = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -170,6 +174,7 @@ const handleTextColor = (val: string) => {
       container.style.color = val;
       editTextProp.value.styleJson.color = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -182,6 +187,7 @@ const handleTextFontSize = (val: number) => {
       container.style.fontSize = val + 'px';
       editTextProp.value.styleJson.size = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -194,6 +200,7 @@ const handleTextBgColor = (val: string) => {
       container.style.backgroundColor = val;
       editTextProp.value.styleJson.backgroundColor = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -206,6 +213,7 @@ const handleTextBgWidth = (val: string) => {
       container.style.width = val + 'px';
       editTextProp.value.styleJson.backgroundWidth = val;
     }
+    handlePopupSave();
   }
 };
 
@@ -219,6 +227,7 @@ const handleTextBgHeight = (val: string) => {
       container.style.lineHeight = val + 'px';
       editTextProp.value.styleJson.backgroundHeight = val;
     }
+    handlePopupSave();
   }
 };
 </script>

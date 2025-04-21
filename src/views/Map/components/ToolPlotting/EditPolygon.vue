@@ -76,7 +76,7 @@ const handlePopupSave = () => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
       editPolygonProp.value.id = res.data;
-      handleLineStyle(); // 把id更新进图层数据里
+      !editPolygonProp.value.id && handleLineStyle(); // 把id更新进图层数据里
     }
   });
 };
@@ -170,11 +170,17 @@ const handleLineStyle = () => {
   polygonBorderLayer.value.changeFeatures();
 };
 
+const updateAndSave = () => {
+  handleLineStyle();
+  handlePopupSave();
+};
+
 // 处理面积显示隐藏
 const handleAreaDisplay = (val: boolean) => {
   polygonTips.value[editLineIndex].getElement().style.display = val
     ? ''
     : 'none';
+  updateAndSave();
 };
 </script>
 <script lang="ts">
@@ -193,7 +199,7 @@ export default {
         <el-color-picker
           v-model="editPolygonProp.styleJson.lineColor"
           show-alpha
-          @change="handleLineStyle"
+          @change="updateAndSave"
         />
       </div>
     </div>
@@ -208,7 +214,7 @@ export default {
           size="small"
           :min="1"
           :max="20"
-          @change="handleLineStyle"
+          @change="updateAndSave"
         />
       </div>
     </div>
@@ -221,7 +227,7 @@ export default {
           v-model="editPolygonProp.styleJson.dasharrayLabel"
           size="small"
           style="width: 218px"
-          @change="handleLineStyle"
+          @change="updateAndSave"
         >
           <el-option
             v-for="(item, i) in DASH_PATTERNS"
@@ -239,7 +245,7 @@ export default {
         <el-color-picker
           v-model="editPolygonProp.styleJson.fillColor"
           show-alpha
-          @change="handleLineStyle"
+          @change="updateAndSave"
         />
       </div>
     </div>

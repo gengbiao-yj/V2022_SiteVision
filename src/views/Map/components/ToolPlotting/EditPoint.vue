@@ -136,6 +136,7 @@ const handleCurPointLnglatDisplay = (val: boolean) => {
   if (el) {
     const lnglagEl = el.querySelector('.lnglat-container');
     lnglagEl && (lnglagEl.style.display = val ? '' : 'none');
+    handlePopupSave();
   }
 };
 
@@ -149,6 +150,7 @@ const handleCurPointSymbolSize = (val: number) => {
     const imgEl = el.querySelector('img');
     imgEl && (imgEl.style.width = `${val}px`);
     // imgEl && (imgEl.style.height = `${val}px`);
+    handlePopupSave();
   }
 };
 
@@ -158,6 +160,7 @@ const handleCurPointSvgColor = (color: string) => {
   if (el) {
     const svgEl = el.querySelector('svg');
     svgEl && (svgEl.style.color = color);
+    handlePopupSave();
   }
 };
 
@@ -172,6 +175,7 @@ const handleCurPointImgUrl = (url: string) => {
     editPointProp.value.styleJson.svg = '';
     svgEl && (svgEl.style.display = 'none');
     imgEl && (imgEl.style.display = '');
+    handlePopupSave();
   }
 };
 
@@ -190,6 +194,7 @@ const handleCurPointSvgHref = (href: string) => {
     }
     svgEl && (svgEl.style.display = '');
     imgEl && (imgEl.style.display = 'none');
+    handlePopupSave();
   }
 };
 </script>

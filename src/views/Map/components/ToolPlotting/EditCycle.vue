@@ -23,6 +23,7 @@ const measure = inject('measure') as any;
 const cycleFillLayer = inject('cycleFillLayer') as any;
 const cycleBorderLayer = inject('cycleBorderLayer') as any;
 const cycleRadiusLineLayer = inject('cycleRadiusLineLayer') as any;
+const mapClickPoint = inject('mapClickPoint') as any;
 const cycleTips = inject('cycleTips') as any;
 const editCycleProp = ref<any>({
   styleJson: {
@@ -76,13 +77,13 @@ const handlePopupSave = () => {
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
-      editCycleProp.value.id = res.data;
+      !editCycleProp.value.id && (editCycleProp.value.id = res.data);
       handleLineStyle(); // 把id更新进图层数据里
     }
   });
 };
 
-const handleEditCycleProp = (e: MapMouseEvent) => {
+const queryRenderedFeatures = (e: MapMouseEvent) => {
   if (cycleFillLayer.value.drawing) return;
   const lineFeature = map.value.queryRenderedFeatures(e.point, {
     layers: [prop.fillLayerKey]
@@ -90,6 +91,10 @@ const handleEditCycleProp = (e: MapMouseEvent) => {
   editLineIndex = cycleFillLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
+  handleEditCycleProp(e);
+};
+
+const handleEditCycleProp = (e: MapMouseEvent) => {
   measure.value = '456004';
   editCycleProp.value = cycleFillLayer.value.features[editLineIndex].properties;
   if (!editCycleProp.value.plotType) {
@@ -124,6 +129,7 @@ const handleEditCycleProp = (e: MapMouseEvent) => {
     plotTagId: plotTagId,
     updatePlotName: (newName: string) => {
       editCycleProp.value.plotName = newName;
+      handlePopupSave();
     },
     updatePlotTagList: handleUpdatePlotTagList
   });
@@ -137,12 +143,23 @@ const handleEditCycleProp = (e: MapMouseEvent) => {
 };
 onMounted(() => {
   const ti = setTimeout(() => {
-    map.value.on('click', prop.fillLayerKey, handleEditCycleProp);
+    map.value.on('click', prop.fillLayerKey, queryRenderedFeatures);
+    watch(
+      () => cycleFillLayer.value.drawing,
+      (newV, oldV) => {
+        if (!newV && oldV) {
+          nextTick(() => {
+            editLineIndex = cycleFillLayer.value.features.length - 1 || 0;
+            handleEditCycleProp(mapClickPoint.value);
+          });
+        }
+      }
+    );
     clearTimeout(ti);
   }, 1000);
 });
 onBeforeUnmount(() => {
-  map.value.off('click', prop.fillLayerKey, handleEditCycleProp);
+  map.value.off('click', prop.fillLayerKey, queryRenderedFeatures);
 });
 
 // 处理线段颜色
@@ -181,6 +198,7 @@ const handleAreaRadiusDisplay = (val: boolean) => {
   cycleTips.value[editLineIndex].forEach((item: Marker) => {
     item.getElement().style.display = val ? '' : 'none';
   });
+  handlePopupSave();
 };
 </script>
 <script lang="ts">
@@ -199,7 +217,7 @@ export default {
         <el-color-picker
           v-model="editCycleProp.styleJson.lineColor"
           show-alpha
-          @change="handleLineStyle"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -214,7 +232,7 @@ export default {
           size="small"
           :min="1"
           :max="20"
-          @change="handleLineStyle"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -227,7 +245,7 @@ export default {
           v-model="editCycleProp.styleJson.dasharrayLabel"
           size="small"
           style="width: 218px"
-          @change="handleLineStyle"
+          @change="handlePopupSave"
         >
           <el-option
             v-for="(item, i) in DASH_PATTERNS"
@@ -245,7 +263,7 @@ export default {
         <el-color-picker
           v-model="editCycleProp.styleJson.fillColor"
           show-alpha
-          @change="handleLineStyle"
+          @change="handlePopupSave"
         />
       </div>
     </div>

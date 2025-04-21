@@ -24,7 +24,9 @@ export const handleMarkCycle = () => {
   let pointLayer: CreateCycleLayer; // 历史测量圆圈半径两端端点的图层，features 是多点point [[position[]]]
   const radiusLineLayer = ref<CreateLineLayer>() as Ref<CreateLineLayer>; // 历史测量圆圈半径线段的图层，features 是多线段line [[position[], position[]], [position[], position[]]]
   const borderLayer = ref<CreateLineLayer>() as Ref<CreateLineLayer>; // 测量圆圈边框图层
-  const fillLayer = ref<CreateFillLayer>() as Ref<CreateFillLayer>; // 测量圆圈填充图层
+  const fillLayer = ref(<CreateFillLayer>{
+    drawing: false
+  }) as Ref<CreateFillLayer>; // 测量圆圈填充图层
   let tooltip: Marker; // 拖拽线指示标签
   let currentRet = [] as number[][]; // 当前测量圆圈的点位（每个圆圈由64个点位组成）
   const tooltipEl = document.createElement('div');
@@ -208,8 +210,7 @@ export const handleMarkCycle = () => {
 
       const linePaint = {
         'line-color': '#ff0000',
-        'line-width': 4,
-        'line-dasharray': []
+        'line-width': 4
       } as any;
       const linePaintByProp = {
         'line-color': ['get', 'lineColor'],

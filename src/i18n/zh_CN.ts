@@ -158,6 +158,6 @@ export default {
     closeMarker: '关闭标注工具',
     measureCircle: '测量圆面积',
     clearAll: '全部清除',
-    measurePoint: '测量点位'
+    measurePoint: '提取坐标'
   }
 };

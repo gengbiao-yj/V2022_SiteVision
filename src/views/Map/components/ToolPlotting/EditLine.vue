@@ -74,7 +74,7 @@ const handlePopupSave = () => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
       editLineProp.value.id = res.data;
-      handleLineStyle(); // 把id更新进图层数据里
+      !editLineProp.value.id && handleLineStyle(); // 把id更新进图层数据里
     }
   });
 };
@@ -159,11 +159,17 @@ const handleLineStyle = () => {
   lineLayer.value.changeFeatures();
 };
 
+const updateAndSave = () => {
+  handleLineStyle();
+  handlePopupSave();
+};
+
 // 处理线段显示分段和总距离
 const handleDistanceDisplay = (val: boolean) => {
   lineTooltips.value[editLineIndex].forEach((item: Marker) => {
     item.getElement().style.display = val ? '' : 'none';
   });
+  updateAndSave();
 };
 </script>
 <script lang="ts">
@@ -182,7 +188,7 @@ export default {
         <el-color-picker
           v-model="editLineProp.styleJson.color"
           show-alpha
-          @change="handleLineStyle"
+          @change="updateAndSave"
         />
       </div>
     </div>
@@ -197,7 +203,7 @@ export default {
           size="small"
           :min="1"
           :max="20"
-          @change="handleLineStyle"
+          @change="updateAndSave"
         />
       </div>
     </div>
@@ -210,7 +216,7 @@ export default {
           v-model="editLineProp.styleJson.dasharrayLabel"
           size="small"
           style="width: 218px"
-          @change="handleLineStyle"
+          @change="updateAndSave"
         >
           <el-option
             v-for="(item, i) in DASH_PATTERNS"

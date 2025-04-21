@@ -14,7 +14,12 @@ import EditText from '@/views/Map/components/ToolPlotting/EditText.vue';
 import EditLine from '@/views/Map/components/ToolPlotting/EditLine.vue';
 import EditPolygon from '@/views/Map/components/ToolPlotting/EditPolygon.vue';
 import EditCycle from '@/views/Map/components/ToolPlotting/EditCycle.vue';
+import EditIschronous from '@/views/Map/components/ToolPlotting/EditIsochronous.vue';
+import { MapMouseEvent } from 'mapbox-gl';
 
+const prop = defineProps<{
+  visible: boolean;
+}>();
 const emit = defineEmits(['close']);
 const userInfo = basicStore.getUserInfo();
 type MeasureType =
@@ -25,8 +30,37 @@ type MeasureType =
   | '456005'
   | '456006'
   | '456010';
-const measure = ref<MeasureType>(); // 测量工具类别：0- 标绘点 1- 标绘线段 2- 标绘多边形 3- 标绘圆圈 4- 标绘文本 5- 标绘等时圈 10- 标签筛选
-const disabled = ref(false);
+const measure = ref<MeasureType | ''>(); // 测量工具类别：0- 标绘点 1- 标绘线段 2- 标绘多边形 3- 标绘圆圈 4- 标绘文本 5- 标绘等时圈 10- 标签筛选
+const disabled = ref(true);
+const mapClickPoint = ref<any>({});
+
+watch(
+  () => prop.visible,
+  val => {
+    if (!val) {
+      clearAll();
+      measure.value = '';
+      disabled.value = true;
+    }
+  }
+);
+
+const updataClickPoint = (e: MapMouseEvent) => {
+  mapClickPoint.value = {
+    point: e.point,
+    lngLat: e.lngLat
+  };
+};
+onMounted(() => {
+  const ti = setTimeout(() => {
+    map.value.on('click', updataClickPoint);
+    clearTimeout(ti);
+  }, 1000);
+});
+onBeforeUnmount(() => {
+  map.value.off('click', updataClickPoint);
+});
+
 // 获取标绘类型字典
 const plotTypeDict = ref<any>([]);
 dataTypeByTypeID({
@@ -88,11 +122,14 @@ const {
   changeIsochronousType,
   clearAllIsochronous,
   drawIsochronous,
-  isochronousMarks,
   isochronousMax,
   isochronousMin,
   isochronousTime,
-  isochronousType
+  isochronousType,
+  isochronousFillLayer,
+  isochronousLineLayer,
+  isochronousDeleteMarkers,
+  drawIsochronousByPoints
 } = handleMarkIsochronous();
 
 // 文本
@@ -121,7 +158,12 @@ provide('cycleBorderLayer', cycleBorderLayer);
 provide('cycleFillLayer', cycleFillLayer);
 provide('cycleTips', cycleTips);
 
+provide('isochronousFillLayer', isochronousFillLayer);
+provide('isochronousLineLayer', isochronousLineLayer);
+provide('isochronousTips', isochronousDeleteMarkers);
+
 provide('measure', measure);
+provide('mapClickPoint', mapClickPoint);
 
 // 选择测量工具
 const selectMeasure = () => {
@@ -137,11 +179,20 @@ const selectMeasure = () => {
   } else if (measure.value === '456005') {
     drawText(true);
   } else if (measure.value === '456006') {
-    drawIsochronous(
-      'isochronousPlottingFillLayer',
-      'isochronousPlottingBorderLineLayer',
-      'isochronousPlottingMarkerLayer'
-    );
+    drawIsochronous('PIFill', 'PIBorderLine', 'PIMarker', true, {
+      lineColor: '#ff0000',
+      fillColor: 'rgba(255,0,0,0.15)',
+      width: 4,
+      dasharray: [],
+      styleJson: {
+        lineColor: '#ff0000', // 线段颜色
+        fillColor: 'rgba(255,0,0,0.15)', // 填充颜色
+        width: 4, // 线段宽度
+        dasharray: [], // 线型
+        dasharrayLabel: 'solid',
+        showArea: true
+      }
+    });
   }
 };
 const handleClickTool = (index: MeasureType) => {
@@ -164,6 +215,11 @@ const clearAll = () => {
 const handlePlottingSwitch = () => {
   disabled.value = !disabled.value;
   measure.value = '';
+
+  if (!disabled.value) {
+    plotTagCheckList.value = plotTagList.value.map(e => e.id);
+    handleCheckedPlotTagChange();
+  }
 };
 
 /**
@@ -241,6 +297,23 @@ const handleCheckedPlotTagChange = () => {
               e,
               true
             );
+
+          // 画等时圈
+          if (e.plotType === '456006') {
+            e.location = JSON.parse(e.location);
+            e.lineColor = e.styleJson.lineColor;
+            e.fillColor = e.styleJson.fillColor;
+            e.width = e.styleJson.width;
+            e.dasharray = e.styleJson.dasharray;
+            drawIsochronousByPoints(
+              'PIFill',
+              'PIBorderLine',
+              'PIMarker',
+              true,
+              e.location,
+              e
+            );
+          }
         });
       }
     });
@@ -287,14 +360,17 @@ export default {
     :handle-text-click="handleTextClick"
   />
   <!-- 等时圈 -->
-  <div v-show="measure === '456006'" class="setting-container">
+  <EditIschronous
+    v-show="measure === '456006'"
+    :user-id="userInfo.userId"
+    fill-layer-key="PIFill"
+  >
     <!-- 等时圈类型 -->
     <div class="option-row">
-      <span class="mg-b-5">等时圈类型</span>
+      <span class="mg-t-3">等时圈类型</span>
       <el-radio-group
         v-model="isochronousType"
         size="small"
-        class="mg-l-10"
         @change="changeIsochronousType"
       >
         <el-radio-button label="455001">步行</el-radio-button>
@@ -304,25 +380,18 @@ export default {
     </div>
     <!-- 等时圈范围 -->
     <div class="option-row">
-      <span>等时圈范围</span>
-      <el-input-number
+      <span class="mg-t-3">等时圈范围</span>
+      <el-slider
         v-model="isochronousTime"
+        class="mg-b-30"
+        style="width: 218px"
+        :step="1"
+        size="small"
         :min="isochronousMin"
         :max="isochronousMax"
-        size="small"
-        class="mg-l-10 mg-t-5"
       />
     </div>
-    <el-slider
-      v-model="isochronousTime"
-      style="width: 218px"
-      :step="1"
-      size="small"
-      :min="isochronousMin"
-      :max="isochronousMax"
-      :marks="isochronousMarks"
-    />
-  </div>
+  </EditIschronous>
   <!-- 标签筛选 -->
   <div v-show="measure === '456010'" class="setting-container">
     <h4 class="mg-t-10">选择显示的标签</h4>
