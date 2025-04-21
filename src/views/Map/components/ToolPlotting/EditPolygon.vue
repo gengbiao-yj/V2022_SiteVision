@@ -23,6 +23,7 @@ const measure = inject('measure') as any;
 const polygonFillLayer = inject('polygonFillLayer') as any;
 const polygonBorderLayer = inject('polygonBorderLayer') as any;
 const polygonTips = inject('polygonTips') as any;
+const mapClickPoint = inject('mapClickPoint') as any;
 const editPolygonProp = ref<any>({
   styleJson: {
     lineColor: '#ff0000', // 线段颜色
@@ -75,13 +76,13 @@ const handlePopupSave = () => {
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
-      editPolygonProp.value.id = res.data;
-      !editPolygonProp.value.id && handleLineStyle(); // 把id更新进图层数据里
+      !editPolygonProp.value.id && (editPolygonProp.value.id = res.data);
+      handleLineStyle(); // 把id更新进图层数据里
     }
   });
 };
 
-const handleEditPolygonProp = (e: MapMouseEvent) => {
+const queryRenderedFeatures = (e: MapMouseEvent) => {
   if (polygonFillLayer.value.drawing) return;
   const lineFeature = map.value.queryRenderedFeatures(e.point, {
     layers: [prop.fillLayerKey]
@@ -89,13 +90,18 @@ const handleEditPolygonProp = (e: MapMouseEvent) => {
   editLineIndex = polygonFillLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
+  handleEditPolygonProp(e);
+};
+
+const handleEditPolygonProp = (e: MapMouseEvent) => {
   measure.value = '456003';
   editPolygonProp.value =
     polygonFillLayer.value.features[editLineIndex].properties;
   if (!editPolygonProp.value.plotType) {
     editPolygonProp.value.plotType = '456003';
     editPolygonProp.value.userId = prop.userId;
-    editPolygonProp.value.location = lineFeature.geometry.coordinates;
+    editPolygonProp.value.location =
+      polygonFillLayer.value.features[editLineIndex].geometry.coordinates;
     editPolygonProp.value.plotTagId = '';
     editPolygonProp.value.plotName = '';
     !editPolygonProp.value.styleJson &&
@@ -136,12 +142,23 @@ const handleEditPolygonProp = (e: MapMouseEvent) => {
 };
 onMounted(() => {
   const ti = setTimeout(() => {
-    map.value.on('click', prop.fillLayerKey, handleEditPolygonProp);
+    map.value.on('click', prop.fillLayerKey, queryRenderedFeatures);
+    watch(
+      () => polygonFillLayer.value.drawing,
+      (newV, oldV) => {
+        if (!newV && oldV) {
+          nextTick(() => {
+            editLineIndex = polygonFillLayer.value.features.length - 1 || 0;
+            handleEditPolygonProp(mapClickPoint.value);
+          });
+        }
+      }
+    );
     clearTimeout(ti);
   }, 1000);
 });
 onBeforeUnmount(() => {
-  map.value.off('click', prop.fillLayerKey, handleEditPolygonProp);
+  map.value.off('click', prop.fillLayerKey, queryRenderedFeatures);
 });
 
 // 处理线段颜色
@@ -170,17 +187,12 @@ const handleLineStyle = () => {
   polygonBorderLayer.value.changeFeatures();
 };
 
-const updateAndSave = () => {
-  handleLineStyle();
-  handlePopupSave();
-};
-
 // 处理面积显示隐藏
 const handleAreaDisplay = (val: boolean) => {
   polygonTips.value[editLineIndex].getElement().style.display = val
     ? ''
     : 'none';
-  updateAndSave();
+  handlePopupSave();
 };
 </script>
 <script lang="ts">
@@ -199,7 +211,7 @@ export default {
         <el-color-picker
           v-model="editPolygonProp.styleJson.lineColor"
           show-alpha
-          @change="updateAndSave"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -214,7 +226,7 @@ export default {
           size="small"
           :min="1"
           :max="20"
-          @change="updateAndSave"
+          @change="handlePopupSave"
         />
       </div>
     </div>
@@ -227,7 +239,7 @@ export default {
           v-model="editPolygonProp.styleJson.dasharrayLabel"
           size="small"
           style="width: 218px"
-          @change="updateAndSave"
+          @change="handlePopupSave"
         >
           <el-option
             v-for="(item, i) in DASH_PATTERNS"
@@ -245,7 +257,7 @@ export default {
         <el-color-picker
           v-model="editPolygonProp.styleJson.fillColor"
           show-alpha
-          @change="updateAndSave"
+          @change="handlePopupSave"
         />
       </div>
     </div>

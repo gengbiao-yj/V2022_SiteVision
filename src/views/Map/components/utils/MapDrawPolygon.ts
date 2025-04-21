@@ -19,7 +19,9 @@ export const handleMarkPolygon = () => {
   let ppPosition = [] as Position[][];
   let pointLayer: CreateCycleLayer; // 面积测量点位图层
   const borderLayer = ref<CreateLineLayer>() as Ref<CreateLineLayer>; // 面积测量边框图层
-  const fillLayer = ref<CreateFillLayer>() as Ref<CreateFillLayer>; // 面积测量填充图层
+  const fillLayer = ref(<CreateFillLayer>{
+    drawing: false
+  }) as Ref<CreateFillLayer>; // 面积测量填充图层
   let tooltip: Marker; // 指示标签
   const tooltipEl = document.createElement('div');
   tooltipEl.setAttribute('class', 'measure-line-result');
@@ -175,7 +177,7 @@ export const handleMarkPolygon = () => {
 
   const initPolygon = () => {
     // 新建图层
-    if (!pointLayer && !borderLayer.value && !fillLayer.value) {
+    if (!pointLayer && !borderLayer.value) {
       pointLayer = new CreateCycleLayer(
         _cycleLayerKey,
         {
