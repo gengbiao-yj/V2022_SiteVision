@@ -102,4 +102,33 @@ const mapBoxIsochrone = async (
   }
 };
 
-export { amapIP, mapBoxIsochrone, inputtips, getRegeo };
+// mapbox isochrone 导航 - 交通工具行驶轨迹计算
+const mapBoxDirections = async (
+  type: 'walking' | 'cycling' | 'driving',
+  start: number[],
+  end: number[]
+) => {
+  try {
+    const { data } = await axios.get(
+      `https://api.mapbox.com/directions/v5/mapbox/${type}/${start[0]},${start[1]};${end[0]},${end[1]}`,
+      {
+        params: {
+          geometries: 'geojson',
+          overview: 'full',
+          steps: false,
+          access_token: AMAP.AMAP_ACCESSTOKEN
+        }
+      }
+    );
+    return Promise.resolve(data) as Promise<{
+      routes: {
+        distance: number;
+        geometry: { coordinates: number[][]; type: string };
+      }[];
+    }>;
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
+export { amapIP, mapBoxIsochrone, inputtips, getRegeo, mapBoxDirections };

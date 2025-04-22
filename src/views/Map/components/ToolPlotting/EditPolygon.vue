@@ -8,7 +8,7 @@ import {
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
 import { App } from 'vue';
 import { map } from '@/views/Map/utils';
-import mapboxgl, { MapMouseEvent, Marker, Popup } from 'mapbox-gl';
+import mapboxgl, { MapMouseEvent, Popup } from 'mapbox-gl';
 
 const prop = defineProps({
   userId: {

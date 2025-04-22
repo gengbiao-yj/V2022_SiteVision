@@ -5,14 +5,17 @@ import { handleMarkLine } from '@/views/Map/components/utils/MapDrawLine';
 import { handleMarkPolygon } from '@/views/Map/components/utils/MapDrawPolygon';
 import { handleMarkCycle } from '@/views/Map/components/utils/MapDrawCycle';
 import { handleMarkPoint } from '@/views/Map/components/utils/MapDrawPoint';
+import { handleMarkDirections } from '@/views/Map/components/utils/MapDrawDirections';
 
 const emit = defineEmits(['close']);
-const measure = ref<'0' | '1' | '2' | '3'>('0'); // 测量工具类别：1- 测距离 2- 测面积 3- 测量圆圈面积
+const measure = ref<'0' | '1' | '2' | '3' | '4'>('0'); // 测量工具类别：1- 测距离 2- 测面积 3- 测量圆圈面积
 
 const { drawPoint, clearAllPoint } = handleMarkPoint();
 const { drawLine, clearAllLine } = handleMarkLine();
 const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
 const { drawCycle, clearAllCycle } = handleMarkCycle();
+const { drawDirections, clearAllDirections, directionsType } =
+  handleMarkDirections();
 
 /**
  * 选择测量工具
@@ -27,9 +30,11 @@ const selectMeasure = () => {
     drawPolygon('MABorderLine', 'MAPoint', 'MAFill'); // measure area MA
   } else if (measure.value === '3') {
     drawCycle('MCABorderLine', 'MCARadiusLine', 'MCAPoint', 'MCAFill'); // measure cycle area MCA
+  } else if (measure.value === '4') {
+    drawDirections('MCDirections');
   }
 };
-const handleClickTool = (index: '0' | '1' | '2' | '3') => {
+const handleClickTool = (index: '0' | '1' | '2' | '3' | '4') => {
   measure.value = index;
   selectMeasure();
 };
@@ -40,6 +45,7 @@ const clearAll = () => {
   clearAllLine();
   clearAllPolygon();
   clearAllCycle();
+  clearAllDirections();
 };
 </script>
 <script lang="ts">
@@ -49,6 +55,31 @@ export default {
 </script>
 
 <template>
+  <!-- 标签筛选 -->
+  <div v-show="measure === '4'" class="setting-container">
+    <div class="option-row">
+      <span class="mg-t-5">测量轨迹类型</span>
+      <div>
+        <el-button-group class="mg-l-10" size="small">
+          <el-button
+            :type="directionsType === '455001' ? 'primary' : ''"
+            @click="directionsType = '455001'"
+            >步行</el-button
+          >
+          <el-button
+            :type="directionsType === '455002' ? 'primary' : ''"
+            @click="directionsType = '455002'"
+            >骑行</el-button
+          >
+          <el-button
+            :type="directionsType === '455003' ? 'primary' : ''"
+            @click="directionsType = '455003'"
+            >驾驶</el-button
+          >
+        </el-button-group>
+      </div>
+    </div>
+  </div>
   <div class="measure-container">
     <!-- 坐标提取 -->
     <el-tooltip
@@ -98,6 +129,18 @@ export default {
         </svg>
       </div>
     </el-tooltip>
+    <!-- 测量导航距离 -->
+    <el-tooltip
+      effect="dark"
+      :content="$t('map.measureDirections')"
+      placement="top-start"
+    >
+      <div class="measure-item" @click="handleClickTool('4')">
+        <svg class="icon svg-20" aria-hidden="true">
+          <use href="#guijixianlulujing"></use>
+        </svg>
+      </div>
+    </el-tooltip>
     <!-- 全部清除 -->
     <el-tooltip
       effect="dark"
@@ -129,10 +172,11 @@ export default {
   @include flex(row, flex-start, center);
 
   .measure-item {
-    @include box-size(30px, 30px);
+    @include box-size(34px, 30px);
     @include flex(row, center, center);
-    margin-right: 8px;
     cursor: pointer;
+    padding: 0 4px;
+    position: relative;
 
     &:not(:last-child):hover {
       background-color: #dedede;
@@ -141,6 +185,31 @@ export default {
     &:last-child {
       margin-right: 0;
       justify-content: flex-end;
+    }
+  }
+}
+
+.setting-container {
+  border-bottom: 1px solid #d3d3d3;
+  margin: 0 -10px;
+  padding: 0 10px;
+  min-height: 140px;
+
+  // 属性设置行
+  .option-row {
+    margin: 10px 0;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+
+    > span {
+      font-size: 13px;
+      color: #333;
+      width: 80px;
+    }
+
+    > div {
+      width: calc(100% - 80px);
     }
   }
 }

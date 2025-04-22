@@ -3,8 +3,7 @@ import {
   CreateFillLayer,
   CreateImgMarkerLayer,
   CreateLineLayer,
-  map,
-  startZoom
+  map
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
 import { calculateCenter, getArea, CoordinateTransform } from '@/utils';
@@ -230,13 +229,6 @@ export const handleMarkIsochronous = () => {
           isochronousFillLayer.value?.changeFeatures();
           isochronousLineLayer.value?.features.push(...features);
           isochronousLineLayer.value?.changeFeatures();
-          map.value.flyTo({
-            center: [e.lngLat.lng, e.lngLat.lat],
-            zoom: 14
-          });
-          startZoom.value = 14;
-          document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
-            '缩放级别:' + startZoom.value;
           isochronousFillLayer.value.drawing = false;
         }
         map.value.off('click', mapClick);

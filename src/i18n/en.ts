@@ -149,6 +149,7 @@ export default {
   // 地图
   map: {
     measureDistance: 'Measure Distance',
+    measureDirections: 'Measure Directions',
     measureArea: 'Measure Area',
     closeMeasure: 'Close Measure',
     markerPoint: 'Marker Point',

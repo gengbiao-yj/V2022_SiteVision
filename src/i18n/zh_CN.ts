@@ -150,6 +150,7 @@ export default {
   // 地图
   map: {
     measureDistance: '测量直线距离',
+    measureDirections: '测量导航距离',
     measureArea: '测量面积',
     closeMeasure: '关闭',
     markerPoint: '标注点位',
