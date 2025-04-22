@@ -258,7 +258,7 @@ export const handleMarkLine = () => {
     let el: HTMLDivElement | null = document.createElement('div');
     el.setAttribute('class', 'measure-line-close');
     el.innerHTML =
-      '<svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>';
+      '<svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>';
     const option: MarkerOptions = {
       element: el,
       anchor: 'top',

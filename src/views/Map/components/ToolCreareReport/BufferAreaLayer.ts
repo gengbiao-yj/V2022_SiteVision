@@ -119,7 +119,7 @@ export const calculateBufferAreaData = () => {
         el.innerHTML = `
           半径:${bufferAreaRadius.value / 1000}km / 面积:${area} 
           <span style="margin-left: 5px;line-height: 8px;">
-            <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+            <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
           </span>`;
         const option: MarkerOptions = {
           element: el,

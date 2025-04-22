@@ -1,3 +1,4 @@
+/* eslint-disable */
 import mapboxgl, {
   LngLatLike,
   MapMouseEvent,
@@ -52,7 +53,8 @@ export const handleMarkPoint = () => {
   const handleDrawPoint = (
     e: MapMouseEvent,
     properties: any = {},
-    needPopup = false
+    needPopup = false,
+    needTogglePopup = true
   ) => {
     _needPopup = needPopup;
     const _properties = JSON.parse(JSON.stringify(properties));
@@ -77,7 +79,8 @@ export const handleMarkPoint = () => {
       if (_needPopup) {
         const popup = _marker.getPopup();
         if (popup) {
-          popup.off('close', popupCloseCallback.value); // 取消事件绑定
+          popupCloseCallback.value &&
+            popup.off('close', popupCloseCallback.value); // 取消事件绑定
           popup.remove(); // 手动移除 Popup
         }
       }
@@ -113,7 +116,7 @@ export const handleMarkPoint = () => {
       >
         经度：${e.lngLat.lng}，纬度：${e.lngLat.lat} 
         <span style="margin-left: 5px;line-height: 8px;">
-          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>
       </div>
     </div>
@@ -140,7 +143,8 @@ export const handleMarkPoint = () => {
     if (_needPopup) {
       const popup = new mapboxgl.Popup({ offset: 50 });
       marker.setPopup(popup);
-      popup.on('close', popupCloseCallback.value as any);
+      popupCloseCallback.value &&
+        popup.on('close', popupCloseCallback.value as any);
     }
 
     currentEditPoint.value = {
@@ -152,6 +156,7 @@ export const handleMarkPoint = () => {
       marker
     };
     markers.push(currentEditPoint.value);
+    needTogglePopup && marker.togglePopup();
     measurePointRightClick();
   };
 

@@ -439,7 +439,7 @@ export const handleMarkCycle = () => {
     el.innerHTML = `
     <label>面积: ${getArea(currentRet)} </label>
     <span style="margin-left: 5px;line-height: 8px;">
-      <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+      <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
     </span>
   `;
     el.style.display = showAreaRadius ? '' : 'none';

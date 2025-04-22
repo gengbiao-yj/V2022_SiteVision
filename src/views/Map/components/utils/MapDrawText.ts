@@ -52,7 +52,8 @@ export const handleMarkText = () => {
   const handleDrawText = (
     e: MapMouseEvent,
     properties: any = {},
-    needPopup = false
+    needPopup = false,
+    needTogglePopup = true
   ) => {
     _needPopup = needPopup;
     const _properties = JSON.parse(JSON.stringify(properties));
@@ -80,7 +81,8 @@ export const handleMarkText = () => {
       if (_needPopup) {
         const popup = _marker.getPopup();
         if (popup) {
-          popup.off('close', popupCloseCallback.value); // 取消事件绑定
+          popupCloseCallback.value &&
+            popup.off('close', popupCloseCallback.value); // 取消事件绑定
           popup.remove(); // 手动移除 Popup
         }
       }
@@ -108,7 +110,7 @@ export const handleMarkText = () => {
       >
         <span class="text-content">${_properties.styleJson.text}</span>
         <div class="close-btn" style="position: absolute; top: 0; right: 5px; height: 20px; line-height: 20px">
-          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </div>
       </div>
     `;
@@ -134,7 +136,8 @@ export const handleMarkText = () => {
     if (_needPopup) {
       const popup = new mapboxgl.Popup({ offset: 15 });
       marker.setPopup(popup);
-      popup.on('close', popupCloseCallback.value as any);
+      popupCloseCallback.value &&
+        popup.on('close', popupCloseCallback.value as any);
     }
     currentEditText.value = {
       properties: {
@@ -145,6 +148,7 @@ export const handleMarkText = () => {
       marker
     };
     markers.push(currentEditText.value);
+    needTogglePopup && marker.togglePopup();
     measureTextRightClick();
   };
 

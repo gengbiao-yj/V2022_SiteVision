@@ -129,7 +129,7 @@ const getMARes = () => {
   el.innerHTML = `
     面积:${getArea(MApoints)}
     <span style="margin-left: 5px;line-height: 8px;">
-      <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+      <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
     </span>`;
   const option: MarkerOptions = {
     element: el,

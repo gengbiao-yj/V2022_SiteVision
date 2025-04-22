@@ -425,6 +425,15 @@ function saveUserPlotTags(Data: { list: any[]; userId: number }) {
   });
 }
 
+// 删除标绘标签
+function delUserPlot(Data: { plotId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/map/delUserPlot',
+    method: 'post',
+    params: Data
+  });
+}
+
 // 由标签获取标绘信息
 function getUserPlot(Data: { userId: number; plotTagId: string }) {
   return http.request<ResponseResult<any>>({
@@ -719,5 +728,6 @@ export {
   getSysLayersDataList,
   saveSysLayersInfo,
   getSysLayerAttributeInfo,
-  saveSysLayerAttributeInfo
+  saveSysLayerAttributeInfo,
+  delUserPlot
 };

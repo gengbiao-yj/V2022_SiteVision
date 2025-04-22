@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { getUserPlotTags, saveUserPlot, saveUserPlotTags } from '@/apis/user';
+import {
+  delUserPlot,
+  getUserPlotTags,
+  saveUserPlot,
+  saveUserPlotTags
+} from '@/apis/user';
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
 import { App } from 'vue';
 import { map } from '@/views/Map/utils';
-import mapboxgl, { MapMouseEvent, Popup } from 'mapbox-gl';
+import mapboxgl, { MapMouseEvent, Marker, Popup } from 'mapbox-gl';
 
 const prop = defineProps({
   userId: {
@@ -24,6 +29,9 @@ const polygonFillLayer = inject('polygonFillLayer') as any;
 const polygonBorderLayer = inject('polygonBorderLayer') as any;
 const polygonTips = inject('polygonTips') as any;
 const mapClickPoint = inject('mapClickPoint') as any;
+const disabled = inject('disabled') as any;
+const startDelete = inject('startDelete') as any;
+
 const editPolygonProp = ref<any>({
   styleJson: {
     lineColor: '#ff0000', // 线段颜色
@@ -65,6 +73,30 @@ const handleUpdatePlotTagList = () => {
   });
 };
 
+// 删除标绘标签
+const handleDeletePlotTag = (index: number) => {
+  const id = polygonFillLayer.value.features[editLineIndex].properties.id;
+  if (id) {
+    ElMessageBox.confirm('确定要删除该标绘信息吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(() => {
+      delUserPlot({
+        plotId: id
+      }).then(res => {
+        if (res.code === 200) {
+          polygonTips.value[editLineIndex]
+            .getElement()
+            .querySelector('span')
+            ?.click();
+          ElMessage.success('操作成功');
+        }
+      });
+    });
+  }
+};
+
 // popup 关闭执行数据保存
 const handlePopupSave = () => {
   if (!editPolygonProp.value.plotType) return;
@@ -90,11 +122,15 @@ const queryRenderedFeatures = (e: MapMouseEvent) => {
   editLineIndex = polygonFillLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
+  if (startDelete.value) {
+    handleDeletePlotTag(editLineIndex);
+    return;
+  }
   handleEditPolygonProp(e);
 };
 
 const handleEditPolygonProp = (e: MapMouseEvent) => {
-  measure.value = '456003';
+  !disabled.value && (measure.value = '456003');
   editPolygonProp.value =
     polygonFillLayer.value.features[editLineIndex].properties;
   if (!editPolygonProp.value.plotType) {
@@ -116,7 +152,6 @@ const handleEditPolygonProp = (e: MapMouseEvent) => {
   }
   plotTagId.value = editPolygonProp.value.plotTagId;
   if (currentPopup) {
-    currentPopup.off('close', handlePopupSave);
     currentPopup.remove(); // 移除上一个弹窗
   }
 
@@ -127,8 +162,13 @@ const handleEditPolygonProp = (e: MapMouseEvent) => {
     plotTagList: plotTagList,
     userId: prop.userId,
     plotTagId: plotTagId,
+    disabled: disabled,
     updatePlotName: (newName: string) => {
       editPolygonProp.value.plotName = newName;
+      handlePopupSave();
+    },
+    updatePlotId: () => {
+      handlePopupSave();
     },
     updatePlotTagList: handleUpdatePlotTagList
   });
@@ -138,7 +178,6 @@ const handleEditPolygonProp = (e: MapMouseEvent) => {
     .setLngLat(e.lngLat.toArray())
     .setDOMContent(container)
     .addTo(map.value);
-  currentPopup.on('close', handlePopupSave);
 };
 onMounted(() => {
   const ti = setTimeout(() => {

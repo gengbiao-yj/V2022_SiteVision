@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { getUserPlotTags, saveUserPlot, saveUserPlotTags } from '@/apis/user';
+import {
+  delUserPlot,
+  getUserPlotTags,
+  saveUserPlot,
+  saveUserPlotTags
+} from '@/apis/user';
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
 import { App } from 'vue';
 import { map } from '@/views/Map/utils';
@@ -23,6 +28,9 @@ const measure = inject('measure') as any;
 const lineLayer = inject('lineLayer') as any;
 const lineTooltips = inject('lineTooltips') as any;
 const mapClickPoint = inject('mapClickPoint') as any;
+const disabled = inject('disabled') as any;
+const startDelete = inject('startDelete') as any;
+
 const editLineProp = ref<any>({
   styleJson: {
     color: '#ff0000', // 线段颜色
@@ -63,6 +71,29 @@ const handleUpdatePlotTagList = () => {
   });
 };
 
+// 删除标绘标签
+const handleDeletePlotTag = (index: number) => {
+  const id = lineLayer.value.features[editLineIndex].properties.id;
+  if (id) {
+    ElMessageBox.confirm('确定要删除该标绘信息吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(() => {
+      delUserPlot({
+        plotId: id
+      }).then(res => {
+        if (res.code === 200) {
+          lineTooltips.value[editLineIndex].forEach((e: Marker) => {
+            e && e.getElement().click();
+          });
+          ElMessage.success('操作成功');
+        }
+      });
+    });
+  }
+};
+
 // popup 关闭执行数据保存
 const handlePopupSave = () => {
   if (!editLineProp.value.plotType) return;
@@ -88,11 +119,15 @@ const queryRenderedFeatures = (e: MapMouseEvent) => {
   editLineIndex = lineLayer.value.features.findIndex(
     (feature: any) => feature.id === lineFeature.id
   );
+  if (startDelete.value) {
+    handleDeletePlotTag(editLineIndex);
+    return;
+  }
   handleEditLineProp(e);
 };
 
 const handleEditLineProp = (e: MapMouseEvent) => {
-  measure.value = '456002';
+  !disabled.value && (measure.value = '456002');
   editLineProp.value = lineLayer.value.features[editLineIndex].properties;
   if (!editLineProp.value.plotType) {
     editLineProp.value.plotType = '456002';
@@ -112,7 +147,6 @@ const handleEditLineProp = (e: MapMouseEvent) => {
   }
   plotTagId.value = editLineProp.value.plotTagId;
   if (currentPopup) {
-    currentPopup.off('close', handlePopupSave);
     currentPopup.remove(); // 移除上一个弹窗
   }
 
@@ -123,8 +157,12 @@ const handleEditLineProp = (e: MapMouseEvent) => {
     plotTagList: plotTagList,
     userId: prop.userId,
     plotTagId: plotTagId,
+    disabled: disabled,
     updatePlotName: (newName: string) => {
       editLineProp.value.plotName = newName;
+      handlePopupSave();
+    },
+    updatePlotId: () => {
       handlePopupSave();
     },
     updatePlotTagList: handleUpdatePlotTagList
@@ -135,7 +173,6 @@ const handleEditLineProp = (e: MapMouseEvent) => {
     .setLngLat(e.lngLat.toArray())
     .setDOMContent(container)
     .addTo(map.value);
-  currentPopup.on('close', handlePopupSave);
 };
 onMounted(() => {
   const ti = setTimeout(() => {

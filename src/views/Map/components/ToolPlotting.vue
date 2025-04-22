@@ -32,6 +32,7 @@ type MeasureType =
   | '456010';
 const measure = ref<MeasureType | ''>(); // 测量工具类别：0- 标绘点 1- 标绘线段 2- 标绘多边形 3- 标绘圆圈 4- 标绘文本 5- 标绘等时圈 10- 标签筛选
 const disabled = ref(true);
+const startDelete = ref(false);
 const mapClickPoint = ref<any>({});
 
 watch(
@@ -41,6 +42,10 @@ watch(
       clearAll();
       measure.value = '';
       disabled.value = true;
+      startDelete.value = false;
+    } else {
+      plotTagCheckList.value = plotTagList.value.map(e => e.id);
+      handleCheckedPlotTagChange();
     }
   }
 );
@@ -164,6 +169,8 @@ provide('isochronousTips', isochronousDeleteMarkers);
 
 provide('measure', measure);
 provide('mapClickPoint', mapClickPoint);
+provide('disabled', disabled);
+provide('startDelete', startDelete);
 
 // 选择测量工具
 const selectMeasure = () => {
@@ -211,15 +218,17 @@ const clearAll = () => {
   clearAllText();
 };
 
+// 删除单个标绘
+const deletePlot = () => {
+  measure.value = '';
+  startDelete.value = !startDelete.value;
+  !disabled.value && (disabled.value = true);
+};
+
 // 标绘功能开关
 const handlePlottingSwitch = () => {
   disabled.value = !disabled.value;
   measure.value = '';
-
-  if (!disabled.value) {
-    plotTagCheckList.value = plotTagList.value.map(e => e.id);
-    handleCheckedPlotTagChange();
-  }
 };
 
 /**
@@ -242,7 +251,8 @@ const handleCheckedPlotTagChange = () => {
             handleDrawPoint(
               { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
               e,
-              true
+              true,
+              false
             );
           // 划线
           if (e.plotType === '456002') {
@@ -295,7 +305,8 @@ const handleCheckedPlotTagChange = () => {
             handleDrawText(
               { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
               e,
-              true
+              true,
+              false
             );
 
           // 画等时圈
@@ -463,6 +474,25 @@ export default {
       >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#clear-filled"></use>
+        </svg>
+      </div>
+    </el-tooltip>
+    <!-- 删除 -->
+    <el-tooltip
+      effect="dark"
+      :content="$t('btnSwitch.btnDelete')"
+      placement="top-start"
+    >
+      <div
+        class="measure-item"
+        :style="{
+          backgroundColor: startDelete ? '#dedede' : '',
+          color: startDelete ? '#f55656' : ''
+        }"
+        @click="deletePlot"
+      >
+        <svg class="icon svg-18" aria-hidden="true">
+          <use href="#delete"></use>
         </svg>
       </div>
     </el-tooltip>

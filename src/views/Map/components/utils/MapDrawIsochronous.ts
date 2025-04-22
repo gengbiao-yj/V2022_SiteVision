@@ -193,7 +193,7 @@ export const handleMarkIsochronous = () => {
               el.innerHTML = `
                 面积:${area}
                 <span style="margin-left: 5px;line-height: 8px;">
-                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
                 </span>`;
               el.style.display = layerProp.styleJson.showArea ? '' : 'none';
               const option: MarkerOptions = {
@@ -206,7 +206,6 @@ export const handleMarkIsochronous = () => {
                 .addTo(map.value);
 
               // 绑定删除事件
-              console.log(isochronousMarkerLayer);
               const index = isochronousMarkerLayer!.features.length - 1;
               const delFunc = (event: Event) => {
                 event.stopPropagation();
@@ -307,7 +306,7 @@ export const handleMarkIsochronous = () => {
     el.innerHTML = `
       面积:${area}
         <span style="margin-left: 5px;line-height: 8px;">
-          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#close-one-gddcimmp"></use></svg>
+          <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>`;
     el.style.display = layerProp.styleJson.showArea ? '' : 'none';
     const option: MarkerOptions = {

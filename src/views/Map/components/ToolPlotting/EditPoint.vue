@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { getUserPlotTags, saveUserPlot, saveUserPlotTags } from '@/apis/user';
+import {
+  getUserPlotTags,
+  saveUserPlot,
+  saveUserPlotTags,
+  delUserPlot
+} from '@/apis/user';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import { UploadProps } from 'element-plus';
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
 import { App } from 'vue';
+import { Marker } from 'mapbox-gl';
 
 const prop = defineProps({
   handlePopupClose: {
@@ -23,6 +29,8 @@ const prop = defineProps({
 const currentEditPoint = inject('currentEditPoint') as any;
 const plotTagList = inject('plotTagList') as any;
 const measure = inject('measure') as any;
+const disabled = inject('disabled') as any;
+const startDelete = inject('startDelete') as any;
 
 const svgList = reactive([
   '#star',
@@ -71,6 +79,26 @@ const handleUpdatePlotTagList = () => {
   });
 };
 
+// 删除标绘标签
+const handleDeletePlotTag = (id: number, marker: Marker) => {
+  if (id) {
+    ElMessageBox.confirm('确定要删除该标绘信息吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(() => {
+      delUserPlot({
+        plotId: id
+      }).then(res => {
+        if (res.code === 200) {
+          marker.getElement().querySelector('span')?.click();
+          ElMessage.success('操作成功');
+        }
+      });
+    });
+  }
+};
+
 // popup 关闭执行数据保存
 const handlePopupSave = () => {
   if (!editPointProp.value.plotType) return;
@@ -80,13 +108,25 @@ const handlePopupSave = () => {
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
-      editPointProp.value.id = res.data;
+      if (
+        data.latitude === editPointProp.value.latitude &&
+        !editPointProp.value.id
+      ) {
+        editPointProp.value.id = res.data;
+      }
     }
   });
 };
-prop.handlePopupClose(handlePopupSave);
+// prop.handlePopupClose(handlePopupSave);
 prop.handlePointClick(() => {
-  measure.value = '456001';
+  !disabled.value && !startDelete.value && (measure.value = '456001');
+  if (startDelete.value) {
+    handleDeletePlotTag(
+      currentEditPoint.value.properties.id,
+      currentEditPoint.value.marker
+    );
+    return;
+  }
 });
 
 watch(
@@ -94,8 +134,8 @@ watch(
   val => {
     if (val) {
       popupApp.value?.unmount();
-      const container = document.createElement('div');
       editPointProp.value = val.properties;
+      const container = document.createElement('div');
       if (!val.properties.plotType) {
         editPointProp.value.plotType = '456001';
         editPointProp.value.userId = prop.userId;
@@ -110,8 +150,13 @@ watch(
         plotTagList: plotTagList,
         userId: prop.userId,
         plotTagId: plotTagId,
+        disabled: disabled,
         updatePlotName: (newName: string) => {
           editPointProp.value.plotName = newName;
+          handlePopupSave();
+        },
+        updatePlotId: () => {
+          handlePopupSave();
         },
         updatePlotTagList: handleUpdatePlotTagList
       });

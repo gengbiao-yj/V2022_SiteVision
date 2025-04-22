@@ -149,7 +149,7 @@ export default {
   },
   // 地图
   map: {
-    measureDistance: '测量距离',
+    measureDistance: '测量直线距离',
     measureArea: '测量面积',
     closeMeasure: '关闭',
     markerPoint: '标注点位',

@@ -21,7 +21,15 @@ export const handleCreatePopupEditor = () => {
         type: Object,
         required: true
       },
+      disabled: {
+        type: Object,
+        required: true
+      },
       updatePlotName: {
+        type: Function,
+        required: true
+      },
+      updatePlotId: {
         type: Function,
         required: true
       },
@@ -83,6 +91,7 @@ export const handleCreatePopupEditor = () => {
                 (this.form._plotName = val),
               placeholder: '请输入标题',
               size: 'small',
+              readonly: this.disabled.value,
               onChange: this.handleBlur
             })
           ]),
@@ -92,12 +101,13 @@ export const handleCreatePopupEditor = () => {
                 ElTag,
                 {
                   key: tag.name + i,
-                  closable: true,
+                  closable: !this.disabled.value,
                   disableTransitions: false,
                   effect: this.handleEffect(tag.id),
                   style: { marginRight: '10px', cursor: 'pointer' },
                   onClose: () => this.handleClose(i),
                   onClick: () => {
+                    if (this.disabled.value) return;
                     const arr = this.plotTagId.value.split(',');
                     arr.includes(tag.id + '')
                       ? arr.splice(arr.indexOf(tag.id), 1)
@@ -106,6 +116,7 @@ export const handleCreatePopupEditor = () => {
                     this.plotTagId.value = arr
                       .filter((e: string) => !!e)
                       .join(',');
+                    this.updatePlotId();
                   }
                 },
                 () => tag.name
@@ -129,6 +140,7 @@ export const handleCreatePopupEditor = () => {
                   {
                     size: 'small',
                     style: { height: '22px' },
+                    disabled: this.disabled.value,
                     onClick: this.showInput
                   },
                   () => '+ 添加'

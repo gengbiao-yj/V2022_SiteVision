@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { getUserPlotTags, saveUserPlot, saveUserPlotTags } from '@/apis/user';
+import {
+  delUserPlot,
+  getUserPlotTags,
+  saveUserPlot,
+  saveUserPlotTags
+} from '@/apis/user';
 import { handleCreatePopupEditor } from '@/views/Map/components/utils/PopupEditor';
 import { App } from 'vue';
+import { Marker } from 'mapbox-gl';
 
 const prop = defineProps({
   handlePopupClose: {
@@ -21,6 +27,9 @@ const prop = defineProps({
 const currentEditText = inject('currentEditText') as any;
 const plotTagList = inject('plotTagList') as any;
 const measure = inject('measure') as any;
+const disabled = inject('disabled') as any;
+const startDelete = inject('startDelete') as any;
+
 const editTextProp = ref<any>({
   styleJson: {
     color: '#0066ff', // 字体颜色
@@ -59,6 +68,26 @@ const handleUpdatePlotTagList = () => {
   });
 };
 
+// 删除标绘标签
+const handleDeletePlotTag = (id: number, marker: Marker) => {
+  if (id) {
+    ElMessageBox.confirm('确定要删除该标绘信息吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(() => {
+      delUserPlot({
+        plotId: id
+      }).then(res => {
+        if (res.code === 200) {
+          marker.getElement().querySelector('.close-btn')?.click();
+          ElMessage.success('操作成功');
+        }
+      });
+    });
+  }
+};
+
 // popup 关闭执行数据保存
 const handlePopupSave = () => {
   if (!editTextProp.value.plotType) return;
@@ -68,13 +97,25 @@ const handlePopupSave = () => {
   saveUserPlot(data).then((res: any) => {
     if (res.code === 200) {
       ElMessage.success('保存成功');
-      editTextProp.value.id = res.data;
+      if (
+        data.latitude === editTextProp.value.latitude &&
+        !editTextProp.value.id
+      ) {
+        editTextProp.value.id = res.data;
+      }
     }
   });
 };
-prop.handlePopupClose(handlePopupSave);
+// prop.handlePopupClose(handlePopupSave);
 prop.handleTextClick(() => {
-  measure.value = '456005';
+  !disabled.value && !startDelete.value && (measure.value = '456005');
+  if (startDelete.value) {
+    handleDeletePlotTag(
+      currentEditText.value.properties.id,
+      currentEditText.value.marker
+    );
+    return;
+  }
 });
 
 watch(
@@ -82,8 +123,8 @@ watch(
   val => {
     if (val) {
       popupApp.value?.unmount();
-      const container = document.createElement('div');
       editTextProp.value = val.properties;
+      const container = document.createElement('div');
       if (!val.properties.plotType) {
         editTextProp.value.plotType = '456005';
         editTextProp.value.userId = prop.userId;
@@ -98,8 +139,13 @@ watch(
         plotTagList: plotTagList,
         userId: prop.userId,
         plotTagId: plotTagId,
+        disabled: disabled,
         updatePlotName: (newName: string) => {
           editTextProp.value.plotName = newName;
+          handlePopupSave();
+        },
+        updatePlotId: () => {
+          handlePopupSave();
         },
         updatePlotTagList: handleUpdatePlotTagList
       });
