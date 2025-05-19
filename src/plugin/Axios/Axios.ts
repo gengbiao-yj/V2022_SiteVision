@@ -1,6 +1,8 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { ElMessage } from 'element-plus';
 import { storage } from '@/utils/index';
+import md5 from 'js-md5';
+import qs from 'qs';
 
 export default class Axios {
   private instance; // 实例
@@ -38,10 +40,32 @@ export default class Axios {
           config.headers!.token = value.token;
           config.headers!.timestamp = value.timestamp;
           config.headers!.time = new Date().getTime();
-        } else {
-          config.headers!.token = '';
-          config.headers!.timestamp = '';
         }
+        // url 参数加密
+        const fullPath = window.location.hash.slice(1).toLowerCase();
+        if (fullPath.indexOf('&sn=') > -1) {
+          config.headers!['Source'] = `${fullPath}`;
+        } else {
+          const URL_SN = md5(`${fullPath}53eax`);
+          config.headers!['Source'] = `${fullPath}&sn=${URL_SN}`;
+        }
+
+        // api 请求加密
+        if ('params' in config && config.params) {
+          config.params.time = Date.now();
+        } else {
+          config.params = {
+            time: Date.now()
+          };
+        }
+        const time = config.params.time;
+        const API_URL = `${config.url}?${qs.stringify({
+          ...config.params,
+          time: time + '53eax'
+        })}`;
+        const API_SN = md5(decodeURI(API_URL));
+        config.params.sn = API_SN;
+
         return config;
       },
       error => {

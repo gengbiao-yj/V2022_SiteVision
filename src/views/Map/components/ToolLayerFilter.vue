@@ -140,13 +140,13 @@ const handleGetLegendList = () => {
           treeFilterWatcher.value = watch(treeLoading, val => {
             if (!val) {
               nextTick(() => {
-                handleNodeCheck();
+                handleNodeCheck(false);
                 !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
               });
             }
           });
         } else if (filterTreeRef.value) {
-          handleNodeCheck();
+          handleNodeCheck(false);
         }
       });
       map.value.on('zoomend', e => {
@@ -157,13 +157,13 @@ const handleGetLegendList = () => {
           treeFilterWatcher.value = watch(treeLoading, val => {
             if (!val) {
               nextTick(() => {
-                handleNodeCheck();
+                handleNodeCheck(false);
                 !!treeFilterWatcher.value && treeFilterWatcher.value(); // 移除监听器
               });
             }
           });
         } else if (filterTreeRef.value) {
-          handleNodeCheck();
+          handleNodeCheck(false);
         }
       });
     }
@@ -172,7 +172,7 @@ const handleGetLegendList = () => {
 mapLoadHandleFnc.push(handleGetLegendList);
 
 // 处理 tree 选中与删除
-const handleNodeCheck = () => {
+const handleNodeCheck = (needRecord = true) => {
   treeLoading.value = true;
   const disabledArr = getDisabled(treeData);
   const selected = filterTreeRef
@@ -180,11 +180,12 @@ const handleNodeCheck = () => {
     .filter(e => (e as NodeType).level !== 1) as NodeType[];
 
   // 后台记录当前选中、禁用的图层id
-  recordUserLayers({
-    layerId: selected.map(e => e.sourceId).join(','),
-    disableLayerId: disabledArr.join(','),
-    userId: userInfo.userId
-  });
+  needRecord &&
+    recordUserLayers({
+      layerIds: selected.map(e => e.sourceId).join(','),
+      disableLayerId: disabledArr.join(','),
+      userId: userInfo.userId
+    });
 
   // 如果 没有任何选中的图层，则清除所有图层数据
   if (selected.length === 0) {
@@ -261,8 +262,8 @@ const handelGetLayerList = (list: NodeType[][]) => {
       longitude,
       minimumLatitude,
       minimumLongitude,
-      geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
-      layerId,
+      // geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
+      layerIds: layerId,
       zoomLevel: map.value.getZoom(),
       userId: userInfo.userId
     };
@@ -325,7 +326,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
         'icon-opacity': 1
       },
       '', // 不指定图层统一icon，由点位 Feature 数据自定义icon
-      data[0].displayScale || 0.5
+      data[0].iconDisplayScale || 0.5
     );
     map.value.on('mouseenter', [layerId], () => {
       map.value.setCursor('pointer');
@@ -345,7 +346,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
     return {
       type: 'Feature',
       properties: {
-        id: e.id,
+        id: e.ID,
         layerId,
         avg: 10,
         icon: layerId, // 由图层id注册的图片
@@ -354,7 +355,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
       },
       geometry: {
         type: 'Point',
-        coordinates: [e.longtitude, e.latitude]
+        coordinates: [e.Longitude, e.Latitude]
       }
     };
   });
@@ -377,7 +378,7 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
         return acc ? acc + ',' + e[cur.joinColName] : acc + e[cur.joinColName];
       }, '');
       tagMarker = new Marker(option)
-        .setLngLat([e.longtitude, e.latitude])
+        .setLngLat([e.Longitude, e.Latitude])
         .addTo(map.value);
     }
     return tagMarker;
@@ -442,7 +443,7 @@ const handleCreatePolygonLayer = (data: any, layerId: string) => {
   layerCollection[layerId].features = data.map((e: any) => ({
     type: 'Feature',
     properties: {
-      id: e.id,
+      id: e.ID,
       layerId,
       avg: 10,
       // icon: layerId, // 由图层id注册的图片
@@ -451,7 +452,7 @@ const handleCreatePolygonLayer = (data: any, layerId: string) => {
     },
     geometry: {
       type: 'Polygon',
-      coordinates: e.location ? JSON.parse(e.location) : []
+      coordinates: e.Location ? JSON.parse(e.Location) : []
     }
   }));
   layerCollection[layerId + 'line'].features = data.map((e: any) => ({
@@ -466,7 +467,7 @@ const handleCreatePolygonLayer = (data: any, layerId: string) => {
     },
     geometry: {
       type: 'Polygon',
-      coordinates: e.location ? JSON.parse(e.location) : []
+      coordinates: e.Location ? JSON.parse(e.Location) : []
     }
   }));
   layerCollection[layerId]?.changeFeatures();
@@ -487,7 +488,7 @@ const handleNodeClick = (data: any, node: any, c: any, d: any) => {
       .value!.getCheckedNodes()
       .filter(e => (e as NodeType).level !== 1) as NodeType[];
     recordUserLayers({
-      layerId: selected.map(e => e.sourceId).join(','),
+      layerIds: selected.map(e => e.sourceId).join(','),
       userId: userInfo.userId,
       disableLayerId: disabledArr.join(',')
     });

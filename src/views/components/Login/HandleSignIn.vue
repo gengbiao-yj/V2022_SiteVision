@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { login, dataTypeByTypeID } from '@/apis/user';
+import { addUser, dataTypeByTypeID } from '@/apis/user';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
-import { basicStore } from '@/pinia';
+import MD5 from 'js-md5';
 
-const router = useRouter();
-const { setUserInfo } = basicStore;
 const emit = defineEmits(['signIn']);
 
 // 短信表单
@@ -70,7 +68,7 @@ const signInFormRules = reactive<FormRules>({
       }
     }
   ],
-  noteCode: [{ required: true, message: '请输入验证码！', trigger: 'blur' }],
+  // noteCode: [{ required: true, message: '请输入验证码！', trigger: 'blur' }],
   profession: [{ required: true, message: '请选择行业', trigger: 'change' }]
 });
 const professionOptions = ref<DictionaryItem[]>([]);
@@ -108,10 +106,10 @@ const handleGetCaptcha = () => {
 
 // 登录按钮
 const loginBtnClick = () => {
-  signInFormRef.value!.validate((res, fields) => {
+  signInFormRef.value!.validate(res => {
     if (res) {
-      const { phone, noteCode } = signInForm;
-      apiUserLogin(phone.trim(), noteCode.trim());
+      const { phone, profession, passWord, account } = signInForm;
+      apiUserLogin(profession, passWord, account, phone);
     }
   });
 };
@@ -129,33 +127,27 @@ const handleGetProfession = async () => {
 
 /**
  * 登录接口
- * @param count         账号
- * @param password      密码
- * @param user          对接系统用户
- * @param positionID    对接系统部门ID
+ * @param industry     行业
+ * @param pwd          密码
+ * @param userName     用户
+ * @param phone   对接系统部门ID
  */
 const apiUserLogin = async (
-  count: string,
-  password: string,
-  user = 'Admin',
-  positionID = 1
+  industry: string,
+  pwd: string,
+  userName: string,
+  phone: string
 ) => {
   try {
-    const { data, code, message } = await login({
-      loginName: count,
-      pwd: password,
-      browser: navigator.userAgent,
-      userName: user,
-      positionID: positionID
+    const { code, message } = await addUser({
+      industry,
+      pwd: MD5(pwd.trim()),
+      userName,
+      phone
     });
-    if (code === 200 && !!data) {
-      setUserInfo(data);
-      ElMessage.success('登录成功,即将进入系统！');
-      const ti = setTimeout(() => {
-        ElMessage.closeAll();
-        router.replace('/Main');
-        clearTimeout(ti);
-      }, 800);
+    if (code === 200) {
+      ElMessage.success('注册成功，请登录！');
+      emit('signIn');
     } else {
       ElMessage.error(message);
     }
@@ -223,9 +215,9 @@ export default {
         >
           <el-option
             v-for="item in professionOptions"
-            :key="item.dict_Code"
-            :label="item.type_Name"
-            :value="item.dict_Code"
+            :key="item.dictCode"
+            :label="item.typeName"
+            :value="item.dictCode"
           >
           </el-option>
         </el-select>

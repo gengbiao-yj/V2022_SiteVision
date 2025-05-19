@@ -129,7 +129,7 @@ export default {
         </svg>
       </div>
     </el-tooltip>
-    <!-- 测量导航距离 -->
+    <!-- 测量路径距离 -->
     <el-tooltip
       effect="dark"
       :content="$t('map.measureDirections')"

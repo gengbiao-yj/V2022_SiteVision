@@ -10,6 +10,10 @@ import {
 } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { busEmit } from '@/utils/hooks';
+import { basicStore } from '@/pinia';
+import { storage } from '@/utils';
+
+const userInfo = basicStore.getUserInfo();
 
 const props = defineProps({
   feature: {
@@ -47,7 +51,7 @@ const handleGetPointInfo = () => {
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
-      config.value = data.config.filter((e: any) => e.joinColName !== 'status');
+      config.value = data.config.filter((e: any) => e.isShow === 1);
       form.value = data.data;
       config.value.forEach((e: any) => {
         if (e.isRequired === 1) {
@@ -93,7 +97,8 @@ const handleSave = () => {
   formRef.value &&
     formRef.value.validate(valid => {
       if (valid) {
-        form.value.id = id.value;
+        form.value.ID = id.value;
+        form.value.userId = userInfo.userId;
         savePointInfo(form.value).then(res => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
@@ -135,6 +140,25 @@ const handleDelete = () => {
     });
 };
 
+// 查看多边形分析报告
+const handleReport = () => {
+  const reportLngLat = {
+    lng: form.value.Longitude,
+    lat: form.value.Latitude,
+    location: form.value.Location,
+    address: form.value.Address,
+    reportType: form.value.reportType
+  };
+  storage.setSession('reportLngLat', reportLngLat);
+  const ti = setTimeout(() => {
+    const _origin = window.location.href.split('/#/')[0];
+    window.open(
+      `${_origin}/#/Report?id=${form.value.ID}&layerId=${form.value.layerId}`
+    );
+    clearTimeout(ti);
+  }, 50);
+};
+
 onUnmounted(() => {
   watcher();
 });
@@ -157,6 +181,14 @@ export default {
         type="danger"
         @click="handleDelete"
         >删 除</el-button
+      >
+      <!--      && form.isReport === 1-->
+      <el-button
+        v-if="form.layerType === 30"
+        size="small"
+        style="margin-left: auto"
+        @click="handleReport"
+        >报 告</el-button
       >
     </el-row>
     <el-form
@@ -219,7 +251,7 @@ export default {
             <el-upload
               v-if="e.colType === '449005'"
               class="icon-uploader"
-              :action="`${baseURL}/layers/uploadIcon`"
+              :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
               :disabled="e.isReadOnly === 1"
               :show-file-list="false"
               :on-success="

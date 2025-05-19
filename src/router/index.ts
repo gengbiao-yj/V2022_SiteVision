@@ -4,6 +4,8 @@ import utilsRoutes from '@/router/utilsRoutes';
 import businessRoutes from '@/router/businessRoutes';
 import { storage } from '@/utils/index';
 import { getUserAuthorities } from '@/apis/user';
+import qs from 'qs';
+import md5 from 'js-md5';
 
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
@@ -41,6 +43,13 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   // 进度条开始
   NProgress.start();
+  if (!('query' in to) || !to.query) {
+    to.query = {
+      timestamp: Date.now() + ''
+    };
+    const fullPath = `${to.path}?${qs.stringify(to.query)}`.toLowerCase();
+    to.query.sn = md5(fullPath + '53eax');
+  }
   // 登录验证
   if (to.meta.requireAuth) {
     // 登录返回的用户信息包含了 token

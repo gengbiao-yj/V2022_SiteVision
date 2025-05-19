@@ -1,7 +1,7 @@
 <!-- 组件：地图切换 - 卫星路网图、矢量路网图 -->
 <script setup lang="ts">
 import { map, rasterSource } from '@/views/Map/utils';
-import { AMAP } from '@/plugin/Axios/config';
+import { AMAP, BASE_URL, urlKey } from '@/plugin/Axios/config';
 
 const emits = defineEmits(['toolAccordion']);
 
@@ -9,6 +9,10 @@ const visibleStyleBox = ref(false); // 地图切换弹窗状态
 defineExpose({
   visible: visibleStyleBox
 });
+
+const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
+const baseURLArr = baseURL?.split('.cn/') as string[];
+const fileUrl = `${baseURLArr[0]}.cn/`;
 
 // 关闭地图切换弹窗
 const closeStyleBox = () => {
@@ -137,7 +141,7 @@ export default {
       >
         <img
           class="cur-pointer"
-          :src="e.imageUrl"
+          :src="fileUrl + e.imageUrl"
           @click.stop="changeStyle(e.mapCode)"
         />
         <div

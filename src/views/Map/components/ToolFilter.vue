@@ -134,16 +134,16 @@ const handleSearchLayer = (layerId: string) => {
     longitude,
     minimumLatitude,
     minimumLongitude,
-    geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
-    layerId
+    // geometry: `[[${nw.lng},${nw.lat}],[${ne.lng},${ne.lat}],[${se.lng},${se.lat}],[${sw.lng},${sw.lat}]]`,
+    layerIds: layerId
   };
 
   handleGetLayerData(params).then(res => {
     const { code, data } = res;
     if (code === 200) {
       const pointList = data.map((e: any) => ({
-        id: e.id,
-        name: e.name,
+        id: e.ID,
+        name: e.Name,
         icon: fileUrl + e.icon,
         layerId: e.layerId + '',
         layerType: e.layerType,
@@ -151,7 +151,7 @@ const handleSearchLayer = (layerId: string) => {
         borderLine: e.borderLine, // 填充图层- 边框线型
         borderThickness: e.borderThickness, // 填充图层- 边框线宽
         fillColor: e.fillColor, // 填充图层- 填充颜色
-        location: [e.longtitude, e.latitude], // 中心点
+        location: [e.Longitude, e.Latitude], // 中心点
         sourceData: e
       }));
       list.length = 0;

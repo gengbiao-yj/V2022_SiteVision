@@ -284,3 +284,33 @@ export const getLengthKM = (points: Position[]) => {
   const line = turf.lineString(points);
   return turf.length(line);
 };
+
+/**
+ * 获取最小外接圆圆心
+ * @param coordinates
+ */
+export const getCircumcircleCenter = (coordinates: Position[]) => {
+  let maxDistance = 0;
+  let point1: any;
+  let point2: any;
+
+  // 找到最远点对
+  for (let i = 0; i < coordinates.length; i++) {
+    for (let j = i + 1; j < coordinates.length; j++) {
+      const distance = turf.distance(
+        turf.point(coordinates[i]),
+        turf.point(coordinates[j]),
+        { units: 'kilometers' }
+      );
+      if (distance > maxDistance) {
+        maxDistance = distance;
+        point1 = turf.point(coordinates[i]);
+        point2 = turf.point(coordinates[j]);
+      }
+    }
+  }
+
+  // 计算最远点对的中点
+  const midpoint = turf.midpoint(point1, point2);
+  return midpoint;
+};

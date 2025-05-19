@@ -141,7 +141,7 @@ export const handleMarkText = () => {
     }
     currentEditText.value = {
       properties: {
-        longtitude: e.lngLat.lng,
+        longitude: e.lngLat.lng,
         latitude: e.lngLat.lat,
         ..._properties
       },

@@ -65,6 +65,7 @@ export default {
     systemManagement: 'System maintenance',
     accountSetting: 'Personal info',
     mainMap: 'Map home',
+    report: 'Analysis Report',
     enterpriseSettings: 'Enterprise Set',
     layerSetting: 'Layer Setting'
   },

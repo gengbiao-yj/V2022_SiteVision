@@ -423,7 +423,7 @@ export default {
                 v-model="layerInfo.borderColor"
                 color-format="rgb"
                 show-alpha
-                :predefine="borderColorList.map(e => e.type_Name)"
+                :predefine="borderColorList.map(e => e.typeName)"
               />
             </div>
           </el-form-item>
@@ -446,7 +446,7 @@ export default {
                 v-model="layerInfo.fillColor"
                 color-format="rgb"
                 show-alpha
-                :predefine="fillColorList.map(e => e.type_Name)"
+                :predefine="fillColorList.map(e => e.typeName)"
               />
             </div>
           </el-form-item>
@@ -474,7 +474,7 @@ export default {
           <el-input v-show="false" v-model="layerInfo.icon" />
           <el-upload
             class="icon-uploader"
-            :action="`${baseURL}/layers/uploadIcon`"
+            :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
             :show-file-list="false"
             :on-success="handleAvatarSuccess"
             :before-upload="beforeAvatarUpload"
@@ -496,7 +496,7 @@ export default {
         </el-form-item>
         <el-form-item v-if="layerInfo.layerType === 10" label="图标显示比例：">
           <el-slider
-            v-model="layerInfo.displayScale"
+            v-model="layerInfo.iconDisplayScale"
             show-stops
             :max="2"
             :step="0.1"

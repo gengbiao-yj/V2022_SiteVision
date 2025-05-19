@@ -61,7 +61,7 @@ const markerPoint = () => {
     MPPoint = new CreateImgMarkerLayer(
       'MPPointLayer',
       { 'icon-opacity': 1 },
-      require('@/assets/img/map/markerPoint.png'),
+      '', //require('@/assets/img/map/markerPoint.png'),
       0.5
     );
     map.value.on('mouseenter', ['MPPointLayer'], () => {
@@ -145,6 +145,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
       id: Date.now(),
       avg: 10,
       layerType: 10,
+      icon: layerId.value,
       layerId: currentLayerId,
       centerPoint: point
     }
@@ -237,7 +238,7 @@ const handleMPSuccess = (data: any) => {
       },
       geometry: {
         type: 'Point',
-        coordinates: [data.longtitude, data.latitude]
+        coordinates: [data.Longitude, data.Latitude]
       }
     });
     layerCollection[layerId]?.changeFeatures();
@@ -257,7 +258,7 @@ const handleMPSuccess = (data: any) => {
           : acc + data[cur.joinColName];
       }, '');
       tagMarker = new Marker(option)
-        .setLngLat([data.longtitude, data.latitude])
+        .setLngLat([data.Longitude, data.Latitude])
         .addTo(map.value);
       layerCollection[layerId].marker.push(tagMarker);
     }

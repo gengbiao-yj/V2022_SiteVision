@@ -1,0 +1,55 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "color": "#106ffc", "label": 1 },
+      "geometry": { "type": "Point", "coordinates": [118.749421, 31.999193] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#106ffc", "label": 2 },
+      "geometry": { "type": "Point", "coordinates": [118.747192, 31.998919] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#f893f8", "label": 3 },
+      "geometry": { "type": "Point", "coordinates": [118.745776, 31.997577] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#7891b7", "label": 4 },
+      "geometry": { "type": "Point", "coordinates": [118.745419, 31.998739] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#fcac5c", "label": 5 },
+      "geometry": { "type": "Point", "coordinates": [118.743536, 31.997463] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#49d6f8", "label": 6 },
+      "geometry": { "type": "Point", "coordinates": [118.745731, 32.001736] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#7cef03", "label": 7 },
+      "geometry": { "type": "Point", "coordinates": [118.745018, 32.001556] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#ffff3a", "label": 8 },
+      "geometry": { "type": "Point", "coordinates": [118.74776, 32.001008] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#4d914d", "label": 9 },
+      "geometry": { "type": "Point", "coordinates": [118.745932, 31.996764] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "color": "#f893f8", "label": 10 },
+      "geometry": { "type": "Point", "coordinates": [118.746746, 31.997142] }
+    }
+  ]
+}

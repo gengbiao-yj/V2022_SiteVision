@@ -139,7 +139,7 @@ watch(
       if (!val.properties.plotType) {
         editPointProp.value.plotType = '456001';
         editPointProp.value.userId = prop.userId;
-        editPointProp.value.longtitude = val.properties.longtitude;
+        editPointProp.value.longitude = val.properties.longitude;
         editPointProp.value.latitude = val.properties.latitude;
         editPointProp.value.plotTagId = '';
         editPointProp.value.plotName = '';
@@ -270,7 +270,7 @@ export default {
           </div>
           <el-upload
             class="img-uploader"
-            :action="`${baseURL}/layers/uploadIcon`"
+            :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
             :show-file-list="false"
             :on-success="handleSymbolSuccess"
           >

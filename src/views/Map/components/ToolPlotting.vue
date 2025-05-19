@@ -249,7 +249,7 @@ const handleCheckedPlotTagChange = () => {
           // 画点
           e.plotType === '456001' &&
             handleDrawPoint(
-              { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
+              { lngLat: { lng: e.longitude, lat: e.latitude } } as any,
               e,
               true,
               false
@@ -303,7 +303,7 @@ const handleCheckedPlotTagChange = () => {
           // 画文本
           e.plotType === '456005' &&
             handleDrawText(
-              { lngLat: { lng: e.longtitude, lat: e.latitude } } as any,
+              { lngLat: { lng: e.longitude, lat: e.latitude } } as any,
               e,
               true,
               false
@@ -422,19 +422,19 @@ export default {
       v-for="(e, i) in plotTypeDict"
       :key="i"
       effect="dark"
-      :content="e.type_Name"
+      :content="e.typeName"
       placement="top-start"
     >
       <div
         class="measure-item"
         :class="{
-          selected: measure === e.dict_Code && !disabled,
+          selected: measure === e.dictCode && !disabled,
           'not-allowed': disabled
         }"
-        @click="handleClickTool(e.dict_Code)"
+        @click="handleClickTool(e.dictCode)"
       >
         <svg class="icon svg-18" aria-hidden="true">
-          <use :href="e.logo"></use>
+          <use :href="e.def1"></use>
         </svg>
       </div>
     </el-tooltip>

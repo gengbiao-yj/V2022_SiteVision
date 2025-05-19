@@ -228,6 +228,9 @@ const handleMearsureStart = (type: 'Isochronous' | 'bufferArea' | 'custom') => {
   } else if (type === 'custom') {
     measureArea();
   }
+  map.value.once('click', () => {
+    handleClose();
+  });
 };
 </script>
 <script lang="ts">

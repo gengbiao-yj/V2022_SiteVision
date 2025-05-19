@@ -9,8 +9,8 @@ const http = new Axios({
   baseURL,
   timeout: 100000,
   headers: {
-    'Content-Type': 'application/x-www-form-urlencoded',
-    // 'Content-Type': 'application/json;charset=UTF-8',
+    // 'Content-Type': 'application/x-www-form-urlencoded',
+    'Content-Type': 'application/json;charset=UTF-8',
     time: '',
     token: '',
     timestamp: '',

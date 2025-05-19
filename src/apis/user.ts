@@ -2,52 +2,65 @@
  * 业务
  */
 import { http } from '@/plugin/Axios/index';
-import qs from 'qs';
 
 /*  用户
 ------------------------------------------------ */
 // 登录
 function login(Data: UserLoginParams) {
   return http.request<ResponseResult<UserLogin>>({
-    url: '/user/login',
+    url: '/SitesVision-system/user/login',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
+  });
+}
+
+// 注册用户
+function addUser(Data: {
+  industry: string;
+  pwd: string;
+  userName: string;
+  phone: string;
+}) {
+  return http.request<ResponseResult<UserLogin>>({
+    url: '/SitesVision-system/user/addUser',
+    method: 'post',
+    data: Data
   });
 }
 
 // 用户信息修改
 function saveUser(Data: UserLogin) {
   return http.request<ResponseResult<UserLogin>>({
-    url: '/user/saveUser',
+    url: '/SitesVision-system/user/saveUser',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取企业信息
 function getCustInfo(Data: { cusNo: string }) {
   return http.request<ResponseResult<object>>({
-    url: '/user/getCustInfo',
+    url: '/SitesVision-system/user/getCusInfo',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 用户密码修改
 function changPwd(Data: changePwdParams) {
   return http.request<ResponseResult<object>>({
-    url: '/user/changPwd',
+    url: '/SitesVision-system/user/changPwd',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取权限
 function getUserAuthorities(Data: { userId: number }) {
   return http.request<ResponseResult<Array<PermissionItem>>>({
-    url: '/user/getUserAuthorities',
+    url: '/SitesVision-system/user/getUserAuthorities',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -56,16 +69,19 @@ function getUserAuthorities(Data: { userId: number }) {
 // 省市区查询
 function dataArea(Data: DataAreaParams) {
   return http.request<ResponseResult<Array<DataArea>>>({
-    url: '/common/dataArea',
+    url: '/SitesVision-system/map/getAreaData',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 图片上传
 function uploadImage(Data: object) {
   return http.request<ResponseResult<UploadImg>>({
-    url: '/common/uploadImage',
+    url: '/SitesVision-system/map/uploadImage',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
     method: 'post',
     data: Data
   });
@@ -80,9 +96,9 @@ function updateCusbrand(Data: BrandInfo) {
       message: string;
     }>
   >({
-    url: '/common/updateCusbrand',
+    url: '/planning/common/updateCusbrand',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -95,9 +111,9 @@ function deleteCusbrand(Data: { brandId: number }) {
       message: string;
     }>
   >({
-    url: '/common/deleteCusbrand',
+    url: '/planning/common/deleteCusbrand',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -110,36 +126,36 @@ function insertCusbrand(Data: BrandInfo) {
       message: string;
     }>
   >({
-    url: '/common/insertCusbrand',
+    url: '/planning/common/insertCusbrand',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 查询字典
 function dataTypeByTypeID(Data: { typeID: number | string }) {
   return http.request<ResponseResult<Array<DictionaryItem>>>({
-    url: '/common/dataTypeByTypeID',
+    url: '/SitesVision-mapdata/dictionary/getDictDataByTypeID',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 查询图例筛选数据
 function getLegendList(Data: { cusNo: string; userId?: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/common/legend',
-    method: 'get',
-    params: Data
+    url: '/SitesVision-system/map/legend',
+    method: 'post',
+    data: Data
   });
 }
 
 // 获取底图配置
 function getAmapTypeList(Data: { userId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/common/initMap',
+    url: '/SitesVision-system/map/initMap',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
@@ -148,36 +164,36 @@ function getAmapTypeList(Data: { userId: number }) {
 // 机会点列表
 function listViewSites(Data: ListViewParams) {
   return http.request<ResponseResult<ListView>>({
-    url: '/listView/sites',
+    url: '/planning/listView/sites',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 门店列表
 function listViewStores(Data: ListViewParams) {
   return http.request<ResponseResult<ListView>>({
-    url: '/listView/stores',
+    url: '/planning/listView/stores',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 关注竞品店列表
 function listViewCompetitors(Data: ListViewParams) {
   return http.request<ResponseResult<ListView>>({
-    url: '/listView/competitor',
+    url: '/planning/listView/competitor',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 已有商圈列表
 function listViewTas(Data: ListViewParams) {
   return http.request<ResponseResult<ListView>>({
-    url: '/listView/ta',
+    url: '/planning/listView/ta',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -186,9 +202,9 @@ function listViewTas(Data: ListViewParams) {
 // 获取企业信息
 function getCompanyInfo(Data: { cusNo: string }) {
   return http.request<ResponseResult<Company>>({
-    url: '/system/companyInfo',
+    url: '/planning/system/companyInfo',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -200,18 +216,18 @@ function saveCompanyInfo(Data: CompanyInfo) {
       type: string; // 消息类型
     }>
   >({
-    url: '/system/saveCompanyInfo',
+    url: '/planning/system/saveCompanyInfo',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取图层样式
 function getMapStyle(Data: { cusNo: string }) {
   return http.request<ResponseResult<Array<MapStyle>>>({
-    url: '/system/mapStyle',
+    url: '/planning/system/mapStyle',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -224,18 +240,18 @@ function saveMapStyle(Data: MapStyle) {
       message: string;
     }>
   >({
-    url: '/system/saveMapStyle',
+    url: '/planning/system/saveMapStyle',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 城市维护列表
 function cusAllCityList(Data: { cusNo: string }) {
   return http.request<ResponseResult<CusCityList>>({
-    url: '/system/cusAllCityList',
+    url: '/planning/system/cusAllCityList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -247,9 +263,9 @@ function saveCusCity(Data: { cityCode: string; cusNo: string }) {
       content: string;
     }>
   >({
-    url: '/system/saveCusCity',
+    url: '/planning/system/saveCusCity',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -263,63 +279,63 @@ function getDistList(Data: {
   return http.request<
     ResponseResult<{ total: number; data: Array<Dictionary> }>
   >({
-    url: '/system/getDistList',
+    url: '/SitesVision-system/cusDictionary/getCusDictList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取字典表根据状态查，不带分页，用于所属上级，字典tab项
 function getCustDistList(Data: { cusNo: string }) {
   return http.request<ResponseResult<Array<Dictionary>>>({
-    url: '/system/getCustDistList',
+    url: '/SitesVision-system/cusDictionary/getCusDictData',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 保存字典设置
 function saveCustDist(Data: Dictionary) {
   return http.request<ResponseResult<Array<Dictionary>>>({
-    url: '/system/saveCustDist',
+    url: '/SitesVision-system/cusDictionary/saveCusDict',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 保存字典项设置
 function saveCustDistItemInfo(Data: DictionaryItem) {
   return http.request<ResponseResult<number>>({
-    url: '/system/saveCustDistItemInfo',
+    url: '/SitesVision-system/cusDictionary/saveCusDictItemInfo',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 删除字典
 function delCustDist(Data: { distId: number }) {
   return http.request<ResponseResult<number>>({
-    url: '/system/delCustDist',
+    url: '/SitesVision-system/cusDictionary/delCusDictById',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 删除字典项
 function delCustDistItem(Data: { itemId: number }) {
   return http.request<ResponseResult<number>>({
-    url: '/system/delCustDistItem',
+    url: '/SitesVision-system/cusDictionary/delCusDictItemById',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取字典信息
 function getCustDistInfo(Data: { cusNo: string; distId: number }) {
   return http.request<ResponseResult<Array<DictionaryItem>>>({
-    url: '/system/getCustDistInfo',
+    url: '/planning/system/getCustDistInfo',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -331,9 +347,9 @@ function getCustDistItemList(Data: {
   param: string;
 }) {
   return http.request<ResponseResult<Array<DictionaryItem>>>({
-    url: '/system/getCustDistItemList',
+    url: '/SitesVision-system/cusDictionary/getCusDictItemList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -342,40 +358,40 @@ function getCustDistItemList(Data: {
 // 图例筛选 用于获取对于点、线、面图层数据
 function handleGetLayerData(Data: any) {
   return http.request<ResponseResult<any>>({
-    url: '/map/sign',
+    url: '/SitesVision-system/map/sign',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 图例筛选-记录选中图层
 function recordUserLayers(Data: {
   userId: number;
-  layerId: string;
+  layerIds: string;
   disableLayerId: string;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/recordUserLayers',
+    url: '/SitesVision-system/map/recordUserLayers',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 搜索栏配置列表
 function getSearchConfig(Data: { cusNo: string }) {
   return http.request<ResponseResult<SearchConfig[]>>({
-    url: '/map/search',
+    url: '/SitesVision-system/map/search',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 获取图层可视属性设置列表
 function getVisualAttributesInfo(Data: { layerId: number; userId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/getVisualAttributesInfo',
+    url: '/SitesVision-system/map/getVisualAttributesInfo',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
@@ -386,19 +402,16 @@ function addLayersAttribute(Data: {
   attribute: string;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/addLayersAttribute',
+    url: '/SitesVision-system/map/addLayersAttribute',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存书签列表
 function saveUserBookmark(Data: any) {
   return http.request<ResponseResult<any>>({
-    url: '/map/saveUserBookmark',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/map/saveUserBookmark',
     method: 'post',
     data: Data
   });
@@ -407,19 +420,16 @@ function saveUserBookmark(Data: any) {
 // 获取标绘标签
 function getUserPlotTags(Data: { userId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/getUserPlotTags',
+    url: '/SitesVision-system/map/getUserPlotTags',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存标绘标签
 function saveUserPlotTags(Data: { list: any[]; userId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/saveUserPlotTags',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/map/saveUserPlotTags',
     method: 'post',
     data: Data
   });
@@ -428,28 +438,25 @@ function saveUserPlotTags(Data: { list: any[]; userId: number }) {
 // 删除标绘标签
 function delUserPlot(Data: { plotId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/delUserPlot',
+    url: '/SitesVision-system/map/delUserPlot',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 由标签获取标绘信息
 function getUserPlot(Data: { userId: number; plotTagId: string }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/getUserPlot',
+    url: '/SitesVision-system/map/getUserPlot',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存标绘信息（点、线、面、圆、等时圈、文本）
 function saveUserPlot(Data: any) {
   return http.request<ResponseResult<any>>({
-    url: '/map/saveUserPlot',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/map/saveUserPlot',
     method: 'post',
     data: Data
   });
@@ -458,9 +465,9 @@ function saveUserPlot(Data: any) {
 // 获取书签列表
 function getUserBookmark(Data: { userId: number }) {
   return http.request<ResponseResult<any>>({
-    url: '/map/getUserBookmark',
+    url: '/SitesVision-system/map/getUserBookmark',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
@@ -471,9 +478,9 @@ function handleGetSiteDetail(Data: {
   latitude: number;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/mark/siteDetail',
+    url: '/planning/mark/siteDetail',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -485,19 +492,16 @@ function getPointInfo(Data: {
   cusNo: string;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/mark/getPointInfo',
+    url: '/SitesVision-system/map/getPointInfo',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存图层点信息
 function savePointInfo(Data: any) {
   return http.request<ResponseResult<number>>({
-    url: '/mark/savePointInfo',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/map/savePointInfo',
     method: 'post',
     data: Data
   });
@@ -506,9 +510,9 @@ function savePointInfo(Data: any) {
 // 删除图层点信息
 function delPointInfo(Data: { pointId: number; layerId: number }) {
   return http.request<ResponseResult<number>>({
-    url: '/mark/delPoint',
+    url: '/SitesVision-system/map/delPoint',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
@@ -518,9 +522,9 @@ function getLayersList(Data: {
   layerType: 10 | 20 | 30; // 对应点、线、面
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/getLayersList',
+    url: '/SitesVision-system/layer/getLayersList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
@@ -530,70 +534,98 @@ function getSysLayersList(Data: {
   layerType: 10 | 20 | 30; // 对应点、线、面
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/getSysLayersList',
+    url: '/SitesVision-mapdata/syslayer/getSysLayersList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
+  });
+}
+
+// 获取区域信息
+function getDistrictDataByCode(Data: { districtCode: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getDistrictDataByCode',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取商圈分析信息
+function getBusinessDataByLocation(Data: {
+  location: any;
+  provinceCode: string;
+  longitude: number;
+  latitude: number;
+  cusNo: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getBusinessDataByLocation',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取人口客流分析信息
+function getPopulationDataByLocation(Data: { location: any }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getPopulationDataByLocation',
+    method: 'post',
+    data: Data
   });
 }
 
 // 获取图层编辑-群组下拉项
 function getGroupList(Data: { cusNo: string }) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/getGroupList',
+    url: '/SitesVision-system/layer/getGroupList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
-// 获取图层编辑-自有数据下拉项
-function getSystemLayerData(Data: { layerType: 10 | 20 | 30 }) {
-  return http.request<ResponseResult<SysDataOption[]>>({
-    url: '/layers/getSystemLayerData',
-    method: 'post',
-    data: qs.stringify(Data)
+// 获取图层编辑-自有数据下拉项 Data: { layerType: 10 | 20 | 30 }
+function getSystemLayerData() {
+  return Promise.resolve({
+    code: 200,
+    data: []
   });
+  // return http.request<ResponseResult<SysDataOption[]>>({
+  //   url: '/planning/layers/getSystemLayerData',
+  //   method: 'post',
+  //   data: Data
+  // });
 }
 
 // 获取图层编辑-自有数据下拉项 (admin 编辑)
 function getSysLayersDataList(Data: { layerType: 10 | 20 | 30 }) {
   return http.request<ResponseResult<SysDataOption[]>>({
-    url: '/layers/getSysLayersDataList',
+    url: '/SitesVision-mapdata/syslayer/getSysLayersDataList',
     method: 'post',
-    data: qs.stringify(Data)
+    data: Data
   });
 }
 
 // 保存群组数据 delLayerGroup
 function saveGroupSort(Data: any[]) {
   return http.request<ResponseResult<number>>({
-    url: '/layers/saveGroupSort ',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/layer/saveGroupSort',
     method: 'post',
     data: Data
   });
 }
 
-// 删除群组 saveLayersBasicInfo
+// 删除群组
 function delLayerGroup(Data: { groupId: number }) {
   return http.request<ResponseResult<number>>({
-    url: '/layers/delLayerGroup',
-    // headers: {
-    //   'Content-Type': 'application/json;charset=UTF-8'
-    // },
+    url: '/SitesVision-system/layer/delLayerGroup',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存图层信息
 function saveLayersBasicInfo(Data: any) {
   return http.request<ResponseResult<number>>({
-    url: '/layers/saveLayersBasicInfo',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/layer/saveLayersBasicInfo',
     method: 'post',
     data: Data
   });
@@ -602,10 +634,7 @@ function saveLayersBasicInfo(Data: any) {
 // 保存图层信息(admin编辑
 function saveSysLayersInfo(Data: any) {
   return http.request<ResponseResult<number>>({
-    url: '/layers/saveSysLayersInfo',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-mapdata/syslayer/saveSysLayersInfo',
     method: 'post',
     data: Data
   });
@@ -614,9 +643,18 @@ function saveSysLayersInfo(Data: any) {
 // 删除图层
 function delLayersInfo(Data: { layerId: number }) {
   return http.request<ResponseResult<number>>({
-    url: '/layers/delLayersInfo',
+    url: '/SitesVision-system/layer/delLayersInfo',
     method: 'post',
-    params: Data
+    data: Data
+  });
+}
+
+// 删除系统图层
+function delSysLayer(Data: { layerId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-mapdata/syslayer/delSysLayer',
+    method: 'post',
+    data: Data
   });
 }
 
@@ -626,19 +664,16 @@ function getLayerAttributeInfo(Data: {
   dataCode: string | undefined;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/getLayerAttributeInfo',
+    url: '/SitesVision-system/layer/getLayerAttributeInfo',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存图层信息字段
 function saveLayerAttributeInfo(Data: any) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/saveLayerAttributeInfo',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-system/layer/saveLayerAttributeInfo',
     method: 'post',
     data: Data
   });
@@ -650,19 +685,16 @@ function getSysLayerAttributeInfo(Data: {
   dataCode: string | undefined;
 }) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/getSysLayerAttributeInfo',
+    url: '/SitesVision-mapdata/syslayer/getSysLayerAttributeInfo',
     method: 'post',
-    params: Data
+    data: Data
   });
 }
 
 // 保存图层信息字段(admin编辑)
 function saveSysLayerAttributeInfo(Data: any) {
   return http.request<ResponseResult<any>>({
-    url: '/layers/saveSysLayerAttributeInfo',
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8'
-    },
+    url: '/SitesVision-mapdata/syslayer/saveSysLayerAttributeInfo',
     method: 'post',
     data: Data
   });
@@ -671,6 +703,7 @@ function saveSysLayerAttributeInfo(Data: any) {
 export {
   login,
   dataArea,
+  addUser,
   listViewSites,
   listViewStores,
   listViewCompetitors,
@@ -729,5 +762,9 @@ export {
   saveSysLayersInfo,
   getSysLayerAttributeInfo,
   saveSysLayerAttributeInfo,
-  delUserPlot
+  delUserPlot,
+  delSysLayer,
+  getDistrictDataByCode,
+  getBusinessDataByLocation,
+  getPopulationDataByLocation
 };

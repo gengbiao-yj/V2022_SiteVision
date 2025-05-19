@@ -13,6 +13,17 @@ const routes = [
     component: () => import('@/views/Login.vue'),
     meta: {}
   },
+  /*  商圈报告
+      ------------------------------------------------ */
+  {
+    path: '/Report',
+    name: 'Report',
+    component: () => import('@/views/Map/Report/Index.vue'),
+    meta: {
+      title: 'metaTitle.mainMap',
+      requireAuth: true
+    }
+  },
   {
     path: `/Main`,
     name: `Main`,

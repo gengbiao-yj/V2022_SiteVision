@@ -65,6 +65,7 @@ export default {
     systemManagement: '系统维护',
     accountSetting: '个人信息',
     mainMap: '地图主页',
+    report: '商圈报告',
     enterpriseSettings: '企业设置',
     layerSetting: '图层设置'
   },
@@ -150,7 +151,7 @@ export default {
   // 地图
   map: {
     measureDistance: '测量直线距离',
-    measureDirections: '测量导航距离',
+    measureDirections: '测量路径距离',
     measureArea: '测量面积',
     closeMeasure: '关闭',
     markerPoint: '标注点位',

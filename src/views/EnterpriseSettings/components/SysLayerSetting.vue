@@ -4,7 +4,7 @@ import {
   getSysLayersList,
   getSysLayersDataList,
   saveSysLayersInfo,
-  delLayersInfo,
+  delSysLayer,
   dataTypeByTypeID
 } from '@/apis/user';
 import { basicStore } from '@/pinia';
@@ -152,7 +152,7 @@ const handleDeleteLayer = (id: number) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    delLayersInfo({
+    delSysLayer({
       layerId: id
     }).then(res => {
       if (res.code === 200) {
@@ -226,7 +226,7 @@ export default {
       :style="{ height: layerDisplayContainerH + 'px' }"
     >
       <div v-for="(a, j) in layerGroup" :key="j">
-        <h3>{{ a.type_Name }}</h3>
+        <h3>{{ a.typeName }}</h3>
         <el-card v-for="(e, i) in a.layerList" :key="i" shadow="hover">
           <!-- 背景图 -->
           <el-image
@@ -354,9 +354,9 @@ export default {
           <el-select v-model="layerInfo.layerCategory" style="width: 100%">
             <el-option
               v-for="item in layerCategoryList"
-              :key="item.dict_Code"
-              :label="item.type_Name"
-              :value="item.dict_Code"
+              :key="item.dictCode"
+              :label="item.typeName"
+              :value="item.dictCode"
             />
           </el-select>
         </el-form-item>
@@ -368,7 +368,7 @@ export default {
                 v-model="layerInfo.borderColor"
                 color-format="rgb"
                 show-alpha
-                :predefine="borderColorList.map(e => e.type_Name)"
+                :predefine="borderColorList.map(e => e.typeName)"
               />
             </div>
           </el-form-item>
@@ -391,7 +391,7 @@ export default {
                 v-model="layerInfo.fillColor"
                 color-format="rgb"
                 show-alpha
-                :predefine="fillColorList.map(e => e.type_Name)"
+                :predefine="fillColorList.map(e => e.typeName)"
               />
             </div>
           </el-form-item>
@@ -419,7 +419,7 @@ export default {
           <el-input v-show="false" v-model="layerInfo.icon" />
           <el-upload
             class="icon-uploader"
-            :action="`${baseURL}/layers/uploadIcon`"
+            :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
             :show-file-list="false"
             :on-success="handleAvatarSuccess"
             :before-upload="beforeAvatarUpload"
@@ -441,7 +441,7 @@ export default {
         </el-form-item>
         <el-form-item v-if="layerInfo.layerType === 10" label="图标显示比例：">
           <el-slider
-            v-model="layerInfo.displayScale"
+            v-model="layerInfo.iconDisplayScale"
             show-stops
             :max="2"
             :step="0.1"

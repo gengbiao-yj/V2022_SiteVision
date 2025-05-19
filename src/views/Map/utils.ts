@@ -2,7 +2,7 @@ import { ref, Ref, onMounted } from 'vue';
 import mapboxgl, { AnyLayer, Map, Marker } from 'mapbox-gl';
 import { basicStore } from '@/pinia';
 import { AMAP } from '@/plugin/Axios/config';
-// import { amapIP } from '@/apis/amap';
+import { amapIP } from '@/apis/amap';
 import { storage, throttle } from '@/utils';
 import { getAmapTypeList } from '@/apis/user';
 import type {
@@ -65,20 +65,7 @@ export const rasterSource = ref<
  */
 const IPPosition = async () => {
   try {
-    // const data = await amapIP();
-    const data = {
-      adcode: '320100',
-      city: '南京市',
-      info: 'OK',
-      infocode: '10000',
-      province: '江苏省',
-      rectangle: '118.4253323,31.80452471;119.050169,32.39401346',
-      status: '1',
-      centerLngLat: {
-        lng: 0,
-        lat: 0
-      }
-    };
+    const data = await amapIP();
     const rectangle = data.rectangle.split(';');
     const diagonal1 = rectangle[0].split(',');
     const diagonal2 = rectangle[1].split(',');

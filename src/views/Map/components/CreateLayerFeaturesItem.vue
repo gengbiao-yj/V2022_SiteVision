@@ -5,6 +5,7 @@ import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import type { UploadProps, FormInstance } from 'element-plus';
 import { basicStore } from '@/pinia';
 import { getRegeo } from '@/apis/amap';
+import { storage } from '@/utils';
 
 const props = defineProps({
   feature: {
@@ -59,26 +60,26 @@ const handleGetPointInfo = () => {
         }
       });
       form.value = data.data;
-      form.value.longtitude = props.feature.properties.centerPoint[0];
-      form.value.latitude = props.feature.properties.centerPoint[1];
-      form.value.createDate = new Date().toLocaleString();
-      form.value.creator = userInfo.userName;
+      form.value.Longitude = props.feature.properties.centerPoint[0];
+      form.value.Latitude = props.feature.properties.centerPoint[1];
+      form.value.CreateDate = new Date().toLocaleString();
+      form.value.Creator = userInfo.userName;
       const layerType = props.feature.properties.layerType;
       if (layerType === 30) {
-        form.value.location = props.feature.geometry.coordinates;
+        form.value.Location = props.feature.geometry.coordinates;
       }
       if (props.feature.properties.evaluationType === 1) {
         // 评估报告-等时圈类型、时间范围
-        form.value.def1 = props.feature.properties.isochronousType;
-        form.value.def2 = props.feature.properties.minutes;
+        form.value.Def1 = props.feature.properties.isochronousType;
+        form.value.Def2 = props.feature.properties.minutes;
       } else if (props.feature.properties.evaluationType === 2) {
         // 评估报告-缓冲区半径
-        form.value.def1 = props.feature.properties.radius + 'm';
+        form.value.Def1 = props.feature.properties.radius + 'm';
       }
-      if (!form.value.address) {
-        getRegeo(`${form.value.longtitude},${form.value.latitude}`).then(
+      if (!form.value.Address) {
+        getRegeo(`${form.value.Longitude},${form.value.Latitude}`).then(
           (res: any) => {
-            form.value.address = res.regeocode.formatted_address;
+            form.value.Address = res.regeocode.formatted_address;
           }
         );
       }
@@ -130,6 +131,25 @@ const handleSave = () => {
     });
 };
 
+// 查看多边形分析报告
+const handleReport = () => {
+  const reportLngLat = {
+    lng: form.value.Longitude,
+    lat: form.value.Latitude,
+    location: form.value.Location,
+    address: form.value.Address,
+    reportType: form.value.reportType
+  };
+  storage.setSession('reportLngLat', reportLngLat);
+  const ti = setTimeout(() => {
+    const _origin = window.location.href.split('/#/')[0];
+    window.open(
+      `${_origin}/#/Report?id=${form.value.ID}&layerId=${form.value.layerId}`
+    );
+    clearTimeout(ti);
+  }, 50);
+};
+
 onUnmounted(() => {
   watcher();
 });
@@ -146,6 +166,9 @@ export default {
     <el-row>
       <el-button size="small" type="primary" @click="handleSave"
         >保 存</el-button
+      >
+      <el-button size="small" style="margin-left: auto" @click="handleReport"
+        >报 告</el-button
       >
     </el-row>
     <!-- 信息表单 -->
@@ -209,7 +232,7 @@ export default {
             <el-upload
               v-if="e.colType === '449005'"
               class="icon-uploader"
-              :action="`${baseURL}/layers/uploadIcon`"
+              :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
               :disabled="e.isReadOnly === 1"
               :show-file-list="false"
               :on-success="

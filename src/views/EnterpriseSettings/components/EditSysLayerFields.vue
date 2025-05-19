@@ -109,7 +109,7 @@ const handleDelete = (row: any, index: number) => {
     fieldList.value.forEach((item, index) => {
       item.sortNo = index + 1;
       if (item.isCanEdit === 1) {
-        item.joinColName = 'def' + (index - initField.length + 1);
+        item.joinColName = 'Def' + (index - initField.length + 1);
       }
     });
   });
@@ -125,7 +125,7 @@ const handleAdd = () => {
     colType: '',
     sourceCode: null,
     joinTableName: '',
-    joinColName: 'def' + (fieldList.value.length - initField.length + 1), // def1 - def80 自定义字段，初始有6个默认字段(isCanEdit 0)
+    joinColName: 'Def' + (fieldList.value.length - initField.length + 1), // def1 - def80 自定义字段，初始有6个默认字段(isCanEdit 0)
     sortNo: fieldList.value.length + 1,
     isCanEdit: 1,
     isReadOnly: 0
@@ -224,13 +224,13 @@ export default {
               >
                 <el-option
                   v-for="item in colTypeList"
-                  :key="item.dict_Code"
-                  :label="item.type_Name"
-                  :value="item.dict_Code"
+                  :key="item.dictCode"
+                  :label="item.typeName"
+                  :value="item.dictCode"
                 />
               </el-select>
               <span v-else>{{
-                getDictLabel(colTypeList, row.colType, 'dict_Code', 'type_Name')
+                getDictLabel(colTypeList, row.colType, 'dictCode', 'typeName')
               }}</span>
             </template>
           </el-table-column>

@@ -115,6 +115,9 @@ export const handleMarkPoint = () => {
         style="display: ${_properties.styleJson.showLngLat ? '' : 'none'}"
       >
         经度：${e.lngLat.lng}，纬度：${e.lngLat.lat} 
+        <label style="margin-left: 5px;line-height: 8px; cursor: pointer">
+          <svg class="icon svg-15" aria-hidden="true" style="color: #5e5e60"><use href="#copy-one"></use></svg>
+        </label>
         <span style="margin-left: 5px;line-height: 8px;">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>
@@ -126,8 +129,32 @@ export const handleMarkPoint = () => {
       currentEditPoint.value = markers[index];
       pointClickCallback.value && pointClickCallback.value();
     };
+    // 复制经纬度
+    const handleCopyLngLat = (event: Event) => {
+      event.stopPropagation();
+      const lngLatText = `经度：${e.lngLat.lng}，纬度：${e.lngLat.lat}`;
+
+      // 使用现代 Clipboard API
+      navigator.clipboard
+        .writeText(lngLatText)
+        .then(() => {
+          ElMessage.success('复制成功！');
+          // 可以添加提示效果
+        })
+        .catch(err => {
+          // 降级方案
+          const textArea = document.createElement('textarea');
+          textArea.value = lngLatText;
+          document.body.appendChild(textArea);
+          textArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textArea);
+          ElMessage.success('复制成功！');
+        });
+    };
     // 绑定事件
     el.querySelector('span')?.addEventListener('click', delFunc);
+    el.querySelector('label')?.addEventListener('click', handleCopyLngLat);
     el.addEventListener('click', handleGetCurrentMarker);
     // 创建 marker
     const option: MarkerOptions = {
@@ -149,7 +176,7 @@ export const handleMarkPoint = () => {
 
     currentEditPoint.value = {
       properties: {
-        longtitude: e.lngLat.lng,
+        longitude: e.lngLat.lng,
         latitude: e.lngLat.lat,
         ..._properties
       },

@@ -128,7 +128,7 @@ watch(
       if (!val.properties.plotType) {
         editTextProp.value.plotType = '456005';
         editTextProp.value.userId = prop.userId;
-        editTextProp.value.longtitude = val.properties.longtitude;
+        editTextProp.value.longitude = val.properties.longitude;
         editTextProp.value.latitude = val.properties.latitude;
         editTextProp.value.plotTagId = '';
         editTextProp.value.plotName = '';
