@@ -295,6 +295,8 @@ export default {
 <style scoped lang="scss">
 .info-container {
   margin-top: 10px;
+  max-height: 100vh;
+  overflow-y: auto;
 
   &::v-deep {
     .el-form {
@@ -302,6 +304,9 @@ export default {
       margin-top: 10px;
       border-radius: 5px;
       background: #efefef9c;
+    }
+    .el-form-item--small {
+      margin-bottom: 10px;
     }
   }
 

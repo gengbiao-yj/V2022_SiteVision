@@ -109,11 +109,11 @@ const routes = [
         }
       },
       {
-        path: 'LayerWorkshop',
-        name: 'LayerWorkshop',
-        component: () => import('@/views/LayerWorkshop/Index.vue'),
+        path: 'UrbanInsight',
+        name: 'UrbanInsight',
+        component: () => import('@/views/Map/UrbanInsight/Index.vue'),
         meta: {
-          title: 'metaTitle.layerWorkshop',
+          title: 'metaTitle.urbanInsight',
           requireAuth: true
         }
       },

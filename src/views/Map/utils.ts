@@ -23,6 +23,7 @@ import type {
   Geometry,
   Position
 } from 'geojson';
+import type { ElTree } from 'element-plus';
 
 /**
  * 继承 MapBox 的 Map 类，并增加封装方法
@@ -44,10 +45,12 @@ export const maxZoom = 17.0;
 export const maxZoomCorrection = 17.4;
 export const mapLoadHandleFnc = [] as Array<Function>;
 export let layerCollection: { [key: string]: CreateImgMarkerLayer } = {}; // 图层实例合集
+export const layerVectorCollection: { [key: string]: any } = {}; // 图层实例合集
 export const layerInfoDrawer = ref<boolean>(false); // 图层fea信息展示抽屉
 export const layerInfoFeature = ref<any>({ properties: { type: 0 } }); // 图层fea信息数据
 export const MPLayerInfoDrawer = ref<boolean>(false); // 标记图层fea信息录入抽屉
 export const ReportLayerInfoDrawer = ref<boolean>(false); // 报告图层fea信息录入抽屉
+export const filterTreeRef = ref<InstanceType<typeof ElTree>>(); // 图例筛选 tree 实例
 export const rasterSource = ref<
   {
     id: number;
@@ -257,7 +260,8 @@ export function UseInitMap() {
         version: 8,
         name: 'Mapbox Streets',
         sources: _rasterSource,
-        layers: _rasterLayer
+        layers: _rasterLayer,
+        glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf' // 添加 glyphs
       },
       center: [lng, lat], // starting position [lng, lat]
       zoom: initZoom, // starting zoom

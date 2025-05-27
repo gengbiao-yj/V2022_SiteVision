@@ -124,8 +124,12 @@ const handleMASuccess = (data: any) => {
         .querySelector('span')
         ?.click();
     activeName.value === 'bufferArea' &&
-      bufferAreaDeleteMarkers[index]?._element.click();
-    activeName.value === 'custom' && MAResTips[index]?._element.click();
+      bufferAreaDeleteMarkers[index]
+        .getElement()
+        .querySelector('span')
+        ?.click();
+    activeName.value === 'custom' &&
+      MAResTips[index].getElement().querySelector('span')?.click();
     const layerId = data.layerId + '';
     // 更新点位图层
     if (!layerCollection[layerId]) {
@@ -167,7 +171,7 @@ const handleMASuccess = (data: any) => {
     layerCollection[layerId].features.push({
       type: 'Feature',
       properties: {
-        id: data.id,
+        id: data.ID,
         layerId,
         avg: 10,
         // icon: layerId, // 由图层id注册的图片
@@ -176,13 +180,13 @@ const handleMASuccess = (data: any) => {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: data.location ? JSON.parse(data.location) : []
+        coordinates: data.Location ? JSON.parse(data.Location) : []
       }
     });
     layerCollection[layerId + 'line'].features.push({
       type: 'Feature',
       properties: {
-        id: data.id,
+        id: data.ID,
         layerId,
         avg: 10,
         // icon: layerId, // 由图层id注册的图片
@@ -191,7 +195,7 @@ const handleMASuccess = (data: any) => {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: data.location ? JSON.parse(data.location) : []
+        coordinates: data.Location ? JSON.parse(data.Location) : []
       }
     });
     layerCollection[layerId]?.changeFeatures();
@@ -201,7 +205,7 @@ const handleMASuccess = (data: any) => {
 
 // 处理关闭
 const handleClose = () => {
-  activeName.value = '';
+  // activeName.value = '';
   emit('close');
 };
 

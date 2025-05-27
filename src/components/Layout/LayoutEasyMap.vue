@@ -86,7 +86,7 @@ export default {
                 <span class="user-name">{{ userName }}</span>
               </div>
               <div class="user-option-list">
-                <!-- 个人信息 -->
+                <!-- 账号管理 -->
                 <div
                   v-pageAuth="'Personal'"
                   @click.stop="router.push('/Main/AccountSetting')"
@@ -94,7 +94,7 @@ export default {
                   <User class="svg-16" />
                   <span>{{ $t(`system.personInfo`) }}</span>
                 </div>
-                <!-- 企业设置 -->
+                <!-- 数据管理 -->
                 <div
                   v-pageAuth="'EnterpriseSetting'"
                   @click.stop="router.push('/Main/EnterpriseSettings')"
@@ -102,14 +102,13 @@ export default {
                   <OfficeBuilding class="svg-16" />
                   <span>{{ $t(`SMS.dataManagement`) }}</span>
                 </div>
-                <!-- 图层工坊（新方案：挪到企业设置里） -->
+                <!-- 系统设置 -->
                 <div
-                  v-if="false"
-                  v-pageAuth="'LayerWorkshop'"
-                  @click.stop="router.push('/Main/LayerWorkshop')"
+                  v-pageAuth="'SystemSetting'"
+                  @click.stop="router.push('/Main/SystemManagement')"
                 >
-                  <Files class="svg-16" />
-                  <span>{{ $t(`SMS.layerWorkshop`) }}</span>
+                  <Setting class="svg-16" />
+                  <span>{{ $t(`system.title`) }}</span>
                 </div>
                 <!-- 退出系统 -->
                 <div @click="quitSystem">

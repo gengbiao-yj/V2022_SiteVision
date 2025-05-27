@@ -700,6 +700,89 @@ function saveSysLayerAttributeInfo(Data: any) {
   });
 }
 
+// 系统设置》客户管理- 获取列表
+function getCustomerList(Data: { param: string; pageSize: any; pageNum: any }) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/customer/getCustomerList',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》客户管理- 获取品牌下拉项
+function getBrandList() {
+  return http.request<ResponseResult<Array<Dictionary>>>({
+    url: '/SitesVision-mapdata/dictionary/getBrandList',
+    method: 'post'
+  });
+}
+
+// 系统设置》客户管理- 保存客户信息
+function saveCustomerInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/saveCustomerInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》客户管理- 客户信息变更确认
+function settingCustomerDuration(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/settingCustomerDuration',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》客户管理- 客户信息禁用启用
+function disableOrEnableCustomer(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/disableOrEnableCustomer',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》账号管理- 获取列表
+function getCustomerAccountList(Data: {
+  cusNo: string;
+  cusType: string;
+  startDate: string;
+  endDate: string;
+  userName: string;
+  pageSize: any;
+  pageNum: any;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/customer/getCustomerAccountList',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》账户- 账户信息禁用启用
+function disableOrEnableCustomerAccount(Data: { userId: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/disableOrEnableCustomerAccount',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 系统设置》账户- 账户信息重置密码
+function resetCusPassword(Data: { userId: number; newPwd: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/resetCusPassword',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -766,5 +849,13 @@ export {
   delSysLayer,
   getDistrictDataByCode,
   getBusinessDataByLocation,
-  getPopulationDataByLocation
+  getPopulationDataByLocation,
+  getCustomerList,
+  getBrandList,
+  saveCustomerInfo,
+  settingCustomerDuration,
+  disableOrEnableCustomer,
+  getCustomerAccountList,
+  disableOrEnableCustomerAccount,
+  resetCusPassword
 };

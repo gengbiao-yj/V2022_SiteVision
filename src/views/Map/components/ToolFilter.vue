@@ -30,7 +30,6 @@ const list = reactive<any[]>([]); // 搜索出来的数据列表
 const handleClick = () => {
   list.length = 0;
 };
-
 // 获取搜索配置数据
 const handleGetSearchConfig = () => {
   getSearchConfig({
@@ -416,7 +415,6 @@ export default {
     <el-input
       v-model="keyWord"
       placeholder="回车搜索"
-      prefix-icon="Search"
       style="width: 100%"
       size="small"
       @keydown.enter="searchTable"
@@ -431,6 +429,11 @@ export default {
           /></el-icon>
           <el-icon v-else class="el-input__icon"><EditPen /></el-icon>
         </transition>
+      </template>
+      <template #prefix>
+        <el-icon class="el-input__icon cur-pointer" @click="searchTable"
+          ><Search
+        /></el-icon>
       </template>
     </el-input>
     <div class="data-list-container">

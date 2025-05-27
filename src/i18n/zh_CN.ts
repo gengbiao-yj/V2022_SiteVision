@@ -40,7 +40,8 @@ export default {
     cityMaintenance: '城市维护',
     cometitorMaintenance: '竞品维护',
     reportStatistics: '报告统计',
-    logStatistics: '日志统计'
+    logStatistics: '日志统计',
+    customerManagement: '客户管理'
   },
   // 菜单栏 | 企业驾驶舱，对应语言
   masterStation: {
@@ -48,6 +49,7 @@ export default {
   },
   // 菜单栏 | 企业设置，对应语言
   enterpriseSet: {
+    enterpriseInfo: '企业信息',
     dictionary: '数据字典',
     dictionaryVal: '字典值',
     editDictionary: '编辑字典',
@@ -67,6 +69,7 @@ export default {
     mainMap: '地图主页',
     report: '商圈报告',
     enterpriseSettings: '企业设置',
+    urbanInsight: '城市洞察',
     layerSetting: '图层设置'
   },
   // 按钮/开关文字对应语言

@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {
   map,
+  filterTreeRef,
   CreateLineLayer,
   CreateCycleLayer,
   CreateFillLayer,
@@ -9,7 +10,6 @@ import {
   layerCollection,
   MPLayerInfoDrawer,
   layerInfoDrawer,
-  layerInfoFeature,
   startZoom,
   ReportLayerInfoDrawer
 } from '@/views/Map/utils';
@@ -30,6 +30,21 @@ const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
 const layerId = ref<number>(0); // 选中标记的图层id
 const MarkerFeature = ref<any>({}); // 标注图层点击后获取的fea信息
+
+// 递归找出树形列表某个节点的数据
+const getNode = (layerId: string, treeData: any[]) => {
+  for (let i = 0; i < treeData.length; i++) {
+    const node = treeData[i];
+    if (node.layerId === parseInt(layerId)) {
+      return node;
+    } else if (node.children && node.children.length > 0) {
+      const result = getNode(layerId, node.children);
+      if (result) {
+        return result;
+      }
+    }
+  }
+};
 
 /**
  * 选择标注工具
@@ -204,46 +219,14 @@ const handleMPSuccess = (data: any) => {
     MPTooltips[index]?._element.click();
     const layerId = data.layerId + '';
     // 更新点位图层
-    if (!layerCollection[layerId]) {
-      // 未创建图层则先行创建
-      layerCollection[layerId] = new CreateImgMarkerLayer(
-        layerId,
-        { 'icon-opacity': 1 },
-        '', // 不指定图层统一icon，由点位 Feature 数据自定义icon
-        0.5
-      );
-      map.value.on('mouseenter', [layerId], () => {
-        map.value.setCursor('pointer');
-      });
-      map.value.on('mouseleave', [layerId], () => {
-        map.value.setCursor('');
-      });
-      // 点击打开点位详情弹窗
-      map.value.on('click', layerId, (e: any) => {
-        layerInfoFeature.value = e.features[0];
-        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-        MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
-        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-      });
-    }
-    layerCollection[layerId].features.push({
-      type: 'Feature',
-      properties: {
-        id: data.id,
-        layerId,
-        avg: 10,
-        icon: layerId, // 由图层id注册的图片
-        layerType: data.layerType,
-        sourceData: data
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: [data.Longitude, data.Latitude]
-      }
-    });
-    layerCollection[layerId]?.changeFeatures();
+    const treeNode = getNode(layerId, filterTreeRef.value?.data);
+    filterTreeRef.value!.setChecked(treeNode.id, false, true);
+    const ti = setTimeout(() => {
+      filterTreeRef.value!.setChecked(treeNode.id, true, true);
+      clearTimeout(ti);
+    }, 50);
     // 添加可视属性 marker 标签
-    if (Array.isArray(data.attributeList) && data.attributeList.length) {
+    if (Array.isArray(data.attributeList) && data.attributeList.length > 200) {
       let tagMarker;
       const ele = document.createElement('div');
       ele.setAttribute('class', 'pointer-layer-remark');
@@ -702,74 +685,12 @@ const handleMASuccess = (data: any) => {
     MAResTips[index]?._element.click();
     const layerId = data.layerId + '';
     // 更新点位图层
-    if (!layerCollection[layerId]) {
-      // 未创建图层则先行创建
-      layerCollection[layerId + 'line'] = new CreateLineLayer(
-        layerId + 'line',
-        {
-          'line-color': data.borderColor || '#ff0000',
-          'line-width': data.borderThickness || 1,
-          'line-dasharray': [5, data.borderLine === 'line' ? 0 : 5]
-        },
-        'backgroundLayer'
-      );
-      layerCollection[layerId] = new CreateFillLayer(
-        layerId,
-        {
-          'fill-color': data.fillColor || '#ff0000'
-        },
-        'backgroundLayer'
-      );
-      map.value.on('mouseenter', [layerId], () => {
-        map.value.setCursor('pointer');
-      });
-      map.value.on('mouseleave', [layerId], () => {
-        map.value.setCursor('');
-      });
-      // 点击打开点位详情弹窗
-      map.value.on('click', layerId, (e: any) => {
-        const centerPoint = calculateCenter(
-          e.features[0].geometry.coordinates[0]
-        ) as any;
-        layerInfoFeature.value = e.features[0];
-        layerInfoFeature.value.properties.centerPoint = centerPoint;
-        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-      });
-    }
-    layerCollection[layerId].features.push({
-      type: 'Feature',
-      properties: {
-        id: data.id,
-        layerId,
-        avg: 10,
-        // icon: layerId, // 由图层id注册的图片
-        layerType: data.layerType,
-        sourceData: data
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: data.location ? JSON.parse(data.location) : []
-      }
-    });
-    layerCollection[layerId + 'line'].features.push({
-      type: 'Feature',
-      properties: {
-        id: data.id,
-        layerId,
-        avg: 10,
-        // icon: layerId, // 由图层id注册的图片
-        layerType: data.layerType,
-        sourceData: data
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: data.location ? JSON.parse(data.location) : []
-      }
-    });
-    layerCollection[layerId]?.changeFeatures();
-    layerCollection[layerId + 'line']?.changeFeatures();
+    const treeNode = getNode(layerId, filterTreeRef.value?.data);
+    filterTreeRef.value!.setChecked(treeNode.id, false, true);
+    const ti = setTimeout(() => {
+      filterTreeRef.value!.setChecked(treeNode.id, true, true);
+      clearTimeout(ti);
+    }, 50);
   }
 };
 /*  标注多边形结束

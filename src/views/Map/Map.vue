@@ -9,6 +9,7 @@ import {
 import { busOn } from '@/utils/hooks';
 import toolNav from '@/views/Map/components/ToolNav.vue';
 import toolBox from '@/views/Map/components/ToolBox.vue';
+import ToolIcon from '@/views/Map/components/ToolIcon.vue';
 import toolLoactionOrigin from '@/views/Map/components/ToolLoactionOrigin.vue';
 import toolChangeStyle from '@/views/Map/components/ToolChangeStyle.vue';
 import toolMeasure from '@/views/Map/components/ToolMeasure.vue';
@@ -25,6 +26,7 @@ import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.
 
 const systemSettings = ref(basicStore.systemParams);
 const { map, mapContainer } = UseInitMap();
+const router = useRouter();
 /*  菜单折叠展开，变更地图尺寸
 ------------------------------------------------ */
 busOn('menuCollapse', (param: boolean) => {
@@ -191,6 +193,15 @@ export default {
         <tool-create-report @close="onClose" />
       </template>
     </toolBox>
+    <!-- 城市洞察 -->
+    <toolIcon
+      tooltip="城市洞察"
+      svg="#city-one"
+      :top="245"
+      striangle="left-top"
+      @toolClick="router.push({ name: 'UrbanInsight' })"
+    >
+    </toolIcon>
     <!-- 图例筛选 -->
     <toolBox
       ref="layerFilter"

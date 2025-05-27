@@ -29,12 +29,6 @@ export default {
 
 <template>
   <div class="info-box">
-    <div class="title mg-b-15">
-      <div class="left">
-        <OfficeBuilding class="svg-14 mg-r-5" />
-        <span class="ft-s-13 ft-w-6">企业信息</span>
-      </div>
-    </div>
     <div class="content">
       <el-form
         label-position="left"
@@ -46,7 +40,14 @@ export default {
           <div class="tx-align-r w-100">{{ info.cusName }}</div>
         </el-form-item>
         <el-form-item label="状态：">
-          <div class="tx-align-r w-100">{{ info.statusName }}</div>
+          <div class="tx-align-r w-100">
+            {{ info.statusName
+            }}{{
+              info.becomeDueDate
+                ? '（到期时间：' + info.becomeDueDate + '）'
+                : ''
+            }}
+          </div>
         </el-form-item>
         <el-form-item label="行业：">
           <div class="tx-align-r w-100">{{ info.busCodeName }}</div>
@@ -65,16 +66,6 @@ export default {
 <style scoped lang="scss">
 .info-box {
   padding: 5px 8px;
-  .title {
-    @include box-size(100%, 35px);
-    @include flex(row, space-between, center);
-    border-bottom: 0.8px solid #dedede;
-
-    > .left {
-      @include flex(row, center, center);
-    }
-  }
-
   .footer {
     @include flex(row, flex-end, center);
     height: 45px;

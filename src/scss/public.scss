@@ -1,6 +1,10 @@
 :focus {
   outline: none;
 }
+
+.el-date-editor .el-input__wrapper {
+  width: 100%;
+}
 /*  引入文件
 ------------------------------------------------ */
 @import 'public/color';

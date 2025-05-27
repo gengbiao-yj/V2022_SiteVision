@@ -1,16 +1,14 @@
 <!-- 系统维护 -->
 <script lang="ts" setup>
-import CompanyMaintain from '@/views/SystemManagement/components/CompanyMaintain.vue';
-import BrandMaintenance from '@/views/SystemManagement/components/BrandMaintenance.vue';
-import LayerMaintenance from '@/views/SystemManagement/components/LayerMaintenance.vue';
-import CityMaintenance from '@/views/SystemManagement/components/CityMaintenance.vue';
-import { getCompanyInfo } from '@/apis/user';
+import SysLayerSetting from '@/views/EnterpriseSettings/components/SysLayerSetting.vue';
+import CustomerManagement from '@/views/SystemManagement/components/CustomerManagement.vue';
+import AccountManagement from '@/views/SystemManagement/components/AccountManagement.vue';
 import { basicStore } from '@/pinia';
 
+const systemSettings = ref(basicStore.systemParams);
 // 侧边菜单栏展开、折叠
 const isAsideCollapse = ref(false);
 const arg = [0, 160, 0];
-
 // 侧边菜单项选中样式过渡
 const tag = ref() as _HTMLDivElement;
 const asideMenu = ref() as _HTMLDivElement;
@@ -24,36 +22,16 @@ const asideMenuChange = (i: number) => {
 };
 
 // 子组件集合
-const isComponent = [
-  CompanyMaintain,
-  BrandMaintenance,
-  null,
-  null,
-  null,
-  LayerMaintenance,
-  CityMaintenance
-];
+const isComponent = [SysLayerSetting, CustomerManagement, AccountManagement];
 
-/*  获取企业、品牌信息
------------------------------------------------- */
-const userInfo = basicStore.userInfo;
-const companyInfo = ref<CompanyInfo>(); // 企业信息
-const brandList = ref<Array<BrandInfo>>(); // 品牌信息
-
-const init = async () => {
-  try {
-    const { data, code } = await getCompanyInfo({
-      cusNo: userInfo.cusNo
-    });
-    if (code === 200) {
-      companyInfo.value = data.companyInfo;
-      brandList.value = data.brandList;
-    }
-  } catch (e) {
-    console.log(e);
-  }
+// 客户查看所属账号传参
+const cusNo = ref('');
+const cusName = ref('');
+const handleCheckCusAccount = (cus: any) => {
+  cusNo.value = cus.cusNo;
+  cusName.value = cus.cusName;
+  asideMenuChange(2);
 };
-init();
 </script>
 <script lang="ts">
 export default {
@@ -70,70 +48,35 @@ export default {
         :class="{ 'aside-collapse': isAsideCollapse }"
       >
         <ul ref="asideMenu" class="aside-menu">
+          <!--  v-pageAuth="'BuiltInLayer'"-->
           <li @click="asideMenuChange(0)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 0 }">{{
-              $t(`SMS.enterpriseInfo`)
+              $t(`enterpriseSet.builtInLayer`)
             }}</span>
           </li>
           <li @click="asideMenuChange(1)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 1 }">{{
-              $t(`SMS.brandMaintenance`)
+              $t(`SMS.customerManagement`)
             }}</span>
           </li>
           <li @click="asideMenuChange(2)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 2 }">{{
-              $t(`SMS.userMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(3)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 3 }">{{
-              $t(`SMS.dataMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(4)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 4 }">{{
-              $t(`SMS.fieldMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(5)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 5 }">{{
-              $t(`SMS.layerMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(6)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 6 }">{{
-              $t(`SMS.cityMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(7)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 7 }">{{
-              $t(`SMS.cometitorMaintenance`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(8)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 8 }">{{
-              $t(`SMS.reportStatistics`)
-            }}</span>
-          </li>
-          <li @click="asideMenuChange(9)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 9 }">{{
-              $t(`SMS.logStatistics`)
+              $t(`system.personInfo`)
             }}</span>
           </li>
           <li ref="tag"></li>
         </ul>
       </div>
-      <div class="content-main">
+      <div
+        class="content-main"
+        :style="{
+          '--offset-left':
+            systemSettings.layoutType === 'EasyMap' ? '50px' : '0px'
+        }"
+      >
         <!-- content-aside 侧边工具栏展开折叠按钮 -->
         <svg
           v-rotateY:180="isAsideCollapse"
@@ -147,10 +90,9 @@ export default {
         <transition name="inOut" mode="out-in" appear>
           <component
             :is="isComponent[manageType]"
-            :company-info="companyInfo"
-            :brand-list="brandList"
-            :cus-no="userInfo.cusNo"
-            @on-success="init"
+            :cus-no="cusNo"
+            :cus-name="cusName"
+            @checkCusAccount="handleCheckCusAccount"
           />
         </transition>
       </div>
@@ -209,6 +151,7 @@ export default {
 
     .content-main {
       height: 100%;
+      width: calc(100vw - 175px - var(--offset-left));
       margin-left: 5px;
       flex: 1;
       position: relative;

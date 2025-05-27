@@ -86,10 +86,12 @@ const dataURLToBlob = (dataurl: string) => {
 const downloadReport = () => {
   printing.value = true;
   const ti = setTimeout(() => {
-    let canvasID = document.getElementById('imageWrapper'); //this.$refs.imageWrapper//document.body
+    let canvasID = document.getElementById('imageWrapper');
+    const width = canvasID.clientWidth;
+    const offsetX = (window.screen.availWidth - width) / 2;
     let a = document.createElement('a');
     html2canvas(canvasID, {
-      x: 0,
+      x: -offsetX,
       y: 0,
       width: window.screen.availWidth, //canvasID.clientWidth,
       height: canvasID.clientHeight,

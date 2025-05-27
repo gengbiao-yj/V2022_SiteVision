@@ -3,8 +3,7 @@
 import DictionaryList from '@/views/EnterpriseSettings/components/DictionaryList.vue';
 import DictionaryValueList from '@/views/EnterpriseSettings/components/DictionaryValueList.vue';
 import LayerSetting from '@/views/EnterpriseSettings/components/LayerSetting.vue';
-import SysLayerSetting from '@/views/EnterpriseSettings/components/SysLayerSetting.vue';
-import { getCompanyInfo } from '@/apis/user';
+import EnterpriseSet from '@/views/EnterpriseSettings/components/EnterpriseSet.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -26,32 +25,11 @@ const asideMenuChange = (i: number) => {
 
 // 子组件集合
 const isComponent = [
+  EnterpriseSet,
   DictionaryList,
   DictionaryValueList,
-  LayerSetting,
-  SysLayerSetting
+  LayerSetting
 ];
-
-/*  获取企业、品牌信息
------------------------------------------------- */
-const userInfo = basicStore.userInfo;
-const companyInfo = ref<CompanyInfo>(); // 企业信息
-const brandList = ref<Array<BrandInfo>>(); // 品牌信息
-
-const init = async () => {
-  try {
-    const { data, code } = await getCompanyInfo({
-      cusNo: userInfo.cusNo
-    });
-    if (code === 200) {
-      companyInfo.value = data.companyInfo;
-      brandList.value = data.brandList;
-    }
-  } catch (e) {
-    console.log(e);
-  }
-};
-init();
 </script>
 <script lang="ts">
 export default {
@@ -68,28 +46,32 @@ export default {
         :class="{ 'aside-collapse': isAsideCollapse }"
       >
         <ul ref="asideMenu" class="aside-menu">
-          <li v-pageAuth="'Dictionary'" @click="asideMenuChange(0)">
+          <!--  v-pageAuth="'Dictionary'"-->
+          <li @click="asideMenuChange(0)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 0 }">{{
+              $t(`enterpriseSet.enterpriseInfo`)
+            }}</span>
+          </li>
+          <!--  v-pageAuth="'Dictionary'"-->
+          <li @click="asideMenuChange(1)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 1 }">{{
               $t(`enterpriseSet.dictionary`)
             }}</span>
           </li>
-          <li v-pageAuth="'DictionaryData'" @click="asideMenuChange(1)">
+          <!--  v-pageAuth="'DictionaryData'"-->
+          <li @click="asideMenuChange(2)">
             <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 1 }">{{
+            <span :class="{ 'primary-color': manageType === 2 }">{{
               $t(`enterpriseSet.dictionaryVal`)
             }}</span>
           </li>
-          <li v-pageAuth="'LayerWorkshop'" @click="asideMenuChange(2)">
-            <SetUp class="svg-16" />
-            <span :class="{ 'primary-color': manageType === 2 }">{{
-              $t(`enterpriseSet.layerWorkshop`)
-            }}</span>
-          </li>
-          <li v-pageAuth="'BuiltInLayer'" @click="asideMenuChange(3)">
+          <!--  v-pageAuth="'LayerWorkshop'"-->
+          <li @click="asideMenuChange(3)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 3 }">{{
-              $t(`enterpriseSet.builtInLayer`)
+              $t(`enterpriseSet.layerWorkshop`)
             }}</span>
           </li>
           <li ref="tag"></li>
@@ -113,13 +95,7 @@ export default {
         </svg>
         <!-- 企业设置项 -->
         <transition name="inOut" mode="out-in" appear>
-          <component
-            :is="isComponent[manageType]"
-            :company-info="companyInfo"
-            :brand-list="brandList"
-            :cus-no="userInfo.cusNo"
-            @on-success="init"
-          />
+          <component :is="isComponent[manageType]" />
         </transition>
       </div>
     </div>

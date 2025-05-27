@@ -39,13 +39,12 @@ watch(
   () => prop.visible,
   val => {
     if (!val) {
-      clearAll();
       measure.value = '';
-      disabled.value = true;
+      // disabled.value = true;
       startDelete.value = false;
     } else {
-      plotTagCheckList.value = plotTagList.value.map(e => e.id);
-      handleCheckedPlotTagChange();
+      // plotTagCheckList.value = plotTagList.value.map(e => e.id);
+      // handleCheckedPlotTagChange();
     }
   }
 );
@@ -228,6 +227,11 @@ const deletePlot = () => {
 // 标绘功能开关
 const handlePlottingSwitch = () => {
   disabled.value = !disabled.value;
+  disabled.value && clearAll();
+  if (!disabled.value) {
+    plotTagCheckList.value = plotTagList.value.map(e => e.id);
+    handleCheckedPlotTagChange();
+  }
   measure.value = '';
 };
 
@@ -463,6 +467,7 @@ export default {
     </el-tooltip>
     <!-- 全部清除 -->
     <el-tooltip
+      v-if="false"
       effect="dark"
       :content="$t('map.clearAll')"
       placement="top-start"

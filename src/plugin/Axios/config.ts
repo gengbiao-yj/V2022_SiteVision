@@ -31,6 +31,7 @@ export const AMAP = {
   //高德矢量+路网+标注
   AMAP_VECTORNROAD:
     // 'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&scl=1&style=7&x={x}&y={y}&z={z}',
+    // 'https://webrd08.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
     'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
   //高德标注+路网
   AMAP_ROAD:
