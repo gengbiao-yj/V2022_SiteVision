@@ -140,11 +140,18 @@ const checkedTableColumn = reactive({
 const stripe = ref(false);
 
 // 编辑字典
+const dictionaryName = ref('');
 const editRow = ref({}) as Ref<DictionaryItem>;
 const isEdit = ref(false);
 const editDialog = ref(false);
 const custDistList = ref<Array<DictionaryItem>>([]); // 表格数据
 const handleEdit = async (row: any) => {
+  const dictionary = activeTab.value;
+  const item = dictionaryTypeList.find(a => a.code === dictionary);
+  if (item) {
+    dictionaryName.value = item.name;
+  }
+
   editRow.value = JSON.parse(JSON.stringify(row));
   editRow.value.joinCode = editRow.value.joinCode
     ? editRow.value.joinCode.split(',')
@@ -162,6 +169,12 @@ const handleEdit = async (row: any) => {
   }
 };
 const handleAdd = async () => {
+  const dictionary = activeTab.value;
+  const item = dictionaryTypeList.find(a => a.code === dictionary);
+  if (item) {
+    dictionaryName.value = item.name;
+  }
+
   editRow.value = {
     cusNo: userInfo.cusNo || '',
     dictCode: '',
@@ -424,6 +437,9 @@ export default {
         label-width="100px"
         label-position="left"
       >
+        <el-form-item label="字典名">
+          <el-input v-model="dictionaryName" readonly placeholder=" " />
+        </el-form-item>
         <el-form-item label="排序号">
           <el-input v-model="editRow.sortNo" placeholder=" " type="number" />
         </el-form-item>

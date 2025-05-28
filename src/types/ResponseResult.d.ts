@@ -8,6 +8,7 @@
 declare interface ResponseResult<T> {
   code: number;
   message: string;
+  messageCn: string;
   data: T;
 }
 

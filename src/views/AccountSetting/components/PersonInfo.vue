@@ -108,17 +108,17 @@ const savePasswordInfo = async () => {
     try {
       const res = await passwordRulesRef.value.validate();
       if (res) {
-        const { code, message } = await changPwd({
+        const { code, messageCn } = await changPwd({
           cusNo: basicStore.userInfo.cusNo,
           loginName: basicStore.userInfo.loginName,
           newPwd: MD5(passwordInfo.newPassword.trim()),
           pwd: MD5(passwordInfo.oldPassword.trim())
         });
         if (code === 200) {
-          ElMessage.success(message);
+          ElMessage.success(messageCn);
           passwordSwitch.value = false;
         } else {
-          ElMessage.error('修改失败');
+          ElMessage.error(messageCn);
         }
       }
     } catch (e) {

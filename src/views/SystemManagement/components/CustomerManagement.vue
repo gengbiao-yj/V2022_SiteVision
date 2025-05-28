@@ -9,15 +9,34 @@ import {
   disableOrEnableCustomer
 } from '@/apis/user';
 import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, type FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import type { Ref } from 'vue';
 import MD5 from 'js-md5';
 import type { FormInstance } from 'element-plus';
 
 const editFormRef = ref<FormInstance>();
-const rules = reactive({
-  pwd: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+const rules = reactive<FormRules>({
+  pwd: [
+    {
+      required: true,
+      trigger: 'blur',
+      validator: (rule, value, callback) => {
+        // 校验密码6-16位，包含数字和字母
+        const isPassword = (password: any) => {
+          const reg = /^(?=.*[0-9])(?=.*[a-zA-Z]).{6,16}$/;
+          return reg.test(password);
+        };
+        if (!value) {
+          callback(new Error('请输入密码'));
+        } else if (!isPassword(value)) {
+          callback(new Error('请输入符合规则的密码：6-16位包含数字和字母'));
+        } else {
+          callback();
+        }
+      }
+    }
+  ],
   manageAccount: [{ required: true, message: '请填选内容', trigger: 'blur' }],
   becomeDueDate: [{ required: true, message: '请填选内容', trigger: 'blur' }],
   openingDate: [{ required: true, message: '请填选内容', trigger: 'blur' }],
@@ -323,14 +342,9 @@ export default {
               </transition>
             </template>
           </el-input>
-          <el-button
-            v-btnAuth="['Dictionary', 'Create']"
-            class="mg-l-10 mg-b-2"
-            size="small"
-            @click="handleAdd"
-          >
+          <el-button class="mg-l-10 mg-b-2" size="small" @click="handleAdd">
             <template #icon>
-              <Add />
+              <Plus />
             </template>
             {{ $t(`btnSwitch.btnAdd`) }}
           </el-button>
@@ -534,6 +548,7 @@ export default {
                 v-model="editRow.cusBrand"
                 style="width: 100%"
                 clearable
+                filterable
                 multiple
               >
                 <el-option
@@ -600,7 +615,10 @@ export default {
           </el-col>
           <el-col :span="8">
             <el-form-item label="管理密码" prop="pwd">
-              <el-input v-model="editRow.pwd" placeholder=" " show-password />
+              <el-input
+                v-model="editRow.pwd"
+                placeholder="密码：6-16位包含数字和字母"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="16">

@@ -251,8 +251,9 @@ const handelGetLayerList = (list: NodeType[][]) => {
       map.value.addSource('sv-layerSource' + groupId, {
         type: 'vector',
         tiles: [
-          `${baseURL}/SitesVision-system/map/vector/tile/${layerIdsStr}/{z}/{x}/{y}.pbf`
-        ]
+          `${baseURL}/SitesVision-system/map/vector/tile/${userInfo.userId}/${layerIdsStr}/{z}/{x}/{y}.pbf`
+        ],
+        promoteId: 'id'
       });
       // 更新source（依据groupId+layerId划分，每个图层一个source）
       // layerIds.forEach(layerId => {
@@ -305,20 +306,76 @@ const handleCreatePointerLayer = (
       'icon-size': treeNode.iconDisplayScale || 0.5,
       'icon-offset': [0, -20],
       'icon-allow-overlap': true,
-      // 'text-field': ['get', 'attributes'], // 从数据中获取可是属性内容（后台已拼接好）
-      'text-field': ['get', 'id'], // 从数据中获取可是属性内容（后台已拼接好）
+      'text-field': ['get', 'attributes'], // 从数据中获取可是属性内容（后台已拼接好）
       'text-size': 12,
       'text-offset': [0, 2.5], // 调整文本位置
-      'text-anchor': 'bottom' // 文本锚点
+      'text-anchor': 'bottom', // 文本锚点
+      'text-allow-overlap': true // 允许文字重叠
     },
     paint: {
       'text-color': '#000', // 文本颜色
       'text-halo-color': '#fff', // 光晕颜色
-      'text-halo-width': 2 // 光晕宽度
+      'text-halo-width': 2, // 光晕宽度
+      'icon-halo-color': '#ff1a1a',
+      'icon-opacity': [
+        'case',
+        ['boolean', ['feature-state', 'hover'], false],
+        1.5, // 悬停状态放大
+        1 // 默认大小
+      ],
+      'text-opacity': [
+        'case',
+        ['boolean', ['feature-state', 'hover'], false],
+        1.5,
+        1
+      ]
     },
     minzoom: treeNode.zoomLevelMin || 3,
     maxzoom: treeNode.zoomLevelMax || 18
   });
+
+  // 2. 添加交互事件
+  map.value.on('mouseenter', `${layerId}`, e => {
+    if (e.features && e.features.length > 0) {
+      // 设置当前悬停feature的状态
+      map.value.setFeatureState(
+        {
+          source: 'sv-layerSource' + groupId,
+          sourceLayer: `${layerId}`,
+          id: e.features[0].properties.id
+        },
+        { hover: true }
+      );
+    }
+  });
+  map.value.on('mouseleave', `${layerId}`, e => {
+    // 获取鼠标最后位置
+    const features = map.value.queryRenderedFeatures(
+      [
+        [e.point.x - 7, e.point.y - 7],
+        [e.point.x + 7, e.point.y + 7]
+      ],
+      {
+        layers: [`${layerId}`]
+      }
+    );
+    if (features && features.length > 0) {
+      // 移出时重置所有feature状态
+      features.forEach((feature: any) => {
+        feature &&
+          feature.properties &&
+          map.value.setFeatureState(
+            {
+              source: 'sv-layerSource' + groupId,
+              sourceLayer: `${layerId}`,
+              id: feature.properties.id
+            },
+            { hover: false }
+          );
+      });
+    }
+  });
+
   // 创建、收集图层，增加鼠标手势
   if (layerVectorCollection[layerId]) {
     map.value.on('mouseenter', [layerId], () => {

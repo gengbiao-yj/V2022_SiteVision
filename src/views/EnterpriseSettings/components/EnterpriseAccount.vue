@@ -8,7 +8,7 @@ import {
 } from '@/apis/user';
 import { basicStore } from '@/pinia';
 import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import MD5 from 'js-md5';
 const { t: $t } = useI18n();
@@ -18,6 +18,72 @@ const userInfo = basicStore.getUserInfo();
 const total = ref(0);
 const loading = ref(false); // 加载动画
 const tableData = reactive<Array<Dictionary>>([]); // 表格数据
+const editFormRef = ref<FormInstance>();
+const pwdFormRef = ref<FormInstance>();
+const rules = reactive<FormRules>({
+  pwd: [
+    {
+      required: true,
+      trigger: 'blur',
+      validator: (rule, value, callback) => {
+        // 校验密码6-16位，包含数字和字母
+        const isPassword = (password: any) => {
+          const reg = /^(?=.*[0-9])(?=.*[a-zA-Z]).{6,16}$/;
+          return reg.test(password);
+        };
+        if (!value) {
+          callback(new Error('请输入密码'));
+        } else if (!isPassword(value)) {
+          callback(new Error('请输入符合规则的密码：6-16位包含数字和字母'));
+        } else {
+          callback();
+        }
+      }
+    }
+  ],
+  newPwd: [
+    {
+      required: true,
+      trigger: 'blur',
+      validator: (rule, value, callback) => {
+        // 校验密码6-16位，包含数字和字母
+        const isPassword = (password: any) => {
+          const reg = /^(?=.*[0-9])(?=.*[a-zA-Z]).{6,16}$/;
+          return reg.test(password);
+        };
+        if (!value) {
+          callback(new Error('请输入密码'));
+        } else if (!isPassword(value)) {
+          callback(new Error('请输入符合规则的密码：6-16位包含数字和字母'));
+        } else {
+          callback();
+        }
+      }
+    }
+  ],
+  userName: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  loginName: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  phone: [
+    {
+      required: true,
+      trigger: 'blur',
+      validator: (rule, value, callback) => {
+        // 校验手机号
+        const isPhone = (phone: any) => {
+          const reg = /^1[3-9][0-9]{9}$/;
+          return reg.test(phone);
+        };
+        if (!value) {
+          callback(new Error('请输入手机号'));
+        } else if (!isPhone(value)) {
+          callback(new Error('请输入正确的手机号'));
+        } else {
+          callback();
+        }
+      }
+    }
+  ]
+});
 
 // 查询列表数据
 const searchTableData = async () => {
@@ -61,14 +127,22 @@ const checkedTableColumn = reactive({
     },
     {
       id: 2,
-      label: '手机号(登录账号)',
+      label: '登录名',
       fixed: false,
       minWidth: '',
-      width: '250',
-      prop: 'phone'
+      width: '150',
+      prop: 'loginName'
     },
     {
       id: 3,
+      label: '手机号',
+      fixed: false,
+      minWidth: '',
+      width: '150',
+      prop: 'phone'
+    },
+    {
+      id: 4,
       label: '上次登录时间',
       fixed: false,
       minWidth: '',
@@ -88,6 +162,7 @@ const editPwd = ref<any>({
 const editDialog = ref(false);
 const editPwdDialog = ref(false);
 const handleEdit = (row: any) => {
+  pwdFormRef.value?.resetFields();
   editPwd.value.userId = row.userId;
   editPwdDialog.value = true;
 };
@@ -100,42 +175,54 @@ const handleAdd = () => {
     pwd: '', // 密码
     phone: '' // 手机号
   };
+  editFormRef.value?.resetFields();
   editDialog.value = true;
 };
 
-const handleConfirmEdit = () => {
-  !!editRow.value.pwd && (editRow.value.pwd = MD5(editRow.value.pwd));
-  addUser(editRow.value).then(res => {
-    if (res.code === 200) {
-      editDialog.value = false;
-      searchTableData();
-      ElMessage({
-        type: 'success',
-        message: $t('others.operationSuccess')
-      });
-    } else {
-      ElMessage({
-        type: 'error',
-        message: res.message
+const handleConfirmEdit = async (formEl: FormInstance | undefined) => {
+  if (!formEl) return;
+  await formEl.validate((valid, fields) => {
+    if (valid) {
+      !!editRow.value.pwd && (editRow.value.pwd = MD5(editRow.value.pwd));
+      addUser(editRow.value).then(res => {
+        if (res.code === 200) {
+          editDialog.value = false;
+          searchTableData();
+          ElMessage({
+            type: 'success',
+            message: $t('others.operationSuccess')
+          });
+        } else {
+          ElMessage({
+            type: 'error',
+            message: res.message
+          });
+        }
       });
     }
   });
 };
 
-const handleConfirmNewPwd = () => {
-  !!editPwd.value.newPwd && (editPwd.value.newPwd = MD5(editPwd.value.newPwd));
-  resetCusPassword(editPwd.value).then(res => {
-    if (res.code === 200) {
-      editPwdDialog.value = false;
-      searchTableData();
-      ElMessage({
-        type: 'success',
-        message: $t('others.operationSuccess')
-      });
-    } else {
-      ElMessage({
-        type: 'error',
-        message: res.message
+const handleConfirmNewPwd = async (formEl: FormInstance | undefined) => {
+  if (!formEl) return;
+  await formEl.validate((valid, fields) => {
+    if (valid) {
+      !!editPwd.value.newPwd &&
+        (editPwd.value.newPwd = MD5(editPwd.value.newPwd));
+      resetCusPassword(editPwd.value).then(res => {
+        if (res.code === 200) {
+          editPwdDialog.value = false;
+          searchTableData();
+          ElMessage({
+            type: 'success',
+            message: $t('others.operationSuccess')
+          });
+        } else {
+          ElMessage({
+            type: 'error',
+            message: res.message
+          });
+        }
       });
     }
   });
@@ -288,7 +375,11 @@ export default {
           >
             {{ $t(`others.cancel`) }}
           </el-button>
-          <el-button type="primary" size="small" @click="handleConfirmEdit">
+          <el-button
+            type="primary"
+            size="small"
+            @click="handleConfirmEdit(editFormRef)"
+          >
             {{ $t(`others.ok`) }}
           </el-button>
         </div>
@@ -296,6 +387,7 @@ export default {
       <!-- 编辑表单 -->
       <el-form
         ref="editFormRef"
+        :rules="rules"
         :model="editRow"
         label-width="100px"
         label-position="left"
@@ -303,28 +395,28 @@ export default {
         <el-form-item label="客户编码">
           <el-input v-model="editRow.cusNo" :disabled="true" placeholder=" " />
         </el-form-item>
-        <el-form-item label="姓名">
+        <el-form-item label="姓名" prop="userName">
           <el-input
             v-model="editRow.userName"
             :disabled="editRow.userId > 0"
             placeholder=" "
           />
         </el-form-item>
-        <el-form-item label="登录名">
+        <el-form-item label="登录名" prop="loginName">
           <el-input
             v-model="editRow.loginName"
             :disabled="editRow.userId > 0"
             placeholder=" "
           />
         </el-form-item>
-        <el-form-item label="密码">
+        <el-form-item label="密码" prop="pwd">
           <el-input
             v-model="editRow.pwd"
             :disabled="editRow.userId > 0"
             placeholder=" "
           />
         </el-form-item>
-        <el-form-item label="手机号">
+        <el-form-item label="手机号" prop="phone">
           <el-input v-model="editRow.phone" placeholder=" " />
         </el-form-item>
       </el-form>
@@ -347,19 +439,24 @@ export default {
           >
             {{ $t(`others.cancel`) }}
           </el-button>
-          <el-button type="primary" size="small" @click="handleConfirmNewPwd">
+          <el-button
+            type="primary"
+            size="small"
+            @click="handleConfirmNewPwd(pwdFormRef)"
+          >
             {{ $t(`others.ok`) }}
           </el-button>
         </div>
       </template>
       <!-- 编辑表单 -->
       <el-form
-        ref="editFormRef"
-        :model="editRow"
+        ref="pwdFormRef"
+        :rules="rules"
+        :model="editPwd"
         label-width="100px"
         label-position="left"
       >
-        <el-form-item label="新密码">
+        <el-form-item label="新密码" prop="newPwd">
           <el-input v-model="editPwd.newPwd" placeholder=" " />
         </el-form-item>
       </el-form>
