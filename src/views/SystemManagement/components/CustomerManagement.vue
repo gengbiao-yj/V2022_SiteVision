@@ -13,7 +13,19 @@ import { ElMessage } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import type { Ref } from 'vue';
 import MD5 from 'js-md5';
+import type { FormInstance } from 'element-plus';
 
+const editFormRef = ref<FormInstance>();
+const rules = reactive({
+  pwd: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  manageAccount: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  becomeDueDate: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  openingDate: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  status: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  poiCode: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  cusNo: [{ required: true, message: '请填选内容', trigger: 'blur' }],
+  cusName: [{ required: true, message: '请填选内容', trigger: 'blur' }]
+});
 const emits = defineEmits(['checkCusAccount']);
 const { t: $t } = useI18n();
 const filterForm = reactive({
@@ -156,9 +168,10 @@ const editRow = ref({}) as Ref<any>;
 const isEdit = ref(false);
 const editDialog = ref(false);
 const handleEdit = (row: any) => {
+  editFormRef.value?.resetFields();
   editRow.value = JSON.parse(JSON.stringify(row));
   editRow.value.cusBrand = editRow.value.cusBrandList
-    ? editRow.value.cusBrand.split(',')
+    ? editRow.value.cusBrandList.split(',')
     : [];
   isEdit.value = true;
   editDialog.value = true;
@@ -170,6 +183,7 @@ const optionCusNo = ref('');
 const optionType = ref(0);
 // 新增客户
 const handleAdd = () => {
+  editFormRef.value?.resetFields();
   editRow.value = {
     id: 0,
     cusName: '', // 客户名称
@@ -191,16 +205,22 @@ const handleAdd = () => {
 };
 
 // 保存客户信息
-const handleConfirmEdit = () => {
-  editRow.value.cusBrandList = editRow.value.cusBrand.join(',');
-  !!editRow.value.pwd && (editRow.value.pwd = MD5(editRow.value.pwd.trim()));
-  saveCustomerInfo(editRow.value).then(res => {
-    if (res.code === 200) {
-      editDialog.value = false;
-      searchTableData();
-      ElMessage({
-        type: 'success',
-        message: $t('others.operationSuccess')
+const handleConfirmEdit = async (formEl: FormInstance | undefined) => {
+  if (!formEl) return;
+  await formEl.validate((valid, fields) => {
+    if (valid) {
+      editRow.value.cusBrandList = editRow.value.cusBrand.join(',');
+      !!editRow.value.pwd &&
+        (editRow.value.pwd = MD5(editRow.value.pwd.trim()));
+      saveCustomerInfo(editRow.value).then(res => {
+        if (res.code === 200) {
+          editDialog.value = false;
+          searchTableData();
+          ElMessage({
+            type: 'success',
+            message: $t('others.operationSuccess')
+          });
+        }
       });
     }
   });
@@ -459,7 +479,7 @@ export default {
             type="primary"
             size="small"
             style="margin-left: auto"
-            @click="handleConfirmEdit"
+            @click="handleConfirmEdit(editFormRef)"
           >
             {{ $t(`btnSwitch.btnSave`) }}
           </el-button>
@@ -471,18 +491,19 @@ export default {
       <!-- 编辑表单 -->
       <el-form
         ref="editFormRef"
+        :rules="rules"
         :model="editRow"
         label-width="100px"
         label-position="right"
       >
         <el-row>
           <el-col :span="8">
-            <el-form-item label="客户名称">
+            <el-form-item label="客户名称" prop="cusName">
               <el-input v-model="editRow.cusName" placeholder=" " />
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="客户编码">
+            <el-form-item label="客户编码" prop="cusNo">
               <el-input
                 v-model="editRow.cusNo"
                 :disabled="editRow.id > 0"
@@ -525,12 +546,12 @@ export default {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="关注POI">
+            <el-form-item label="关注POI" prop="poiCode">
               <el-input v-model="editRow.poiCode" placeholder=" " />
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="状态">
+            <el-form-item label="状态" prop="status">
               <el-select
                 v-model="editRow.status"
                 :disabled="editRow.id > 0"
@@ -547,7 +568,7 @@ export default {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="开通时间">
+            <el-form-item label="开通时间" prop="openingDate">
               <el-date-picker
                 v-model="editRow.openingDate"
                 :disabled="editRow.id > 0"
@@ -558,7 +579,7 @@ export default {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="到期时间">
+            <el-form-item label="到期时间" prop="becomeDueDate">
               <el-date-picker
                 v-model="editRow.becomeDueDate"
                 :disabled="editRow.id > 0"
@@ -569,7 +590,7 @@ export default {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="管理账号">
+            <el-form-item label="管理账号" prop="manageAccount">
               <el-input
                 v-model="editRow.manageAccount"
                 :disabled="editRow.id > 0"
@@ -578,7 +599,7 @@ export default {
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="管理密码">
+            <el-form-item label="管理密码" prop="pwd">
               <el-input v-model="editRow.pwd" placeholder=" " show-password />
             </el-form-item>
           </el-col>

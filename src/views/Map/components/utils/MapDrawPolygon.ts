@@ -1,4 +1,5 @@
 // 绘制多边形
+/* eslint-disable */
 import { Position } from 'geojson';
 import {
   CreateCycleLayer,
@@ -14,6 +15,7 @@ export const handleMarkPolygon = () => {
   let _cycleLayerKey = '';
   let _borderLineLayerKey = '';
   let _fillLayerKey = '';
+  let _showCleanTag = true;
   let _polygonStyleByProp = false; // 是否根据属性值显示样式
   let points = [] as Position[]; // 本次测量采集点集合
   let ppPosition = [] as Position[][];
@@ -145,7 +147,9 @@ export const handleMarkPolygon = () => {
     el.setAttribute('class', 'measure-area-close');
     el.innerHTML = `面积: ${getArea(
       points
-    )} <span style="margin-left: 5px;line-height: 8px;">
+    )} <span style="margin-left: 5px;line-height: 8px;display: ${
+      _showCleanTag ? 'block' : 'none'
+    }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>`;
     el.style.display = showArea ? '' : 'none';
@@ -229,12 +233,14 @@ export const handleMarkPolygon = () => {
     borderLineLayerKey: string,
     cycleLayerKey: string,
     fillLayerKey: string,
-    polygonStyleByProp = false
+    polygonStyleByProp = false,
+    showCleanTag = true
   ) => {
     _polygonStyleByProp = polygonStyleByProp;
     _cycleLayerKey = cycleLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _fillLayerKey = fillLayerKey;
+    _showCleanTag = showCleanTag;
     initPolygon();
     tooltip = new Marker({
       element: tooltipEl,
@@ -256,12 +262,14 @@ export const handleMarkPolygon = () => {
     polygonStyleByProp = false,
     coordinates: Position[][],
     fillLayerProp = { styleJson: { showArea: true } },
-    lineLayerProp = { styleJson: { showArea: true } }
+    lineLayerProp = { styleJson: { showArea: true } },
+    showCleanTag = true
   ) => {
     _polygonStyleByProp = polygonStyleByProp;
     _cycleLayerKey = cycleLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _fillLayerKey = fillLayerKey;
+    _showCleanTag = showCleanTag;
 
     initPolygon();
 

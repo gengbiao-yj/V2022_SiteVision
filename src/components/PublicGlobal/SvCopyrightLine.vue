@@ -1,10 +1,8 @@
 <!-- name:版权标注 -->
 <script setup>
-/*  import
------------------------------------------------- */
-import { ref } from 'vue';
+// import { ref } from 'vue';
 
-const year = ref(new Date().getFullYear());
+// const year = ref(new Date().getFullYear());
 </script>
 <script>
 export default {
@@ -14,7 +12,8 @@ export default {
 
 <template>
   <div>
-    <span>Copyright© SitesVision X {{ year }}</span>
+    <!--    <span>Copyright© SitesVision X {{ year }}</span>-->
+    <span>©Partner Soft Technology Co., Ltd. all rights reserved</span>
   </div>
 </template>
 

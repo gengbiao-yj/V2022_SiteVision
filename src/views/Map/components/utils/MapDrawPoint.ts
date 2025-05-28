@@ -25,11 +25,11 @@ export const handleMarkPoint = () => {
   /**
    * 功能入口
    */
-  const drawPoint = (needPopup = false) => {
+  const drawPoint = (needPopup = false, showCleanTag = true) => {
     _needPopup = needPopup;
     // 单击鼠标左键增加测量点
     map.value.once('click', (e: MapMouseEvent) =>
-      handleDrawPoint(e, {}, needPopup)
+      handleDrawPoint(e, {}, needPopup, true, showCleanTag)
     );
     // 挪动鼠标时显示指示tag
     map.value.on('mousemove', measureMovePoint);
@@ -54,7 +54,8 @@ export const handleMarkPoint = () => {
     e: MapMouseEvent,
     properties: any = {},
     needPopup = false,
-    needTogglePopup = true
+    needTogglePopup = true,
+    showCleanTag = true
   ) => {
     _needPopup = needPopup;
     const _properties = JSON.parse(JSON.stringify(properties));
@@ -118,7 +119,9 @@ export const handleMarkPoint = () => {
         <label style="margin-left: 5px;line-height: 8px; cursor: pointer">
           <svg class="icon svg-15" aria-hidden="true" style="color: #5e5e60"><use href="#copy-one"></use></svg>
         </label>
-        <span style="margin-left: 5px;line-height: 8px;">
+        <span style="margin-left: 5px;line-height: 8px;display: ${
+          showCleanTag ? 'block' : 'none'
+        }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>
       </div>

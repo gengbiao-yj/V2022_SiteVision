@@ -1,3 +1,4 @@
+/* eslint-disable */
 import mapboxgl, {
   LngLatLike,
   MapMouseEvent,
@@ -24,11 +25,11 @@ export const handleMarkText = () => {
   /**
    * 功能入口
    */
-  const drawText = (needPopup = false) => {
+  const drawText = (needPopup = false, showCleanTag = true) => {
     _needPopup = needPopup;
     // 单击鼠标左键增加测量点
     map.value.once('click', (e: MapMouseEvent) =>
-      handleDrawText(e, {}, needPopup)
+      handleDrawText(e, {}, needPopup, true, showCleanTag)
     );
     // 挪动鼠标时显示指示tag
     map.value.on('mousemove', measureMoveText);
@@ -53,7 +54,8 @@ export const handleMarkText = () => {
     e: MapMouseEvent,
     properties: any = {},
     needPopup = false,
-    needTogglePopup = true
+    needTogglePopup = true,
+    showCleanTag = true
   ) => {
     _needPopup = needPopup;
     const _properties = JSON.parse(JSON.stringify(properties));
@@ -109,7 +111,9 @@ export const handleMarkText = () => {
         "
       >
         <span class="text-content">${_properties.styleJson.text}</span>
-        <div class="close-btn" style="position: absolute; top: 0; right: 5px; height: 20px; line-height: 20px">
+        <div class="close-btn" style="position: absolute; top: 0; right: 5px; height: 20px; line-height: 20px; display: ${
+          showCleanTag ? 'block' : 'none'
+        }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </div>
       </div>

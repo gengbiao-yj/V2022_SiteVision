@@ -75,6 +75,14 @@ const checkedTableColumn = reactive({
   value: [
     {
       id: 1,
+      label: '用户名',
+      fixed: false,
+      minWidth: '',
+      width: '240',
+      prop: 'loginName'
+    },
+    {
+      id: 2,
       label: '姓名',
       fixed: false,
       minWidth: '',
@@ -82,7 +90,7 @@ const checkedTableColumn = reactive({
       prop: 'userName'
     },
     {
-      id: 2,
+      id: 3,
       label: '手机号',
       fixed: false,
       minWidth: '',
@@ -90,7 +98,7 @@ const checkedTableColumn = reactive({
       prop: 'phone'
     },
     {
-      id: 3,
+      id: 4,
       label: '客户名称',
       fixed: false,
       minWidth: '',
@@ -98,7 +106,7 @@ const checkedTableColumn = reactive({
       prop: 'cusName'
     },
     {
-      id: 4,
+      id: 5,
       label: '创建时间',
       fixed: false,
       minWidth: '',
@@ -106,12 +114,20 @@ const checkedTableColumn = reactive({
       prop: 'createDate'
     },
     {
-      id: 5,
+      id: 6,
       label: '状态',
       fixed: false,
       minWidth: '',
       width: '120',
       prop: 'statusName'
+    },
+    {
+      id: 7,
+      label: '是否管理账号',
+      fixed: false,
+      minWidth: '',
+      width: '120',
+      prop: 'isAdminAccount'
     }
   ]
 });
@@ -226,7 +242,7 @@ export default {
             />
           </el-form-item>
         </el-col>
-        <el-col :span="8" :offset="8">
+        <el-col :span="8" :offset="1">
           <el-button
             icon="Search"
             size="small"

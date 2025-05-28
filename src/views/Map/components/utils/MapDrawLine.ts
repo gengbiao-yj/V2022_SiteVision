@@ -1,4 +1,5 @@
 // 绘制线段
+/* eslint-disable */
 import { map, CreateLineLayer, CreateCycleLayer } from '@/views/Map/utils';
 import { getLength } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
@@ -26,7 +27,8 @@ export const handleMarkLine = () => {
   const drawLine = (
     lineLayerKey: string,
     cycleLayerKey: string,
-    lineStyleByProp = false
+    lineStyleByProp = false,
+    showCleanTag = true
   ) => {
     _lineStyleByProp = lineStyleByProp;
     _lineLayerKey = lineLayerKey;
@@ -62,7 +64,7 @@ export const handleMarkLine = () => {
       // 移除拖拽线相关
       tooltip.remove();
       // 增加删除tips
-      addDeleteTip();
+      addDeleteTip(showCleanTag);
       if (preCurrentPoints.length > currentPoints.length) {
         const index = fixLine.value.features.length - 1;
         const newFixLinePoints = computeFixedLinePoints(currentPoints);
@@ -252,13 +254,13 @@ export const handleMarkLine = () => {
   /**
    * 测量结束，增加删除用的tip
    */
-  const addDeleteTip = () => {
+  const addDeleteTip = (showCleanTag: boolean) => {
     // 创建 tip
     const endPoint = currentPoints[currentPoints.length - 1] as LngLatLike;
     let el: HTMLDivElement | null = document.createElement('div');
     el.setAttribute('class', 'measure-line-close');
-    el.innerHTML =
-      '<svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>';
+    el.style.display = `${showCleanTag ? 'block' : 'none'}`;
+    el.innerHTML = `<svg class="icon svg-15" aria-hidden="true" style="color: red;"><use href="#clear-gnkeo1f3"></use></svg>`;
     const option: MarkerOptions = {
       element: el,
       anchor: 'top',
@@ -290,7 +292,8 @@ export const handleMarkLine = () => {
     cycleLayerKey: string,
     lineStyleByProp = false,
     coordinates: Position[][],
-    properties = { styleJson: { showDistance: true } }
+    properties = { styleJson: { showDistance: true } },
+    showCleanTag = true
   ) => {
     _lineStyleByProp = lineStyleByProp;
     _lineLayerKey = lineLayerKey;
@@ -321,7 +324,7 @@ export const handleMarkLine = () => {
     // 恢复鼠标样式
     map.value.setCursor('default');
     // 增加删除tips
-    addDeleteTip();
+    addDeleteTip(showCleanTag);
     if (preCurrentPoints.length > currentPoints.length) {
       const index = fixLine.value.features.length - 1;
       const newFixLinePoints = computeFixedLinePoints(currentPoints);

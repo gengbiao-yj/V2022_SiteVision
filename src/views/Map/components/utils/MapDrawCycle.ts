@@ -1,4 +1,5 @@
 // 绘制圆圈
+/* eslint-disable */
 import {
   map,
   CreateLineLayer,
@@ -17,6 +18,7 @@ export const handleMarkCycle = () => {
   let _radiusLineLayerKey = '';
   let _fillLayerKey = '';
   let _cycleStyleByProp = false; // 是否根据属性值显示样式
+  let _showCleanTag = true; // 显示删除按钮（地图上删除，数据库不删除）
   const tooltips = ref([]) as Ref<Array<Array<Marker>>>; // 历史测量圆圈的tip集合 【【】】
   let currentPoints = [] as Array<Position>; // 当前测量圆圈的半径点位（半径两端端点）集合【】
   let preCurrentPoints = [] as Array<Position>; // 当前测量圆圈（未结束时）的半径起点与结束点（半径两端端点，其中末端点随鼠标移动而改变）集合【】
@@ -40,13 +42,15 @@ export const handleMarkCycle = () => {
     radiusLineLayerKey: string,
     cycleLayerKey: string,
     fillLayerKey: string,
-    cycleStyleByProp = false
+    cycleStyleByProp = false,
+    showCleanTag = true
   ) => {
     _cycleLayerKey = cycleLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _radiusLineLayerKey = radiusLineLayerKey;
     _fillLayerKey = fillLayerKey;
     _cycleStyleByProp = cycleStyleByProp;
+    _showCleanTag = showCleanTag;
 
     // 初始化数据、图层
     initMeasureLine();
@@ -438,7 +442,9 @@ export const handleMarkCycle = () => {
     el.setAttribute('class', 'measure-line-close');
     el.innerHTML = `
     <label>面积: ${getArea(currentRet)} </label>
-    <span style="margin-left: 5px;line-height: 8px;">
+    <span style="margin-left: 5px;line-height: 8px;display: ${
+      _showCleanTag ? 'block' : 'none'
+    }">
       <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
     </span>
   `;
@@ -479,13 +485,15 @@ export const handleMarkCycle = () => {
     cycleStyleByProp = false,
     coordinates: Position[][],
     fillLayerProp = { styleJson: { showArea: true } },
-    lineLayerProp = { styleJson: { showArea: true } }
+    lineLayerProp = { styleJson: { showArea: true } },
+    showCleanTag = true
   ) => {
     _cycleLayerKey = cycleLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _radiusLineLayerKey = radiusLineLayerKey;
     _fillLayerKey = fillLayerKey;
     _cycleStyleByProp = cycleStyleByProp;
+    _showCleanTag = showCleanTag;
 
     initMeasureLine();
 

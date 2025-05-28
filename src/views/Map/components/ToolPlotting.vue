@@ -175,30 +175,37 @@ provide('startDelete', startDelete);
 const selectMeasure = () => {
   map.value.setCursor('crosshair');
   if (measure.value === '456001') {
-    drawPoint(true);
+    drawPoint(true, false);
   } else if (measure.value === '456002') {
-    drawLine('PLLine', 'PLPoint', true); // plotting line PL
+    drawLine('PLLine', 'PLPoint', true, false); // plotting line PL
   } else if (measure.value === '456003') {
-    drawPolygon('PPBorderLine', 'PPPoint', 'PPFill', true); // plotting polygon PP
+    drawPolygon('PPBorderLine', 'PPPoint', 'PPFill', true, false); // plotting polygon PP
   } else if (measure.value === '456004') {
-    drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill', true); // plotting circle PC
+    drawCycle('PCBorderLine', 'PCRadiusLine', 'PCPoint', 'PCFill', true, false); // plotting circle PC
   } else if (measure.value === '456005') {
-    drawText(true);
+    drawText(true, false);
   } else if (measure.value === '456006') {
-    drawIsochronous('PIFill', 'PIBorderLine', 'PIMarker', true, {
-      lineColor: '#ff0000',
-      fillColor: 'rgba(255,0,0,0.15)',
-      width: 4,
-      dasharray: [],
-      styleJson: {
-        lineColor: '#ff0000', // 线段颜色
-        fillColor: 'rgba(255,0,0,0.15)', // 填充颜色
-        width: 4, // 线段宽度
-        dasharray: [], // 线型
-        dasharrayLabel: 'solid',
-        showArea: true
-      }
-    });
+    drawIsochronous(
+      'PIFill',
+      'PIBorderLine',
+      'PIMarker',
+      true,
+      {
+        lineColor: '#ff0000',
+        fillColor: 'rgba(255,0,0,0.15)',
+        width: 4,
+        dasharray: [],
+        styleJson: {
+          lineColor: '#ff0000', // 线段颜色
+          fillColor: 'rgba(255,0,0,0.15)', // 填充颜色
+          width: 4, // 线段宽度
+          dasharray: [], // 线型
+          dasharrayLabel: 'solid',
+          showArea: true
+        }
+      },
+      false
+    );
   }
 };
 const handleClickTool = (index: MeasureType) => {
@@ -221,11 +228,12 @@ const clearAll = () => {
 const deletePlot = () => {
   measure.value = '';
   startDelete.value = !startDelete.value;
-  !disabled.value && (disabled.value = true);
+  // !disabled.value && (disabled.value = true);
 };
 
 // 标绘功能开关
 const handlePlottingSwitch = () => {
+  startDelete.value && (startDelete.value = false);
   disabled.value = !disabled.value;
   disabled.value && clearAll();
   if (!disabled.value) {
@@ -256,6 +264,7 @@ const handleCheckedPlotTagChange = () => {
               { lngLat: { lng: e.longitude, lat: e.latitude } } as any,
               e,
               true,
+              false,
               false
             );
           // 划线
@@ -264,7 +273,14 @@ const handleCheckedPlotTagChange = () => {
             e.color = e.styleJson.color;
             e.width = e.styleJson.width;
             e.dasharray = e.styleJson.dasharray;
-            drawLineByCoordinates('PLLine', 'PLPoint', true, e.location, e);
+            drawLineByCoordinates(
+              'PLLine',
+              'PLPoint',
+              true,
+              e.location,
+              e,
+              false
+            );
           }
 
           // 画多边形（面）
@@ -281,7 +297,8 @@ const handleCheckedPlotTagChange = () => {
               true,
               e.location,
               e,
-              e
+              e,
+              false
             );
           }
 
@@ -300,7 +317,8 @@ const handleCheckedPlotTagChange = () => {
               true,
               e.location,
               e,
-              e
+              e,
+              false
             );
           }
 
@@ -310,6 +328,7 @@ const handleCheckedPlotTagChange = () => {
               { lngLat: { lng: e.longitude, lat: e.latitude } } as any,
               e,
               true,
+              false,
               false
             );
 
@@ -326,7 +345,8 @@ const handleCheckedPlotTagChange = () => {
               'PIMarker',
               true,
               e.location,
-              e
+              e,
+              false
             );
           }
         });

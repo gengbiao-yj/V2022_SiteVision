@@ -1,4 +1,5 @@
 // 绘制导航线路
+/* eslint-disable */
 import { CreateCycleLayer, CreateLineLayer, map } from '@/views/Map/utils';
 import { LngLatLike, MapMouseEvent } from 'mapbox-gl';
 import { CoordinateTransform } from '@/utils';
@@ -23,6 +24,7 @@ export const handleMarkDirections = () => {
   let _borderLineLayerKey = '';
   let _cycleLayerKey = '';
   let _styleByProp = false;
+  let _showCleanTag = true; // 显示删除按钮（地图上删除，数据库不删除）
   const points: number[][] = [];
   let tooltip: Marker; // 拖拽线指示标签
   const tooltipEl = document.createElement('div');
@@ -92,11 +94,13 @@ export const handleMarkDirections = () => {
       width: 4,
       dasharray: [],
       styleJson: { showDistance: true }
-    }
+    },
+    showCleanTag = true
   ) => {
     _borderLineLayerKey = borderLineLayerKey;
     _cycleLayerKey = cycleLayerKey;
     _styleByProp = styleByProp;
+    _showCleanTag = showCleanTag;
 
     map.value.setCursor('crosshair');
     createDirectionsLayer();
@@ -171,7 +175,9 @@ export const handleMarkDirections = () => {
             }
             el.innerHTML = `
                 距离:${len}
-                <span style="margin-left: 5px;line-height: 8px;">
+                <span style="margin-left: 5px;line-height: 8px;display:${
+                  _showCleanTag ? 'block' : 'none'
+                }">
                   <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
                 </span>`;
             el.style.display = layerProp.styleJson.showDistance ? '' : 'none';
@@ -244,11 +250,13 @@ export const handleMarkDirections = () => {
       width: 4,
       dasharray: [],
       styleJson: { showDistance: true }
-    }
+    },
+    showCleanTag = true
   ) => {
     _borderLineLayerKey = borderLineLayerKey;
     _cycleLayerKey = cycleLayerKey;
     _styleByProp = styleByProp;
+    _showCleanTag = showCleanTag;
 
     createDirectionsLayer();
 
@@ -282,7 +290,9 @@ export const handleMarkDirections = () => {
     }
     el.innerHTML = `
       距离:${len}
-        <span style="margin-left: 5px;line-height: 8px;">
+        <span style="margin-left: 5px;line-height: 8px;display:${
+          _showCleanTag ? 'block' : 'none'
+        }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>`;
     el.style.display = layerProp.styleJson.showDistance ? '' : 'none';

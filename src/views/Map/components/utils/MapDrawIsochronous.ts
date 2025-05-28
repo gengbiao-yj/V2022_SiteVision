@@ -1,4 +1,5 @@
 // 绘制等时圈
+/* eslint-disable */
 import {
   CreateFillLayer,
   CreateImgMarkerLayer,
@@ -38,6 +39,7 @@ export const handleMarkIsochronous = () => {
   let _borderLineLayerKey = '';
   let _markerLayerKey = '';
   let _styleByProp = false;
+  let _showCleanTag = true;
 
   // 修改等时圈范围
   const changeIsochronousType = (val: Type) => {
@@ -120,12 +122,14 @@ export const handleMarkIsochronous = () => {
       width: 4,
       dasharray: [],
       styleJson: { showArea: true }
-    }
+    },
+    showCleanTag = true
   ) => {
     _fillLayerKey = fillLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _markerLayerKey = markerLayerKey;
     _styleByProp = styleByProp;
+    _showCleanTag = showCleanTag;
 
     map.value.setCursor('crosshair');
     createIsochronousLayer();
@@ -191,7 +195,9 @@ export const handleMarkIsochronous = () => {
               el.setAttribute('class', 'measure-area-close font-13-500');
               el.innerHTML = `
                 面积:${area}
-                <span style="margin-left: 5px;line-height: 8px;">
+                <span style="margin-left: 5px;line-height: 8px;display:${
+                  _showCleanTag ? 'block' : 'none'
+                }">
                   <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
                 </span>`;
               el.style.display = layerProp.styleJson.showArea ? '' : 'none';
@@ -253,12 +259,14 @@ export const handleMarkIsochronous = () => {
       width: 4,
       dasharray: [],
       styleJson: { showArea: true }
-    }
+    },
+    showCleanTag = true
   ) => {
     _fillLayerKey = fillLayerKey;
     _borderLineLayerKey = borderLineLayerKey;
     _markerLayerKey = markerLayerKey;
     _styleByProp = styleByProp;
+    _showCleanTag = showCleanTag;
 
     createIsochronousLayer();
 
@@ -297,7 +305,9 @@ export const handleMarkIsochronous = () => {
     el.setAttribute('class', 'measure-area-close font-13-500');
     el.innerHTML = `
       面积:${area}
-        <span style="margin-left: 5px;line-height: 8px;">
+        <span style="margin-left: 5px;line-height: 8px;display:${
+          _showCleanTag ? 'block' : 'none'
+        }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>`;
     el.style.display = layerProp.styleJson.showArea ? '' : 'none';
