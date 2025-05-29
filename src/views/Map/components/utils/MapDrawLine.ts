@@ -8,6 +8,7 @@ import { Ref } from 'vue';
 
 export const handleMarkLine = () => {
   let _cycleLayerKey = '';
+  let _showCleanTag = true;
   let _lineLayerKey = '';
   let _lineStyleByProp = false; // 是否根据属性值显示线段样式
   const tooltips = ref([]) as Ref<Array<Array<Marker>>>; // 历史测量线的tip集合 【【】】
@@ -33,6 +34,7 @@ export const handleMarkLine = () => {
     _lineStyleByProp = lineStyleByProp;
     _lineLayerKey = lineLayerKey;
     _cycleLayerKey = cycleLayerKey;
+    _showCleanTag = showCleanTag;
     // 初始化数据、图层
     initMeasureLine();
 
@@ -50,32 +52,7 @@ export const handleMarkLine = () => {
     map.value.on('mousemove', measureMoveLine);
 
     // 单击鼠标右键关闭测量功能
-    map.value.once('contextmenu', () => {
-      if (currentPoints.length < 2) {
-        measureLineRightClickAtUnfinished();
-        fixLine.value.drawing = false;
-        return;
-      }
-      // 取消事件关联
-      map.value.off('click', measureLineLeftClick);
-      map.value.off('mousemove', measureMoveLine);
-      // 恢复鼠标样式
-      map.value.setCursor('default');
-      // 移除拖拽线相关
-      tooltip.remove();
-      // 增加删除tips
-      addDeleteTip(showCleanTag);
-      if (preCurrentPoints.length > currentPoints.length) {
-        const index = fixLine.value.features.length - 1;
-        const newFixLinePoints = computeFixedLinePoints(currentPoints);
-        fixLine.value.changeIndexFeature(index, newFixLinePoints);
-      }
-      // 清空缓存数据
-      currentPoints = [];
-      preCurrentPoints = [];
-      currentTooltips = [];
-      fixLine.value.drawing = false;
-    });
+    map.value.once('contextmenu', handleCompletedDrawLine);
   };
 
   /**
@@ -147,6 +124,52 @@ export const handleMarkLine = () => {
     }
     fixLine.value.drawing = true; // 绘制状态
     tooltips.value.push([] as Array<Marker>);
+  };
+
+  /**
+   * 取消执行
+   */
+  const handleCancelDrawLine = () => {
+    fixLine.value.drawing = false; // 绘制状态
+    if (tooltips.value.length) {
+      const i = tooltips.value.length - 1;
+      if (Array.isArray(tooltips.value[i]) && tooltips.value[i].length === 0)
+        tooltips.value.pop();
+    }
+    map.value.off('click', measureLineLeftClick);
+    map.value.off('mousemove', measureMoveLine);
+    map.value.off('contextmenu', handleCompletedDrawLine);
+    tooltip && tooltip.remove();
+  };
+
+  /**
+   * 完成执行
+   */
+  const handleCompletedDrawLine = () => {
+    if (currentPoints.length < 2) {
+      measureLineRightClickAtUnfinished();
+      fixLine.value.drawing = false;
+      return;
+    }
+    // 取消事件关联
+    map.value.off('click', measureLineLeftClick);
+    map.value.off('mousemove', measureMoveLine);
+    // 恢复鼠标样式
+    map.value.setCursor('default');
+    // 移除拖拽线相关
+    tooltip && tooltip.remove();
+    // 增加删除tips
+    addDeleteTip();
+    if (preCurrentPoints.length > currentPoints.length) {
+      const index = fixLine.value.features.length - 1;
+      const newFixLinePoints = computeFixedLinePoints(currentPoints);
+      fixLine.value.changeIndexFeature(index, newFixLinePoints);
+    }
+    // 清空缓存数据
+    currentPoints = [];
+    preCurrentPoints = [];
+    currentTooltips = [];
+    fixLine.value.drawing = false;
   };
 
   /**
@@ -254,12 +277,12 @@ export const handleMarkLine = () => {
   /**
    * 测量结束，增加删除用的tip
    */
-  const addDeleteTip = (showCleanTag: boolean) => {
+  const addDeleteTip = () => {
     // 创建 tip
     const endPoint = currentPoints[currentPoints.length - 1] as LngLatLike;
     let el: HTMLDivElement | null = document.createElement('div');
     el.setAttribute('class', 'measure-line-close');
-    el.style.display = `${showCleanTag ? 'block' : 'none'}`;
+    el.style.display = `${_showCleanTag ? 'block' : 'none'}`;
     el.innerHTML = `<svg class="icon svg-15" aria-hidden="true" style="color: red;"><use href="#clear-gnkeo1f3"></use></svg>`;
     const option: MarkerOptions = {
       element: el,
@@ -276,7 +299,8 @@ export const handleMarkLine = () => {
       _tooltips.forEach(e => {
         e.remove();
       });
-      tooltips.value.splice(index, 1, []);
+      // @ts-ignore
+      tooltips.value.splice(index, 1, null);
       point.clearIndexFeature(index);
       fixLine.value.clearIndexFeature(index);
       el?.removeEventListener('click', delFunc);
@@ -298,6 +322,7 @@ export const handleMarkLine = () => {
     _lineStyleByProp = lineStyleByProp;
     _lineLayerKey = lineLayerKey;
     _cycleLayerKey = cycleLayerKey;
+    _showCleanTag = showCleanTag;
 
     initMeasureLine();
 
@@ -324,7 +349,7 @@ export const handleMarkLine = () => {
     // 恢复鼠标样式
     map.value.setCursor('default');
     // 增加删除tips
-    addDeleteTip(showCleanTag);
+    addDeleteTip();
     if (preCurrentPoints.length > currentPoints.length) {
       const index = fixLine.value.features.length - 1;
       const newFixLinePoints = computeFixedLinePoints(currentPoints);
@@ -340,14 +365,16 @@ export const handleMarkLine = () => {
   // 全部清除
   const clearAllLine = () => {
     tooltips.value.forEach(e => {
-      e.forEach(ee => {
-        ee && ee.getElement().click();
-      });
+      Array.isArray(e) &&
+        e.forEach(ee => {
+          ee && ee.getElement().click();
+        });
     });
   };
 
   return {
     drawLine,
+    handleCancelDrawLine,
     clearAllLine,
     fixLine,
     lineTooltips: tooltips,

@@ -89,6 +89,7 @@ getUserPlotTags({
 // 点
 const {
   drawPoint,
+  handleCancleDrawPoint,
   clearAllPoint,
   currentEditPoint,
   handlePointPopupClose,
@@ -97,12 +98,19 @@ const {
 } = handleMarkPoint();
 
 // 线
-const { drawLine, clearAllLine, fixLine, lineTooltips, drawLineByCoordinates } =
-  handleMarkLine();
+const {
+  drawLine,
+  handleCancelDrawLine,
+  clearAllLine,
+  fixLine,
+  lineTooltips,
+  drawLineByCoordinates
+} = handleMarkLine();
 
 // 面
 const {
   drawPolygon,
+  handleCancelDrawPolygon,
   clearAllPolygon,
   polygonFillLayer,
   polygonBorderLayer,
@@ -113,6 +121,7 @@ const {
 // 圆圈
 const {
   drawCycle,
+  handleCancelDrawCycle,
   clearAllCycle,
   cycleRadiusLineLayer,
   cycleBorderLayer,
@@ -126,6 +135,7 @@ const {
   changeIsochronousType,
   clearAllIsochronous,
   drawIsochronous,
+  cancelDrawIsochronous,
   isochronousMax,
   isochronousMin,
   isochronousTime,
@@ -139,6 +149,7 @@ const {
 // 文本
 const {
   drawText,
+  handleCancelDrawText,
   clearAllText,
   currentEditText,
   handleTextPopupClose,
@@ -173,6 +184,13 @@ provide('startDelete', startDelete);
 
 // 选择测量工具
 const selectMeasure = () => {
+  startDelete.value && (startDelete.value = false);
+  handleCancleDrawPoint();
+  handleCancelDrawLine();
+  handleCancelDrawPolygon();
+  handleCancelDrawCycle();
+  cancelDrawIsochronous();
+  handleCancelDrawText();
   map.value.setCursor('crosshair');
   if (measure.value === '456001') {
     drawPoint(true, false);

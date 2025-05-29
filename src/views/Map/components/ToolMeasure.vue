@@ -9,18 +9,29 @@ import { handleMarkDirections } from '@/views/Map/components/utils/MapDrawDirect
 
 const emit = defineEmits(['close']);
 const measure = ref<'0' | '1' | '2' | '3' | '4'>('0'); // 测量工具类别：1- 测距离 2- 测面积 3- 测量圆圈面积
+const measureClass = ref<'0' | '1' | '2' | '3' | '4' | ''>(''); // 测量工具类别：1- 测距离 2- 测面积 3- 测量圆圈面积
 
-const { drawPoint, clearAllPoint } = handleMarkPoint();
-const { drawLine, clearAllLine } = handleMarkLine();
-const { drawPolygon, clearAllPolygon } = handleMarkPolygon();
-const { drawCycle, clearAllCycle } = handleMarkCycle();
-const { drawDirections, clearAllDirections, directionsType } =
-  handleMarkDirections();
+const { drawPoint, handleCancleDrawPoint, clearAllPoint } = handleMarkPoint();
+const { drawLine, handleCancelDrawLine, clearAllLine } = handleMarkLine();
+const { drawPolygon, handleCancelDrawPolygon, clearAllPolygon } =
+  handleMarkPolygon();
+const { drawCycle, handleCancelDrawCycle, clearAllCycle } = handleMarkCycle();
+const {
+  drawDirections,
+  handleCancelDrawDirections,
+  clearAllDirections,
+  directionsType
+} = handleMarkDirections();
 
 /**
  * 选择测量工具
  */
 const selectMeasure = () => {
+  handleCancleDrawPoint();
+  handleCancelDrawLine();
+  handleCancelDrawPolygon();
+  handleCancelDrawCycle();
+  handleCancelDrawDirections();
   map.value.setCursor('crosshair');
   if (measure.value === '0') {
     drawPoint(false);
@@ -31,12 +42,16 @@ const selectMeasure = () => {
   } else if (measure.value === '3') {
     drawCycle('MCABorderLine', 'MCARadiusLine', 'MCAPoint', 'MCAFill'); // measure cycle area MCA
   } else if (measure.value === '4') {
-    drawDirections('MCDirections');
+    drawDirections('MCDirectionsLine', 'MCDirectionsCycle', false);
   }
 };
 const handleClickTool = (index: '0' | '1' | '2' | '3' | '4') => {
   measure.value = index;
+  measureClass.value = index;
   selectMeasure();
+  map.value.once('click', () => {
+    measureClass.value = '';
+  });
 };
 
 // 全部清除
@@ -87,7 +102,11 @@ export default {
       :content="$t('map.measurePoint')"
       placement="top-start"
     >
-      <div class="measure-item" @click="handleClickTool('0')">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': measureClass === '0' }"
+        @click="handleClickTool('0')"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#local-6l5af795"></use>
         </svg>
@@ -99,7 +118,11 @@ export default {
       :content="$t('map.measureDistance')"
       placement="top-start"
     >
-      <div class="measure-item" @click="handleClickTool('1')">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': measureClass === '1' }"
+        @click="handleClickTool('1')"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#xianduan"></use>
         </svg>
@@ -111,7 +134,11 @@ export default {
       :content="$t('map.measureArea')"
       placement="top-start"
     >
-      <div class="measure-item" @click="handleClickTool('2')">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': measureClass === '2' }"
+        @click="handleClickTool('2')"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#huaduobianxing"></use>
         </svg>
@@ -123,7 +150,11 @@ export default {
       :content="$t('map.measureCircle')"
       placement="top-start"
     >
-      <div class="measure-item" @click="handleClickTool('3')">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': measureClass === '3' }"
+        @click="handleClickTool('3')"
+      >
         <svg class="icon svg-18" aria-hidden="true">
           <use href="#dengshiquanfenxi"></use>
         </svg>
@@ -135,7 +166,11 @@ export default {
       :content="$t('map.measureDirections')"
       placement="top-start"
     >
-      <div class="measure-item" @click="handleClickTool('4')">
+      <div
+        class="measure-item"
+        :class="{ 'measure-item__selected': measureClass === '4' }"
+        @click="handleClickTool('4')"
+      >
         <svg class="icon svg-20" aria-hidden="true">
           <use href="#guijixianlulujing"></use>
         </svg>
@@ -186,6 +221,10 @@ export default {
       margin-right: 0;
       justify-content: flex-end;
     }
+  }
+
+  .measure-item__selected {
+    background-color: #dedede;
   }
 }
 

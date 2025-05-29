@@ -24,6 +24,7 @@ export const handleMarkDirections = () => {
   let _borderLineLayerKey = '';
   let _cycleLayerKey = '';
   let _styleByProp = false;
+  let _layerProp: any = {};
   let _showCleanTag = true; // 显示删除按钮（地图上删除，数据库不删除）
   const points: number[][] = [];
   let tooltip: Marker; // 拖拽线指示标签
@@ -84,6 +85,128 @@ export const handleMarkDirections = () => {
   };
 
   // 调用 mapbox api 计算导航距离数据
+  const mapClick = async (e: MapMouseEvent) => {
+    try {
+      directionsLineLayer.value.drawing = true;
+      // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
+      const { lat, lon } = CoordinateTransform.gcj_decrypt(
+        e.lngLat.lat,
+        e.lngLat.lng
+      );
+      points.push([lon, lat]);
+      if (points.length < 2) {
+        map.value.once('click', mapClick);
+        return;
+      } else {
+        tooltip.remove();
+      }
+      map.value.setCursor('default');
+      const type = {
+        '455001': 'walking',
+        '455002': 'cycling',
+        '455003': 'driving'
+      };
+      const filterType: any = type[directionsType.value];
+      const { routes } = await mapBoxDirections(
+        filterType,
+        points[0],
+        points[1]
+      );
+      // 图层添加数据
+      if (Array.isArray(routes) && routes.length > 0) {
+        // 坐标转换，将mapBox 返回的 WGS-84 坐标转为 GCJ-02
+        routes.forEach(item => {
+          item.geometry.coordinates.forEach(j => {
+            const { lat, lon } = CoordinateTransform.gcj_encrypt(j[1], j[0]);
+            j[0] = lon;
+            j[1] = lat;
+          });
+          const featureItem = {
+            id: Date.now(),
+            type: 'Feature',
+            geometry: item.geometry,
+            properties: {
+              avg: 10,
+              layerType: 20,
+              layerId: 0,
+              evaluationType: 1,
+              directionsType: directionsType.value,
+              ..._layerProp
+            }
+          } as any;
+
+          // 创建删除图标
+          let el: HTMLDivElement | null = document.createElement('div');
+          el.setAttribute('class', 'measure-area-close font-13-500');
+          const line = turf.lineString(item.geometry.coordinates);
+          let len: number | string = turf.length(line);
+          if (len < 1) {
+            len = Math.round(len * 1000) + 'm';
+          } else {
+            len = len.toFixed(2) + 'km';
+          }
+          el.innerHTML = `
+                距离:${len}
+                <span style="margin-left: 5px;line-height: 8px;display:${
+                  _showCleanTag ? 'block' : 'none'
+                }">
+                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
+                </span>`;
+          el.style.display = _layerProp.styleJson.showDistance ? '' : 'none';
+          const option: MarkerOptions = {
+            element: el,
+            anchor: 'top',
+            offset: [0, 10]
+          };
+          const marker = new Marker(option)
+            .setLngLat(
+              item.geometry.coordinates[
+                item.geometry.coordinates.length - 1
+              ] as any
+            )
+            .addTo(map.value);
+
+          // 绑定删除事件
+          const index = directionsLineLayer.value!.features.length;
+          const delFunc = (event: Event) => {
+            event.stopPropagation();
+            directionsDeleteMarkers.value[index]!.remove();
+            directionsDeleteMarkers.value.splice(index, 1, null);
+            directionsLineLayer.value!.clearIndexFeature(index);
+            point!.clearIndexFeature(index);
+
+            el?.querySelector('span')?.removeEventListener('click', delFunc);
+            el = null;
+          };
+          el.querySelector('span')?.addEventListener('click', delFunc);
+          directionsDeleteMarkers.value.push(marker);
+          directionsLineLayer.value?.features.push(featureItem);
+          directionsLineLayer.value?.changeFeatures();
+          point.features.push({
+            type: 'Feature',
+            geometry: {
+              type: 'MultiPoint',
+              coordinates: [
+                item.geometry.coordinates[0],
+                item.geometry.coordinates[item.geometry.coordinates.length - 1]
+              ]
+            },
+            properties: {}
+          });
+          point.changeFeatures();
+        });
+        directionsLineLayer.value.drawing = false;
+      }
+      map.value.off('click', mapClick);
+      map.value.on('mousemove', measureMoveDirections);
+      points.length = 0;
+    } catch (e) {
+      console.log(e);
+      map.value.off('click', mapClick);
+    }
+  };
+
+  // 开始执行
   const drawDirections = (
     borderLineLayerKey: string,
     cycleLayerKey: string,
@@ -101,6 +224,7 @@ export const handleMarkDirections = () => {
     _cycleLayerKey = cycleLayerKey;
     _styleByProp = styleByProp;
     _showCleanTag = showCleanTag;
+    _layerProp = layerProp;
 
     map.value.setCursor('crosshair');
     createDirectionsLayer();
@@ -113,129 +237,15 @@ export const handleMarkDirections = () => {
       .setLngLat([0, 0])
       .addTo(map.value);
     map.value.on('mousemove', measureMoveDirections);
-    const mapClick = async (e: MapMouseEvent) => {
-      try {
-        directionsLineLayer.value.drawing = true;
-        // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
-        const { lat, lon } = CoordinateTransform.gcj_decrypt(
-          e.lngLat.lat,
-          e.lngLat.lng
-        );
-        points.push([lon, lat]);
-        if (points.length < 2) {
-          map.value.once('click', mapClick);
-          return;
-        } else {
-          tooltip.remove();
-        }
-        map.value.setCursor('default');
-        const type = {
-          '455001': 'walking',
-          '455002': 'cycling',
-          '455003': 'driving'
-        };
-        const filterType: any = type[directionsType.value];
-        const { routes } = await mapBoxDirections(
-          filterType,
-          points[0],
-          points[1]
-        );
-        // 图层添加数据
-        if (Array.isArray(routes) && routes.length > 0) {
-          // 坐标转换，将mapBox 返回的 WGS-84 坐标转为 GCJ-02
-          routes.forEach(item => {
-            item.geometry.coordinates.forEach(j => {
-              const { lat, lon } = CoordinateTransform.gcj_encrypt(j[1], j[0]);
-              j[0] = lon;
-              j[1] = lat;
-            });
-            const featureItem = {
-              id: Date.now(),
-              type: 'Feature',
-              geometry: item.geometry,
-              properties: {
-                avg: 10,
-                layerType: 20,
-                layerId: 0,
-                evaluationType: 1,
-                directionsType: directionsType.value,
-                ...layerProp
-              }
-            } as any;
-
-            // 创建删除图标
-            let el: HTMLDivElement | null = document.createElement('div');
-            el.setAttribute('class', 'measure-area-close font-13-500');
-            const line = turf.lineString(item.geometry.coordinates);
-            let len: number | string = turf.length(line);
-            if (len < 1) {
-              len = Math.round(len * 1000) + 'm';
-            } else {
-              len = len.toFixed(2) + 'km';
-            }
-            el.innerHTML = `
-                距离:${len}
-                <span style="margin-left: 5px;line-height: 8px;display:${
-                  _showCleanTag ? 'block' : 'none'
-                }">
-                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
-                </span>`;
-            el.style.display = layerProp.styleJson.showDistance ? '' : 'none';
-            const option: MarkerOptions = {
-              element: el,
-              anchor: 'top',
-              offset: [0, 10]
-            };
-            const marker = new Marker(option)
-              .setLngLat(
-                item.geometry.coordinates[
-                  item.geometry.coordinates.length - 1
-                ] as any
-              )
-              .addTo(map.value);
-
-            // 绑定删除事件
-            const index = directionsLineLayer.value!.features.length;
-            const delFunc = (event: Event) => {
-              event.stopPropagation();
-              directionsDeleteMarkers.value[index]!.remove();
-              directionsDeleteMarkers.value.splice(index, 1, null);
-              directionsLineLayer.value!.clearIndexFeature(index);
-              point!.clearIndexFeature(index);
-
-              el?.querySelector('span')?.removeEventListener('click', delFunc);
-              el = null;
-            };
-            el.querySelector('span')?.addEventListener('click', delFunc);
-            directionsDeleteMarkers.value.push(marker);
-            directionsLineLayer.value?.features.push(featureItem);
-            directionsLineLayer.value?.changeFeatures();
-            point.features.push({
-              type: 'Feature',
-              geometry: {
-                type: 'MultiPoint',
-                coordinates: [
-                  item.geometry.coordinates[0],
-                  item.geometry.coordinates[
-                    item.geometry.coordinates.length - 1
-                  ]
-                ]
-              },
-              properties: {}
-            });
-            point.changeFeatures();
-          });
-          directionsLineLayer.value.drawing = false;
-        }
-        map.value.off('click', mapClick);
-        map.value.on('mousemove', measureMoveDirections);
-        points.length = 0;
-      } catch (e) {
-        console.log(e);
-        map.value.off('click', mapClick);
-      }
-    };
     map.value.once('click', mapClick);
+  };
+
+  // 取消执行
+  const handleCancelDrawDirections = () => {
+    tooltip && tooltip.remove();
+    directionsLineLayer.value.drawing = true;
+    map.value.off('mousemove', measureMoveDirections);
+    map.value.off('click', mapClick);
   };
 
   // 由坐标点绘制图层
@@ -257,6 +267,7 @@ export const handleMarkDirections = () => {
     _cycleLayerKey = cycleLayerKey;
     _styleByProp = styleByProp;
     _showCleanTag = showCleanTag;
+    _layerProp = layerProp;
 
     createDirectionsLayer();
 
@@ -275,7 +286,7 @@ export const handleMarkDirections = () => {
         layerId: 0,
         evaluationType: 1,
         directionsType: directionsType.value,
-        ...layerProp
+        ..._layerProp
       }
     } as any;
     // 创建删除图标
@@ -295,7 +306,7 @@ export const handleMarkDirections = () => {
         }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>`;
-    el.style.display = layerProp.styleJson.showDistance ? '' : 'none';
+    el.style.display = _layerProp.styleJson.showDistance ? '' : 'none';
     const option: MarkerOptions = {
       element: el,
       anchor: 'top',
@@ -345,6 +356,7 @@ export const handleMarkDirections = () => {
     directionsDeleteMarkers,
     clearAllDirections,
     drawDirections,
+    handleCancelDrawDirections,
     drawDirectionsByPoints
   };
 };

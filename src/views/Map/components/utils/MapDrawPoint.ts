@@ -9,6 +9,7 @@ import { map } from '@/views/Map/utils';
 
 export const handleMarkPoint = () => {
   let _needPopup = false;
+  let _showCleanTag = true;
   const markers = [] as Array<{ properties: any; marker: Marker }>; // 历史测量点的marker集合 【marker】
   const currentEditPoint = ref<{ properties: any; marker: Marker }>();
   const tooltipEl = document.createElement('div');
@@ -27,14 +28,13 @@ export const handleMarkPoint = () => {
    */
   const drawPoint = (needPopup = false, showCleanTag = true) => {
     _needPopup = needPopup;
+    _showCleanTag = showCleanTag;
     // 单击鼠标左键增加测量点
-    map.value.once('click', (e: MapMouseEvent) =>
-      handleDrawPoint(e, {}, needPopup, true, showCleanTag)
-    );
+    map.value.once('click', handleBeforeDrawPoint);
     // 挪动鼠标时显示指示tag
     map.value.on('mousemove', measureMovePoint);
     // 单机鼠标右键重置测量
-    map.value.once('contextmenu', measurePointRightClick);
+    map.value.once('contextmenu', handleCancleDrawPoint);
   };
 
   // popup 关闭执行回调函数
@@ -50,6 +50,9 @@ export const handleMarkPoint = () => {
   };
 
   // 点击标注
+  const handleBeforeDrawPoint = (e: MapMouseEvent) => {
+    handleDrawPoint(e, {}, _needPopup, true, _showCleanTag);
+  };
   const handleDrawPoint = (
     e: MapMouseEvent,
     properties: any = {},
@@ -58,6 +61,7 @@ export const handleMarkPoint = () => {
     showCleanTag = true
   ) => {
     _needPopup = needPopup;
+    _showCleanTag = showCleanTag;
     const _properties = JSON.parse(JSON.stringify(properties));
     if (!_properties.styleJson) {
       _properties.styleJson = {
@@ -120,7 +124,7 @@ export const handleMarkPoint = () => {
           <svg class="icon svg-15" aria-hidden="true" style="color: #5e5e60"><use href="#copy-one"></use></svg>
         </label>
         <span style="margin-left: 5px;line-height: 8px;display: ${
-          showCleanTag ? 'block' : 'none'
+          _showCleanTag ? 'block' : 'none'
         }">
           <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
         </span>
@@ -187,14 +191,15 @@ export const handleMarkPoint = () => {
     };
     markers.push(currentEditPoint.value);
     needTogglePopup && marker.togglePopup();
-    measurePointRightClick();
+    handleCancleDrawPoint();
   };
 
   // 右键重置标注
-  const measurePointRightClick = () => {
+  const handleCancleDrawPoint = () => {
     map.value.setCursor('');
     map.value.off('mousemove', measureMovePoint);
-    tooltip.setLngLat([0, 0]);
+    map.value.off('click', handleBeforeDrawPoint);
+    tooltip && tooltip.setLngLat([0, 0]);
   };
 
   // 移动鼠标时显示指示tag
@@ -217,6 +222,7 @@ export const handleMarkPoint = () => {
     currentEditPoint,
     handlePointPopupClose,
     handlePointClick,
-    handleDrawPoint
+    handleDrawPoint,
+    handleCancleDrawPoint
   };
 };

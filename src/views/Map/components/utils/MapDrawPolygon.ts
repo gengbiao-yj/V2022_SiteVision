@@ -83,8 +83,19 @@ export const handleMarkPolygon = () => {
     }
   };
 
-  // 右键结束测量
-  const measureAreaRightClick = () => {
+  /**
+   * 取消执行
+   */
+  const handleCancelDrawPolygon = () => {
+    tooltip && tooltip.remove();
+    fillLayer.value.drawing = false; // 绘制状态
+    map.value.off('mousemove', measureMoveArea);
+    map.value.off('click', measureAreaLeftClick);
+    map.value.off('contextmenu', handleComputedDrawPolygon);
+  };
+
+  // 右键完成测量
+  const handleComputedDrawPolygon = () => {
     if (points.length < 3) {
       measureAreaRightClickAtUnfinished();
       fillLayer.value.drawing = false; // 绘制状态
@@ -93,7 +104,7 @@ export const handleMarkPolygon = () => {
     // 消除动态更新的点
     const index = fillLayer.value.features.length - 1;
     fillLayer.value.changeIndexFeature(index, ppPosition);
-    tooltip.remove();
+    tooltip && tooltip.remove();
     getMARes(true);
 
     points = [] as Position[]; // 本次测量采集点集合
@@ -251,7 +262,7 @@ export const handleMarkPolygon = () => {
       .addTo(map.value);
     map.value.on('mousemove', measureMoveArea);
     map.value.on('click', measureAreaLeftClick);
-    map.value.once('contextmenu', measureAreaRightClick);
+    map.value.once('contextmenu', handleComputedDrawPolygon);
   };
 
   // 由坐标点绘制图层
@@ -300,6 +311,7 @@ export const handleMarkPolygon = () => {
 
   return {
     drawPolygon,
+    handleCancelDrawPolygon,
     clearAllPolygon,
     polygonFillLayer: fillLayer,
     polygonBorderLayer: borderLayer,

@@ -73,6 +73,22 @@ export const handleMarkCycle = () => {
   };
 
   /**
+   * 取消测量功能
+   */
+  const handleCancelDrawCycle = () => {
+    fillLayer.value.drawing = false; // 绘制状态
+    tooltip && tooltip.remove();
+    if (tooltips.value.length) {
+      const i = tooltips.value.length - 1;
+      if (Array.isArray(tooltips.value[i]) && tooltips.value[i].length === 0)
+        tooltips.value.pop();
+    }
+    map.value.off('click', measureCycleLeftClick);
+    map.value.off('mousemove', measureMoveLine);
+    map.value.off('contextmenu', measureCycleRightClick);
+  };
+
+  /**
    * 结束测量功能
    */
   const measureCycleRightClick = () => {
@@ -119,8 +135,10 @@ export const handleMarkCycle = () => {
       pointLayer.changeFeatures();
       radiusLineLayer.value.features.splice(index, 1);
       radiusLineLayer.value.changeFeatures();
-      borderLayer.value.clearIndexFeature(index);
-      fillLayer.value.clearIndexFeature(index);
+      borderLayer.value.features.splice(index, 1);
+      borderLayer.value.changeFeatures();
+      fillLayer.value.features.splice(index, 1);
+      fillLayer.value.changeFeatures();
     }
     tooltip && tooltip.remove();
     // 取消事件关联
@@ -521,14 +539,16 @@ export const handleMarkCycle = () => {
   // 全部清除
   const clearAllCycle = () => {
     tooltips.value.forEach(e => {
-      e.forEach(ee => {
-        ee && ee.getElement().querySelector('span')?.click();
-      });
+      Array.isArray(e) &&
+        e.forEach(ee => {
+          ee && ee.getElement().querySelector('span')?.click();
+        });
     });
   };
 
   return {
     drawCycle,
+    handleCancelDrawCycle,
     clearAllCycle,
     cycleRadiusLineLayer: radiusLineLayer,
     cycleBorderLayer: borderLayer,
