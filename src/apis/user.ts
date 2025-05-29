@@ -39,7 +39,7 @@ function saveUser(Data: UserLogin) {
 
 // 获取企业信息
 function getCustInfo(Data: { cusNo: string }) {
-  return http.request<ResponseResult<object>>({
+  return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/user/getCusInfo',
     method: 'post',
     data: Data

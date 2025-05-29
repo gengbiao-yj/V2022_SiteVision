@@ -92,6 +92,15 @@ const measureAreaRightClick = () => {
   map.value.off('click', measureAreaLeftClick);
   map.value.off('mousemove', measureMoveArea);
   map.value.setCursor('default');
+  // 直接打开抽屉
+  const _feature: any = MAFillLayer.features[index];
+  if (_feature) {
+    customFeature.value = _feature;
+    _feature.properties.centerPoint = calculateCenter(
+      _feature.geometry.coordinates[0]
+    ) as any;
+    !customDrawer.value && (customDrawer.value = true);
+  }
 };
 
 // 鼠标拖动动态变更测量面积
@@ -221,6 +230,15 @@ export const measureArea = () => {
     !customDrawer.value && (customDrawer.value = true);
   });
   btnDisabled.value = true;
+};
+
+// 取消执行
+export const cancelMeasureArea = () => {
+  MLTooltip && MLTooltip.remove();
+  map.value.off('mousemove', measureMoveArea);
+  map.value.off('click', measureAreaLeftClick);
+  map.value.off('contextmenu', measureAreaRightClick);
+  btnDisabled.value = false;
 };
 
 // 清除缓冲区图层

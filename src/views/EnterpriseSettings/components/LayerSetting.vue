@@ -215,7 +215,8 @@ const handleEditLayerFields = (e: any) => {
 
 onMounted(() => {
   if (layerSetRootRef.value) {
-    layerDisplayContainerH.value = layerSetRootRef.value.clientHeight - 52 - 49;
+    layerDisplayContainerH.value =
+      layerSetRootRef.value.clientHeight - 52 - 49 - 37;
   }
 });
 </script>
@@ -227,6 +228,12 @@ export default {
 
 <template>
   <div ref="layerSetRootRef" class="layer-set-container">
+    <el-alert
+      title="先通过【群组管理】功能增加群组，再为每个群组设置不同的图层类型"
+      type="warning"
+      show-icon
+      :closable="false"
+    />
     <el-row class="type-change-row">
       <label style="width: 120px; line-height: 32px">图层类型：</label>
       <el-radio-group v-model="layerType" @change="handleGetLayerList">
@@ -520,7 +527,7 @@ export default {
   height: 100%;
 
   .type-change-row {
-    padding-top: 20px;
+    //padding-top: 20px;
     padding-left: 20px;
   }
 

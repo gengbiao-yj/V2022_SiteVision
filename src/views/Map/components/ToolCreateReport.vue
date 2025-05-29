@@ -2,7 +2,8 @@
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
 
-const activeName = ref<'Isochronous' | 'bufferArea' | 'custom'>('');
+const activeName = ref<'Isochronous' | 'bufferArea' | 'custom' | ''>('');
+const activeClass = ref<'Isochronous' | 'bufferArea' | 'custom' | ''>('');
 const emit = defineEmits(['close']);
 /**
  * 等时圈相关
@@ -20,6 +21,7 @@ import {
   bufferDrawer,
   bufferFeature,
   calculateBufferAreaData,
+  cancelBufferArea,
   clearBufferAreaLayer,
   bufferAreaFillLayer,
   bufferAreaDeleteMarkers
@@ -30,6 +32,7 @@ import {
  */
 import {
   measureArea,
+  cancelMeasureArea,
   customDrawer,
   customFeature,
   clearCustomLayer,
@@ -50,6 +53,7 @@ import { calculateCenter } from '@/utils';
 
 const {
   drawIsochronous,
+  cancelDrawIsochronous,
   clearAllIsochronous,
   changeIsochronousType,
   isochronousTime,
@@ -205,7 +209,7 @@ const handleMASuccess = (data: any) => {
 
 // 处理关闭
 const handleClose = () => {
-  // activeName.value = '';
+  activeClass.value = '';
   emit('close');
 };
 
@@ -217,8 +221,14 @@ const clearAll = () => {
 };
 
 // 开始标注生成报告
-const handleMearsureStart = (type: 'Isochronous' | 'bufferArea' | 'custom') => {
+const handleMearsureStart = (
+  type: 'Isochronous' | 'bufferArea' | 'custom' | ''
+) => {
   activeName.value = type;
+  activeClass.value = type;
+  cancelMeasureArea();
+  cancelBufferArea();
+  cancelDrawIsochronous();
 
   if (type === 'Isochronous') {
     drawIsochronous(
@@ -233,7 +243,7 @@ const handleMearsureStart = (type: 'Isochronous' | 'bufferArea' | 'custom') => {
     measureArea();
   }
   map.value.once('click', () => {
-    handleClose();
+    activeClass.value = '';
   });
 };
 </script>
@@ -249,7 +259,7 @@ export default {
     <el-tooltip effect="dark" content="等时圈" placement="top-start">
       <div
         class="measure-item"
-        :class="{ 'measure-item__selected': activeName === 'Isochronous' }"
+        :class="{ 'measure-item__selected': activeClass === 'Isochronous' }"
         @click="handleMearsureStart('Isochronous')"
       >
         <svg class="icon svg-18" aria-hidden="true">
@@ -261,7 +271,7 @@ export default {
     <el-tooltip effect="dark" content="缓冲区" placement="top-start">
       <div
         class="measure-item"
-        :class="{ 'measure-item__selected': activeName === 'bufferArea' }"
+        :class="{ 'measure-item__selected': activeClass === 'bufferArea' }"
         @click="handleMearsureStart('bufferArea')"
       >
         <svg class="icon svg-18" aria-hidden="true">
@@ -273,7 +283,7 @@ export default {
     <el-tooltip effect="dark" content="自定义" placement="top-start">
       <div
         class="measure-item"
-        :class="{ 'measure-item__selected': activeName === 'custom' }"
+        :class="{ 'measure-item__selected': activeClass === 'custom' }"
         @click="handleMearsureStart('custom')"
       >
         <svg class="icon svg-18" aria-hidden="true">

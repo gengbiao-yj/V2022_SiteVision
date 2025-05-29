@@ -141,17 +141,38 @@ export default {
         :sort="true"
       >
         <template #item="{ element }">
-          <el-tag
-            closable
-            :disable-transitions="false"
-            style="margin-right: 10px; cursor: move"
-            @close="handleClose(element)"
-          >
-            {{ element.groupName }}
-            <span>（</span>
-            <el-checkbox v-model="element.isSearch" size="small"></el-checkbox>
-            <span> 是否支持搜索）</span>
-          </el-tag>
+          <div>
+            <el-input
+              v-if="element.isEdit"
+              v-model="element.groupName"
+              class="mg-r-10"
+              placeholder="回车确认编辑"
+              size="small"
+              style="width: 120px"
+              @keyup.enter="element.isEdit = false"
+              @blur="element.isEdit = false"
+            />
+            <el-tag
+              v-else
+              closable
+              :disable-transitions="false"
+              style="margin-right: 10px; cursor: move"
+              @close="handleClose(element)"
+            >
+              <span
+                style="cursor: pointer; margin-right: 5px"
+                @click="element.isEdit = true"
+                ><svg class="icon svg-14"><use href="#pencil"></use></svg
+              ></span>
+              <span>{{ element.groupName }}</span>
+              <span>（</span>
+              <el-checkbox
+                v-model="element.isSearch"
+                size="small"
+              ></el-checkbox>
+              <span> 是否支持搜索）</span>
+            </el-tag>
+          </div>
         </template>
       </vuedraggable>
       <el-input
@@ -175,7 +196,16 @@ export default {
 // 图层信息编辑弹窗标题
 .group-tag-container {
   display: flex;
-  gap: 0.5rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+
+  > div {
+    display: flex;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 
   &::v-deep {
     .el-tag__content {

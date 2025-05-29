@@ -546,6 +546,15 @@ const handleSaveLayerSetVisionList = () => {
       if (res.code === 200) {
         ElMessage.success('保存成功');
         showLayerSet.value = false;
+        const treeNode = getNode(
+          layerSetVisionList.value[0].layerId,
+          filterTreeRef.value?.data
+        );
+        filterTreeRef.value!.setChecked(treeNode.id, false, true);
+        const ti = setTimeout(() => {
+          filterTreeRef.value!.setChecked(treeNode.id, true, true);
+          clearTimeout(ti);
+        }, 50);
       }
     });
   }

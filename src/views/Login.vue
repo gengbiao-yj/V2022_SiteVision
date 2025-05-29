@@ -62,7 +62,7 @@ export default {
           <div v-show="!isSignIn" class="tabs">
             <div ref="tabsItemBox" class="tabs-item-box">
               <span class="tabs-item" @click="barClick(0)">密码登录</span>
-              <span class="tabs-item" @click="barClick(1)">手机号登录</span>
+              <span class="tabs-item" @click="barClick(1)">手机验证码登录</span>
             </div>
             <span ref="tabsActiveBar" class="tabs-active-bar"></span>
           </div>

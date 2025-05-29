@@ -69,102 +69,114 @@ const createBufferAreaLayer = () => {
 };
 
 // 调用 mapbox api 计算缓冲区数据
+const mapClick = async (e: MapMouseEvent) => {
+  try {
+    map.value.setCursor('default');
+    const ret = createGeoJSONCircle(
+      [e.lngLat.lng, e.lngLat.lat],
+      bufferAreaRadius.value / 1000,
+      64
+    );
+    const features = [
+      {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ret]
+        },
+        properties: {
+          id: Date.now(),
+          avg: 10,
+          layerType: 30,
+          layerId: 0,
+          evaluationType: 2, // 1：等时圈 2：缓冲区 3：自定义
+          radius: bufferAreaRadius.value
+        }
+      }
+    ] as Feature<Polygon, GeoJsonProperties>[];
+    // 图层添加数据
+    features.forEach(e => {
+      const centerPoint = calculateCenter(e.geometry.coordinates[0]) as any;
+      bufferAreaMarkerLayer?.features.push({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: centerPoint
+        },
+        properties: {}
+      });
+      bufferAreaMarkerLayer?.changeFeatures();
+
+      // 创建删除图标
+      const area = getArea(ret);
+      let el: HTMLDivElement | null = document.createElement('div');
+      el.setAttribute('class', 'measure-area-close font-13-500');
+      el.innerHTML = `
+          半径:${bufferAreaRadius.value / 1000}km / 面积:${area} 
+          <span style="margin-left: 5px;line-height: 8px;">
+            <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
+          </span>`;
+      const option: MarkerOptions = {
+        element: el,
+        anchor: 'top',
+        offset: [0, 10]
+      };
+      const marker = new Marker(option).setLngLat(centerPoint).addTo(map.value);
+
+      // 绑定删除事件
+      const index = bufferAreaMarkerLayer!.features.length - 1;
+      const delFunc = (event: Event) => {
+        event.stopPropagation();
+        bufferAreaDeleteMarkers[index]!.remove();
+        bufferAreaDeleteMarkers.splice(index, 1, null);
+
+        bufferAreaMarkerLayer!.clearIndexFeature(index);
+        bufferAreaFillLayer!.clearIndexFeature(index);
+        bufferAreaLineLayer!.clearIndexFeature(index);
+
+        el?.querySelector('span')?.removeEventListener('click', delFunc);
+        el = null;
+      };
+      el.querySelector('span')?.addEventListener('click', delFunc);
+      bufferAreaDeleteMarkers.push(marker);
+    });
+    bufferAreaFillLayer?.features.push(...features);
+    bufferAreaFillLayer?.changeFeatures();
+    bufferAreaLineLayer?.features.push(...features);
+    bufferAreaLineLayer?.changeFeatures();
+    map.value.flyTo({
+      center: [e.lngLat.lng, e.lngLat.lat],
+      zoom: 14
+    });
+    startZoom.value = 14;
+    document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
+      '缩放级别:' + startZoom.value;
+    map.value.off('click', mapClick);
+    // 直接打开抽屉
+    const _feature: any = features[0];
+    if (_feature) {
+      bufferFeature.value = _feature;
+      _feature.properties.centerPoint = calculateCenter(
+        _feature.geometry.coordinates[0]
+      ) as any;
+      !bufferDrawer.value && (bufferDrawer.value = true);
+    }
+  } catch (e) {
+    console.log(e);
+    map.value.off('click', mapClick);
+  }
+};
 export const calculateBufferAreaData = () => {
   map.value.setCursor('crosshair');
   if (!bufferAreaFillLayer && !bufferAreaLineLayer && !bufferAreaMarkerLayer) {
     createBufferAreaLayer();
   }
-  const mapClick = async (e: MapMouseEvent) => {
-    try {
-      map.value.setCursor('default');
-      const ret = createGeoJSONCircle(
-        [e.lngLat.lng, e.lngLat.lat],
-        bufferAreaRadius.value / 1000,
-        64
-      );
-      const features = [
-        {
-          type: 'Feature',
-          geometry: {
-            type: 'Polygon',
-            coordinates: [ret]
-          },
-          properties: {
-            id: Date.now(),
-            avg: 10,
-            layerType: 30,
-            layerId: 0,
-            evaluationType: 2, // 1：等时圈 2：缓冲区 3：自定义
-            radius: bufferAreaRadius.value
-          }
-        }
-      ] as Feature<Polygon, GeoJsonProperties>[];
-      // 图层添加数据
-      features.forEach(e => {
-        const centerPoint = calculateCenter(e.geometry.coordinates[0]) as any;
-        bufferAreaMarkerLayer?.features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: centerPoint
-          },
-          properties: {}
-        });
-        bufferAreaMarkerLayer?.changeFeatures();
-
-        // 创建删除图标
-        const area = getArea(ret);
-        let el: HTMLDivElement | null = document.createElement('div');
-        el.setAttribute('class', 'measure-area-close font-13-500');
-        el.innerHTML = `
-          半径:${bufferAreaRadius.value / 1000}km / 面积:${area} 
-          <span style="margin-left: 5px;line-height: 8px;">
-            <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
-          </span>`;
-        const option: MarkerOptions = {
-          element: el,
-          anchor: 'top',
-          offset: [0, 10]
-        };
-        const marker = new Marker(option)
-          .setLngLat(centerPoint)
-          .addTo(map.value);
-
-        // 绑定删除事件
-        const index = bufferAreaMarkerLayer!.features.length - 1;
-        const delFunc = (event: Event) => {
-          event.stopPropagation();
-          bufferAreaDeleteMarkers[index]!.remove();
-          bufferAreaDeleteMarkers.splice(index, 1, null);
-
-          bufferAreaMarkerLayer!.clearIndexFeature(index);
-          bufferAreaFillLayer!.clearIndexFeature(index);
-          bufferAreaLineLayer!.clearIndexFeature(index);
-
-          el?.querySelector('span')?.removeEventListener('click', delFunc);
-          el = null;
-        };
-        el.querySelector('span')?.addEventListener('click', delFunc);
-        bufferAreaDeleteMarkers.push(marker);
-      });
-      bufferAreaFillLayer?.features.push(...features);
-      bufferAreaFillLayer?.changeFeatures();
-      bufferAreaLineLayer?.features.push(...features);
-      bufferAreaLineLayer?.changeFeatures();
-      map.value.flyTo({
-        center: [e.lngLat.lng, e.lngLat.lat],
-        zoom: 14
-      });
-      startZoom.value = 14;
-      document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
-        '缩放级别:' + startZoom.value;
-      map.value.off('click', mapClick);
-    } catch (e) {
-      console.log(e);
-      map.value.off('click', mapClick);
-    }
-  };
   map.value.once('click', mapClick);
+};
+
+// 取消执行
+export const cancelBufferArea = () => {
+  map.value.off('click', mapClick);
 };
 
 // 清除缓冲区图层

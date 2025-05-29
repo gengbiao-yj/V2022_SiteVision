@@ -1,15 +1,27 @@
 <!-- name: 企业信息 -->
 <script setup lang="ts">
-import { getCustInfo } from '@/apis/user';
+import {
+  dataTypeByTypeID,
+  getBrandList,
+  getCustInfo,
+  saveCustomerInfo
+} from '@/apis/user';
 import { storage } from '@/utils';
+import { ElMessage } from 'element-plus';
+import { basicStore } from '@/pinia';
 
-const info = ref<object>({
+const info = ref<any>({
   cusName: '',
   statusName: '',
   busCodeName: '',
   ownBrandList: '',
-  cusBrandList: ''
+  ownBrand: [],
+  cusBrandList: '',
+  cusBrand: []
 }); // 个人信息
+const brandList = ref<Array<any>>([]); // 品牌下拉项
+const busCodeList = ref<DictionaryItem[]>([]);
+const userInfo = basicStore.getUserInfo();
 
 const handleGetInfo = async () => {
   const { code, data } = await getCustInfo({
@@ -17,9 +29,36 @@ const handleGetInfo = async () => {
   });
   if (code === 200) {
     info.value = data;
+    info.value.ownBrand = data.ownBrandList ? data.ownBrandList.split(',') : [];
+    info.value.cusBrand = data.cusBrandList ? data.cusBrandList.split(',') : [];
   }
 };
 handleGetInfo();
+getBrandList().then(e => {
+  if (e.code === 200) {
+    brandList.value = e.data;
+  }
+});
+dataTypeByTypeID({
+  typeID: '99,446' // 行业、状态
+}).then(res => {
+  if (res.code === 200) {
+    busCodeList.value = res.data['99'];
+  }
+});
+
+const handleSave = () => {
+  info.value.cusBrandList = info.value.cusBrand.join(',');
+  info.value.ownBrandList = info.value.ownBrand.join(',');
+  saveCustomerInfo(info.value).then(res => {
+    if (res.code === 200) {
+      ElMessage({
+        type: 'success',
+        message: '保存成功！'
+      });
+    }
+  });
+};
 </script>
 <script lang="ts">
 export default {
@@ -37,7 +76,65 @@ export default {
         status-icon
       >
         <el-form-item label="公司名称：">
-          <div class="tx-align-r w-100">{{ info.cusName }}</div>
+          <el-input
+            v-model="info.cusName"
+            :disabled="userInfo.isManageAccount !== 1"
+            style="margin-left: auto; width: 300px"
+            size="small"
+          />
+        </el-form-item>
+        <el-form-item label="行业：">
+          <el-select
+            v-model="info.busCodeName"
+            :disabled="userInfo.isManageAccount !== 1"
+            clearable
+            filterable
+            style="margin-left: auto; width: 300px"
+            size="small"
+          >
+            <el-option
+              v-for="(e, i) in busCodeList"
+              :key="i"
+              :label="e.typeName"
+              :value="e.dictCode"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="自有品牌：">
+          <el-select
+            v-model="info.ownBrand"
+            :disabled="userInfo.isManageAccount !== 1"
+            clearable
+            filterable
+            multiple
+            style="margin-left: auto; width: 300px"
+            size="small"
+          >
+            <el-option
+              v-for="(e, i) in brandList"
+              :key="i"
+              :label="e.cnName"
+              :value="e.brandCode"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关注品牌：">
+          <el-select
+            v-model="info.cusBrand"
+            :disabled="userInfo.isManageAccount !== 1"
+            clearable
+            filterable
+            multiple
+            style="margin-left: auto; width: 300px"
+            size="small"
+          >
+            <el-option
+              v-for="(e, i) in brandList"
+              :key="i"
+              :label="e.cnName"
+              :value="e.brandCode"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="状态：">
           <div class="tx-align-r w-100">
@@ -49,16 +146,12 @@ export default {
             }}
           </div>
         </el-form-item>
-        <el-form-item label="行业：">
-          <div class="tx-align-r w-100">{{ info.busCodeName }}</div>
-        </el-form-item>
-        <el-form-item label="自有品牌：">
-          <div class="tx-align-r w-100">{{ info.ownBrandList }}</div>
-        </el-form-item>
-        <el-form-item label="关注品牌：">
-          <div class="tx-align-r w-100">{{ info.cusBrandList }}</div>
-        </el-form-item>
       </el-form>
+      <div style="display: flex; justify-content: flex-end; margin-top: 30px">
+        <el-button size="small" type="primary" @click="handleSave"
+          >保存</el-button
+        >
+      </div>
     </div>
   </div>
 </template>

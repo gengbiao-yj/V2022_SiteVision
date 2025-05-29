@@ -12,6 +12,7 @@ import { mapBoxIsochrone } from '@/apis/amap';
 import type { Position } from 'geojson';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 import { Ref } from 'vue';
+import { cancelBufferArea } from '@/views/Map/components/ToolCreareReport/BufferAreaLayer';
 type Type = '455001' | '455002' | '455003';
 type Marks = '1min' | '5min' | '10min' | '30min';
 
@@ -39,6 +40,7 @@ export const handleMarkIsochronous = () => {
   let _borderLineLayerKey = '';
   let _markerLayerKey = '';
   let _styleByProp = false;
+  let _layerProp: any = {};
   let _showCleanTag = true;
 
   // 修改等时圈范围
@@ -111,6 +113,118 @@ export const handleMarkIsochronous = () => {
   };
 
   // 调用 mapbox api 计算等时圈数据
+  const mapClick = async (e: MapMouseEvent) => {
+    try {
+      isochronousFillLayer.value.drawing = true;
+      map.value.setCursor('default');
+      const type = {
+        '455001': 'walking',
+        '455002': 'cycling',
+        '455003': 'driving'
+      };
+      const filterType: any = type[isochronousType.value];
+      const minutes = isochronousTime.value;
+      // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
+      const { lat, lon } = CoordinateTransform.gcj_decrypt(
+        e.lngLat.lat,
+        e.lngLat.lng
+      );
+      const { features } = await mapBoxIsochrone(filterType, lon, lat, minutes);
+      // 图层添加数据
+      if (Array.isArray(features) && features.length > 0) {
+        // 坐标转换，将mapBox 返回的 WGS-84 坐标转为 GCJ-02
+        features.forEach(e => {
+          e.geometry.coordinates[0].forEach(j => {
+            const { lat, lon } = CoordinateTransform.gcj_encrypt(j[1], j[0]);
+            j[0] = lon;
+            j[1] = lat;
+          });
+          if (e.properties) {
+            e.id = Date.now();
+            e.properties = {
+              avg: 10,
+              layerType: 30,
+              layerId: 0,
+              evaluationType: 1,
+              isochronousType: isochronousType.value,
+              minutes: minutes + 'min',
+              ..._layerProp
+            };
+
+            const centerPoint = calculateCenter(
+              e.geometry.coordinates[0]
+            ) as any;
+            isochronousMarkerLayer?.features.push({
+              type: 'Feature',
+              geometry: {
+                type: 'Point',
+                coordinates: centerPoint
+              },
+              properties: {}
+            });
+            isochronousMarkerLayer?.changeFeatures();
+
+            // 创建删除图标
+            const area = getArea(e.geometry.coordinates[0]);
+            let el: HTMLDivElement | null = document.createElement('div');
+            el.setAttribute('class', 'measure-area-close font-13-500');
+            el.innerHTML = `
+                面积:${area}
+                <span style="margin-left: 5px;line-height: 8px;display:${
+                  _showCleanTag ? 'block' : 'none'
+                }">
+                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
+                </span>`;
+            el.style.display = _layerProp.styleJson.showArea ? '' : 'none';
+            const option: MarkerOptions = {
+              element: el,
+              anchor: 'top',
+              offset: [0, 10]
+            };
+            const marker = new Marker(option)
+              .setLngLat(centerPoint)
+              .addTo(map.value);
+
+            // 绑定删除事件
+            const index = isochronousMarkerLayer!.features.length - 1;
+            const delFunc = (event: Event) => {
+              event.stopPropagation();
+              isochronousDeleteMarkers.value[index]!.remove();
+              isochronousDeleteMarkers.value.splice(index, 1, null);
+
+              isochronousMarkerLayer!.clearIndexFeature(index);
+              isochronousFillLayer.value!.clearIndexFeature(index);
+              isochronousLineLayer.value!.clearIndexFeature(index);
+
+              el?.querySelector('span')?.removeEventListener('click', delFunc);
+              el = null;
+            };
+            el.querySelector('span')?.addEventListener('click', delFunc);
+            isochronousDeleteMarkers.value.push(marker);
+          }
+        });
+        isochronousFillLayer.value?.features.push(...features);
+        isochronousFillLayer.value?.changeFeatures();
+        isochronousLineLayer.value?.features.push(...features);
+        isochronousLineLayer.value?.changeFeatures();
+        isochronousFillLayer.value.drawing = false;
+
+        // 直接打开抽屉
+        const _feature: any = features[0];
+        if (_feature) {
+          isochronousFeature.value = _feature;
+          _feature.properties.centerPoint = calculateCenter(
+            _feature.geometry.coordinates[0]
+          ) as any;
+          !isochronousDrawer.value && (isochronousDrawer.value = true);
+        }
+      }
+      map.value.off('click', mapClick);
+    } catch (e) {
+      console.log(e);
+      map.value.off('click', mapClick);
+    }
+  };
   const drawIsochronous = (
     fillLayerKey: string,
     borderLineLayerKey: string,
@@ -129,121 +243,17 @@ export const handleMarkIsochronous = () => {
     _borderLineLayerKey = borderLineLayerKey;
     _markerLayerKey = markerLayerKey;
     _styleByProp = styleByProp;
+    _layerProp = layerProp;
     _showCleanTag = showCleanTag;
 
     map.value.setCursor('crosshair');
     createIsochronousLayer();
-    const mapClick = async (e: MapMouseEvent) => {
-      try {
-        isochronousFillLayer.value.drawing = true;
-        map.value.setCursor('default');
-        const type = {
-          '455001': 'walking',
-          '455002': 'cycling',
-          '455003': 'driving'
-        };
-        const filterType: any = type[isochronousType.value];
-        const minutes = isochronousTime.value;
-        // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
-        const { lat, lon } = CoordinateTransform.gcj_decrypt(
-          e.lngLat.lat,
-          e.lngLat.lng
-        );
-        const { features } = await mapBoxIsochrone(
-          filterType,
-          lon,
-          lat,
-          minutes
-        );
-        // 图层添加数据
-        if (Array.isArray(features) && features.length > 0) {
-          // 坐标转换，将mapBox 返回的 WGS-84 坐标转为 GCJ-02
-          features.forEach(e => {
-            e.geometry.coordinates[0].forEach(j => {
-              const { lat, lon } = CoordinateTransform.gcj_encrypt(j[1], j[0]);
-              j[0] = lon;
-              j[1] = lat;
-            });
-            if (e.properties) {
-              e.id = Date.now();
-              e.properties = {
-                avg: 10,
-                layerType: 30,
-                layerId: 0,
-                evaluationType: 1,
-                isochronousType: isochronousType.value,
-                minutes: minutes + 'min',
-                ...layerProp
-              };
-
-              const centerPoint = calculateCenter(
-                e.geometry.coordinates[0]
-              ) as any;
-              isochronousMarkerLayer?.features.push({
-                type: 'Feature',
-                geometry: {
-                  type: 'Point',
-                  coordinates: centerPoint
-                },
-                properties: {}
-              });
-              isochronousMarkerLayer?.changeFeatures();
-
-              // 创建删除图标
-              const area = getArea(e.geometry.coordinates[0]);
-              let el: HTMLDivElement | null = document.createElement('div');
-              el.setAttribute('class', 'measure-area-close font-13-500');
-              el.innerHTML = `
-                面积:${area}
-                <span style="margin-left: 5px;line-height: 8px;display:${
-                  _showCleanTag ? 'block' : 'none'
-                }">
-                  <svg class="icon svg-15" aria-hidden="true" style="color: red"><use href="#clear-gnkeo1f3"></use></svg>
-                </span>`;
-              el.style.display = layerProp.styleJson.showArea ? '' : 'none';
-              const option: MarkerOptions = {
-                element: el,
-                anchor: 'top',
-                offset: [0, 10]
-              };
-              const marker = new Marker(option)
-                .setLngLat(centerPoint)
-                .addTo(map.value);
-
-              // 绑定删除事件
-              const index = isochronousMarkerLayer!.features.length - 1;
-              const delFunc = (event: Event) => {
-                event.stopPropagation();
-                isochronousDeleteMarkers.value[index]!.remove();
-                isochronousDeleteMarkers.value.splice(index, 1, null);
-
-                isochronousMarkerLayer!.clearIndexFeature(index);
-                isochronousFillLayer.value!.clearIndexFeature(index);
-                isochronousLineLayer.value!.clearIndexFeature(index);
-
-                el?.querySelector('span')?.removeEventListener(
-                  'click',
-                  delFunc
-                );
-                el = null;
-              };
-              el.querySelector('span')?.addEventListener('click', delFunc);
-              isochronousDeleteMarkers.value.push(marker);
-            }
-          });
-          isochronousFillLayer.value?.features.push(...features);
-          isochronousFillLayer.value?.changeFeatures();
-          isochronousLineLayer.value?.features.push(...features);
-          isochronousLineLayer.value?.changeFeatures();
-          isochronousFillLayer.value.drawing = false;
-        }
-        map.value.off('click', mapClick);
-      } catch (e) {
-        console.log(e);
-        map.value.off('click', mapClick);
-      }
-    };
     map.value.once('click', mapClick);
+  };
+
+  // 取消执行
+  const cancelDrawIsochronous = () => {
+    map.value.off('click', mapClick);
   };
 
   // 由坐标点绘制图层
@@ -361,6 +371,7 @@ export const handleMarkIsochronous = () => {
     changeIsochronousType,
     clearAllIsochronous,
     drawIsochronous,
+    cancelDrawIsochronous,
     drawIsochronousByPoints
   };
 };

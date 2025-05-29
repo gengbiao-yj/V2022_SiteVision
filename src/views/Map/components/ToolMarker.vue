@@ -7,7 +7,6 @@ import {
   CreateCycleLayer,
   CreateFillLayer,
   CreateImgMarkerLayer,
-  layerCollection,
   MPLayerInfoDrawer,
   layerInfoDrawer,
   startZoom,
@@ -225,26 +224,6 @@ const handleMPSuccess = (data: any) => {
       filterTreeRef.value!.setChecked(treeNode.id, true, true);
       clearTimeout(ti);
     }, 50);
-    // 添加可视属性 marker 标签
-    if (Array.isArray(data.attributeList) && data.attributeList.length > 200) {
-      let tagMarker;
-      const ele = document.createElement('div');
-      ele.setAttribute('class', 'pointer-layer-remark');
-      const option: MarkerOptions = {
-        element: ele,
-        anchor: 'left',
-        offset: [-75, 28]
-      };
-      ele.innerText = data.attributeList.reduce((acc: any, cur: any) => {
-        return acc
-          ? acc + ',' + data[cur.joinColName]
-          : acc + data[cur.joinColName];
-      }, '');
-      tagMarker = new Marker(option)
-        .setLngLat([data.Longitude, data.Latitude])
-        .addTo(map.value);
-      layerCollection[layerId].marker.push(tagMarker);
-    }
   }
 };
 /*  标注点位结束
@@ -864,7 +843,11 @@ export default {
           </div>
         </div>
       </div>
-      <el-empty v-if="groupLayerList.length <= 0" image-size="70" />
+      <el-empty
+        v-if="groupLayerList.length <= 0"
+        image-size="70"
+        description="请先通过【数据管理】-【图层管理】添加图层群组并编辑图层信息"
+      />
     </div>
     <!-- 新增点位信息 -->
     <SvDrawer v-model="MPLayerInfoDrawer" title="信息录入" :width="450">

@@ -167,7 +167,11 @@ export default {
       <el-button size="small" type="primary" @click="handleSave"
         >保 存</el-button
       >
-      <el-button size="small" style="margin-left: auto" @click="handleReport"
+      <el-button
+        v-if="form.layerType === 30"
+        size="small"
+        style="margin-left: auto"
+        @click="handleReport"
         >报 告</el-button
       >
     </el-row>
