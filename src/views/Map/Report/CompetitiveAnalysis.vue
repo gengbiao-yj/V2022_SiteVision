@@ -4,7 +4,7 @@ import mapboxgl from 'mapbox-gl';
 import { createGeoJSONCircle } from '@/utils';
 import { basicStore } from '@/pinia';
 import { getCircumcircleCenter } from '@/utils/map';
-import { getBusinessDataByLocation } from '@/apis/user';
+import { getCompetitorDataByLocation } from '@/apis/user';
 import * as turf from '@turf/turf';
 
 const props = defineProps({
@@ -45,7 +45,7 @@ const _borderData = computed(() => {
 
 const setCenterAndAreaBound = (center: [number, number]) => {
   const ti = setTimeout(() => {
-    getBusinessDataByLocation({
+    getCompetitorDataByLocation({
       location: props.location,
       districtCode: adcode.value,
       longitude: props.lng,

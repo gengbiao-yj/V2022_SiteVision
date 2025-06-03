@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import mapboxgl from 'mapbox-gl';
 import { createGeoJSONCircle } from '@/utils';
-import { getBusinessDataByLocation } from '@/apis/user';
+import { getTrafficDataByLocation } from '@/apis/user';
 import { getCircumcircleCenter } from '@/utils/map';
 import * as turf from '@turf/turf';
 import { basicStore } from '@/pinia';
@@ -46,7 +46,7 @@ const _borderData = computed(() => {
 
 const setCenterAndAreaBound = (center: [number, number]) => {
   const ti = setTimeout(() => {
-    getBusinessDataByLocation({
+    getTrafficDataByLocation({
       location: props.location,
       districtCode: adcode.value,
       longitude: props.lng,

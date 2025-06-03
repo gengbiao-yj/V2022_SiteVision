@@ -28,3 +28,4 @@ pnpm-debug.log*
 /CICD_Jenkins_Remark.txt
 /dist_prod.zip
 /dist_test.zip
+/dist_test
