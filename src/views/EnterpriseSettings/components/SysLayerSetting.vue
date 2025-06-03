@@ -97,7 +97,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     if (layerInfo.value.isSystemLayer === 1) {
       layerInfo.value.isSystemData = 1;
     }
-    layerType.value = layerInfo.value.layerType;
+    // layerType.value = layerInfo.value.layerType;
   }
   // 判断对象是否包含某个属性
   if (!Object.prototype.hasOwnProperty.call(layerInfo.value, 'zoomLevel')) {

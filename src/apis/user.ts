@@ -13,7 +13,6 @@ function login(Data: UserLoginParams) {
     data: Data
   });
 }
-
 // 注册用户
 function addUser(Data: {
   industry: string;
@@ -488,8 +487,8 @@ function handleGetSiteDetail(Data: {
 function getPointInfo(Data: {
   layerId: number;
   pointId: number;
-  evaluationType: number | undefined;
-  cusNo: string;
+  evaluationType?: number | undefined;
+  cusNo?: string;
 }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/map/getPointInfo',
@@ -568,6 +567,24 @@ function getBusinessDataByLocation(Data: {
 function getPopulationDataByLocation(Data: { location: any }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-mapdata/common/getPopulationDataByLocation',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取交通简要分析信息
+function getTrafficDataByLocation(Data: { location: any }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getTrafficDataByLocation',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取竞品简要分析信息
+function getCompetitorDataByLocation(Data: { location: any; cusNo: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getCompetitorDataByLocation',
     method: 'post',
     data: Data
   });
@@ -712,10 +729,11 @@ function getCustomerList(Data: { param: string; pageSize: any; pageNum: any }) {
 }
 
 // 系统设置》客户管理- 获取品牌下拉项
-function getBrandList() {
-  return http.request<ResponseResult<Array<Dictionary>>>({
+function getBrandList(data: any) {
+  return http.request<ResponseResult<any>>({
     url: '/SitesVision-mapdata/dictionary/getBrandList',
-    method: 'post'
+    method: 'post',
+    data
   });
 }
 
@@ -778,6 +796,15 @@ function disableOrEnableCustomerAccount(Data: { userId: number }) {
 function resetCusPassword(Data: { userId: number; newPwd: string }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/customer/resetCusPassword',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 城市洞察-》获取品牌数据
+function getBrandCount(Data: { brands: string; provinceCode?: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/common/getBrandCount',
     method: 'post',
     data: Data
   });
@@ -857,5 +884,8 @@ export {
   disableOrEnableCustomer,
   getCustomerAccountList,
   disableOrEnableCustomerAccount,
-  resetCusPassword
+  resetCusPassword,
+  getBrandCount,
+  getTrafficDataByLocation,
+  getCompetitorDataByLocation
 };

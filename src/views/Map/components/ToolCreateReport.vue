@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
-import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
+import CreateReportFeaturesItem from '@/views/Map/components/CreateReportFeaturesItem.vue';
 
 const activeName = ref<'Isochronous' | 'bufferArea' | 'custom' | ''>('');
 const activeClass = ref<'Isochronous' | 'bufferArea' | 'custom' | ''>('');
@@ -40,16 +40,13 @@ import {
   MAResTips
 } from '@/views/Map/components/ToolCreareReport/CustomLayer';
 import {
-  CreateFillLayer,
-  CreateLineLayer,
-  layerCollection,
+  filterTreeRef,
   layerInfoDrawer,
-  layerInfoFeature,
   map,
+  getNode,
   MPLayerInfoDrawer,
   ReportLayerInfoDrawer
 } from '@/views/Map/utils';
-import { calculateCenter } from '@/utils';
 
 const {
   drawIsochronous,
@@ -136,74 +133,12 @@ const handleMASuccess = (data: any) => {
       MAResTips[index].getElement().querySelector('span')?.click();
     const layerId = data.layerId + '';
     // 更新点位图层
-    if (!layerCollection[layerId]) {
-      // 未创建图层则先行创建
-      layerCollection[layerId + 'line'] = new CreateLineLayer(
-        layerId + 'line',
-        {
-          'line-color': data.borderColor || '#ff0000',
-          'line-width': data.borderThickness || 1,
-          'line-dasharray': [5, data.borderLine === 'line' ? 0 : 5]
-        },
-        'backgroundLayer'
-      );
-      layerCollection[layerId] = new CreateFillLayer(
-        layerId,
-        {
-          'fill-color': data.fillColor || '#ff0000'
-        },
-        'backgroundLayer'
-      );
-      map.value.on('mouseenter', [layerId], () => {
-        map.value.setCursor('pointer');
-      });
-      map.value.on('mouseleave', [layerId], () => {
-        map.value.setCursor('');
-      });
-      // 点击打开点位详情弹窗
-      map.value.on('click', layerId, (e: any) => {
-        const centerPoint = calculateCenter(
-          e.features[0].geometry.coordinates[0]
-        ) as any;
-        layerInfoFeature.value = e.features[0];
-        layerInfoFeature.value.properties.centerPoint = centerPoint;
-        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-      });
-    }
-    layerCollection[layerId].features.push({
-      type: 'Feature',
-      properties: {
-        id: data.ID,
-        layerId,
-        avg: 10,
-        // icon: layerId, // 由图层id注册的图片
-        layerType: data.layerType,
-        sourceData: data
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: data.Location ? JSON.parse(data.Location) : []
-      }
-    });
-    layerCollection[layerId + 'line'].features.push({
-      type: 'Feature',
-      properties: {
-        id: data.ID,
-        layerId,
-        avg: 10,
-        // icon: layerId, // 由图层id注册的图片
-        layerType: data.layerType,
-        sourceData: data
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: data.Location ? JSON.parse(data.Location) : []
-      }
-    });
-    layerCollection[layerId]?.changeFeatures();
-    layerCollection[layerId + 'line']?.changeFeatures();
+    const treeNode = getNode(layerId, filterTreeRef.value?.data);
+    filterTreeRef.value!.setChecked(treeNode.id, false, true);
+    const ti = setTimeout(() => {
+      filterTreeRef.value!.setChecked(treeNode.id, true, true);
+      clearTimeout(ti);
+    }, 50);
   }
 };
 
@@ -383,7 +318,7 @@ export default {
     />
   </div>
   <SvDrawer v-model="ReportLayerInfoDrawer">
-    <CreateLayerFeaturesItem
+    <CreateReportFeaturesItem
       :feature="reportFeature"
       :layer-id="0"
       @submit-success="handleMarkerSuccess"

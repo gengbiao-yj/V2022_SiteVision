@@ -12,6 +12,10 @@ import { useI18n } from 'vue-i18n';
 import { busEmit } from '@/utils/hooks';
 import { basicStore } from '@/pinia';
 import { storage } from '@/utils';
+import BusinessDistrictSimpleAnalysis from '@/views/Map/Report/BusinessDistrictSimpleAnalysis.vue';
+import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue';
+import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
+import PopulationPassengerFlowSimpleAnalysis from '@/views/Map/Report/PopulationPassengerFlowSimpleAnalysis.vue';
 
 const userInfo = basicStore.getUserInfo();
 
@@ -28,7 +32,10 @@ const watcher = watch(
   (val: any) => {
     id.value = val.properties.id;
     layerId.value = val.properties.layerId;
-    handleGetPointInfo();
+    isReport.value = 0;
+    handleGetPointInfo().then(() => {
+      isReport.value = val.properties.isReport || 0;
+    });
   }
 );
 
@@ -38,34 +45,46 @@ const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
 const id = ref<number>(0); // 数据Id用于查询
 const layerId = ref<number>(0); // 图层ID
+const isReport = ref<number>(0); // 是否报告图层（用于判断是否展示报告简要信息）
 const config = ref<any>({}); // 配置项
 const form = ref<any>({}); // 表单数据
 const rules = ref<any>({});
 const formRef = ref<FormInstance>();
+const activeNames = ref(['1', '2', '3']);
+const colors = [
+  '#106ffc',
+  '#f893f8',
+  '#7891b7',
+  '#fcac5c',
+  '#49d6f8',
+  '#7cef03',
+  '#ffff3a',
+  '#4d914d',
+  '#fc10f0'
+];
+provide('colors', colors);
 
 // 查询点位信息
-const handleGetPointInfo = () => {
-  getPointInfo({
+const handleGetPointInfo = async () => {
+  const { code, data } = await getPointInfo({
     pointId: id.value,
     layerId: layerId.value
-  }).then(res => {
-    const { code, data } = res;
-    if (code === 200) {
-      config.value = data.config.filter((e: any) => e.isShow === 1);
-      form.value = data.data;
-      config.value.forEach((e: any) => {
-        if (e.isRequired === 1) {
-          rules.value[e.joinColName] = [
-            {
-              required: true,
-              message: '请填选信息',
-              trigger: 'change'
-            }
-          ];
-        }
-      });
-    }
   });
+  if (code === 200) {
+    config.value = data.config.filter((e: any) => e.isShow === 1);
+    form.value = data.data;
+    config.value.forEach((e: any) => {
+      if (e.isRequired === 1) {
+        rules.value[e.joinColName] = [
+          {
+            required: true,
+            message: '请填选信息',
+            trigger: 'change'
+          }
+        ];
+      }
+    });
+  }
 };
 
 // 图层图标上传前约束
@@ -184,129 +203,196 @@ export default {
       >
       <!--      && form.isReport === 1-->
       <el-button
-        v-if="form.layerType === 30"
+        v-if="isReport === 1"
         size="small"
         style="margin-left: auto"
         @click="handleReport"
         >报 告</el-button
       >
     </el-row>
-    <el-form
-      ref="formRef"
-      :model="form"
-      label-width="120px"
-      label-position="left"
-      size="small"
-      :rules="rules"
-    >
-      <el-row>
-        <el-col :span="24">
-          <el-form-item
-            v-for="(e, i) in config"
-            :key="i"
-            :label="e.attributeName"
-            :prop="e.joinColName"
-          >
-            <!-- 文本 -->
-            <el-input
-              v-if="e.colType === '449001'"
-              v-model="form[e.joinColName]"
-              :readonly="e.isReadOnly === 1"
-            />
-            <!-- 数值 -->
-            <el-input
-              v-if="e.colType === '449002'"
-              v-model="form[e.joinColName]"
-              :readonly="e.isReadOnly === 1"
-              type="number"
-            />
-            <!-- 下拉列表 -->
-            <el-select
-              v-if="e.colType === '449003'"
-              v-model="form[e.joinColName]"
-              :disabled="e.isReadOnly === 1"
-              style="width: 100%"
+    <!-- 信息表单 -->
+    <div class="collapse-container">
+      <el-scrollbar>
+        <el-collapse v-model="activeNames" class="mg-t-10">
+          <el-collapse-item title="基本信息" name="1">
+            <el-form
+              ref="formRef"
+              :model="form"
+              label-width="120px"
+              label-position="left"
+              size="small"
+              :rules="rules"
             >
-              <el-option
-                v-for="item in e.distItemList"
-                :key="item.dictCode"
-                :label="item.typeName"
-                :value="item.dictCode"
+              <el-row>
+                <el-col :span="24">
+                  <el-form-item
+                    v-for="(e, i) in config"
+                    :key="i"
+                    :label="e.attributeName"
+                    :prop="e.joinColName"
+                  >
+                    <!-- 文本 -->
+                    <el-input
+                      v-if="e.colType === '449001'"
+                      v-model="form[e.joinColName]"
+                      :readonly="e.isReadOnly === 1"
+                    />
+                    <!-- 数值 -->
+                    <el-input
+                      v-if="e.colType === '449002'"
+                      v-model="form[e.joinColName]"
+                      :readonly="e.isReadOnly === 1"
+                      type="number"
+                    />
+                    <!-- 下拉列表 -->
+                    <el-select
+                      v-if="e.colType === '449003'"
+                      v-model="form[e.joinColName]"
+                      :disabled="e.isReadOnly === 1"
+                      style="width: 100%"
+                    >
+                      <el-option
+                        v-for="item in e.distItemList"
+                        :key="item.dictCode"
+                        :label="item.typeName"
+                        :value="item.dictCode"
+                      />
+                    </el-select>
+                    <!-- 时间 -->
+                    <el-date-picker
+                      v-if="e.colType === '449004'"
+                      v-model="form[e.joinColName]"
+                      :readonly="e.isReadOnly === 1"
+                      type="datetime"
+                    />
+                    <!-- 图片上传 -->
+                    <el-input
+                      v-if="e.colType === '449005'"
+                      v-model="form[e.joinColName]"
+                      :readonly="e.isReadOnly === 1"
+                      style="display: none !important"
+                    />
+                    <el-upload
+                      v-if="e.colType === '449005'"
+                      class="icon-uploader"
+                      :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
+                      :disabled="e.isReadOnly === 1"
+                      :show-file-list="false"
+                      :on-success="
+                        (res, uploadFile) =>
+                          handleAvatarSuccess(res, uploadFile, e.joinColName)
+                      "
+                      :before-upload="beforeAvatarUpload"
+                    >
+                      <el-image
+                        v-if="form[e.joinColName]"
+                        :src="fileUrl + form[e.joinColName]"
+                        class="avatar"
+                        @click.stop
+                      />
+                      <el-icon
+                        v-if="form[e.joinColName] && e.isReadOnly === 0"
+                        class="delete-icon"
+                        @click.stop="form[e.joinColName] = ''"
+                        ><Delete
+                      /></el-icon>
+                      <el-icon
+                        v-if="!form[e.joinColName] && e.isReadOnly === 0"
+                        class="uploader-icon"
+                        ><Plus
+                      /></el-icon>
+                    </el-upload>
+                    <!-- 文本域 -->
+                    <el-input
+                      v-if="e.colType === '449006'"
+                      v-model="form[e.joinColName]"
+                      autosize
+                      type="textarea"
+                    />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+            </el-form>
+          </el-collapse-item>
+          <template v-if="isReport === 1">
+            <el-collapse-item title="人口与客流" name="2">
+              <PopulationPassengerFlowSimpleAnalysis
+                v-if="form.Def1"
+                :location="form.Location"
               />
-            </el-select>
-            <!-- 时间 -->
-            <el-date-picker
-              v-if="e.colType === '449004'"
-              v-model="form[e.joinColName]"
-              :readonly="e.isReadOnly === 1"
-              type="datetime"
-            />
-            <!-- 图片上传 -->
-            <el-input
-              v-if="e.colType === '449005'"
-              v-model="form[e.joinColName]"
-              :readonly="e.isReadOnly === 1"
-              style="display: none !important"
-            />
-            <el-upload
-              v-if="e.colType === '449005'"
-              class="icon-uploader"
-              :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
-              :disabled="e.isReadOnly === 1"
-              :show-file-list="false"
-              :on-success="
-                (res, uploadFile) =>
-                  handleAvatarSuccess(res, uploadFile, e.joinColName)
-              "
-              :before-upload="beforeAvatarUpload"
-            >
-              <el-image
-                v-if="form[e.joinColName]"
-                :src="fileUrl + form[e.joinColName]"
-                class="avatar"
-                @click.stop
+            </el-collapse-item>
+            <el-collapse-item title="商圈" name="3">
+              <BusinessDistrictSimpleAnalysis
+                v-if="form.Def1"
+                :lat="form.Latitude"
+                :lng="form.Longitude"
+                :location="form.Location"
+                :adcode="form.Def1"
               />
-              <el-icon
-                v-if="form[e.joinColName] && e.isReadOnly === 0"
-                class="delete-icon"
-                @click.stop="form[e.joinColName] = ''"
-                ><Delete
-              /></el-icon>
-              <el-icon
-                v-if="!form[e.joinColName] && e.isReadOnly === 0"
-                class="uploader-icon"
-                ><Plus
-              /></el-icon>
-            </el-upload>
-            <!-- 文本域 -->
-            <el-input
-              v-if="e.colType === '449006'"
-              v-model="form[e.joinColName]"
-              autosize
-              type="textarea"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
-    </el-form>
+            </el-collapse-item>
+            <el-collapse-item title="交通" name="4">
+              <TrafficSimpleAnalysis
+                v-if="form.Def1"
+                :location="form.Location"
+              />
+            </el-collapse-item>
+            <el-collapse-item title="竞品" name="5">
+              <CompetitiveSimpleAnalysis
+                v-if="form.Def1"
+                :location="form.Location"
+                :cus-no="userInfo.cusNo"
+              />
+            </el-collapse-item>
+          </template>
+        </el-collapse>
+      </el-scrollbar>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
 .info-container {
   margin-top: 10px;
-  max-height: 100vh;
-  overflow-y: auto;
+  .collapse-container {
+    height: calc(100vh - 84px);
+    overflow-y: auto;
+  }
 
   &::v-deep {
-    .el-form {
-      padding: 10px 10px 10px;
-      margin-top: 10px;
-      border-radius: 5px;
-      background: #efefef9c;
-    }
     .el-form-item--small {
       margin-bottom: 10px;
+    }
+    .el-form {
+      padding-right: 10px;
+    }
+    .el-collapse {
+      border-top: unset !important;
+      border-bottom: unset !important;
+    }
+
+    .el-collapse-item {
+      border: 1px solid #ddd !important;
+      border-radius: 5px !important;
+      margin-bottom: 10px;
+      padding-left: 10px;
+    }
+
+    .el-collapse-item__header {
+      background-color: unset !important;
+      border-bottom: unset !important;
+    }
+
+    .el-collapse-item__wrap {
+      background-color: unset !important;
+      border-bottom: unset !important;
+    }
+
+    .el-collapse-item__content {
+      padding-bottom: unset !important;
+    }
+
+    .el-scrollbar__bar {
+      right: -6px !important;
     }
   }
 

@@ -10,6 +10,7 @@ import {
   createMapImage,
   map,
   filterTreeRef,
+  getNode,
   mapLoadHandleFnc,
   layerVectorCollection,
   layerInfoDrawer,
@@ -100,7 +101,8 @@ const handleGetLegendList = () => {
               iconDisplayScale: t2.iconDisplayScale, // 点位图层10 - 图标缩放比例
               groupId: t1.id, // 群组id
               zoomLevelMin: t2.zoomLevelMin,
-              zoomLevelMax: t2.zoomLevelMax
+              zoomLevelMax: t2.zoomLevelMax,
+              isReport: t2.isReport
             };
             root.children.push(item);
             if (t2.isChoose === 1) {
@@ -334,48 +336,6 @@ const handleCreatePointerLayer = (
     maxzoom: treeNode.zoomLevelMax || 18
   });
 
-  // 2. 添加交互事件
-  map.value.on('mouseenter', `${layerId}`, e => {
-    if (e.features && e.features.length > 0) {
-      // 设置当前悬停feature的状态
-      map.value.setFeatureState(
-        {
-          source: 'sv-layerSource' + groupId,
-          sourceLayer: `${layerId}`,
-          id: e.features[0].properties.id
-        },
-        { hover: true }
-      );
-    }
-  });
-  map.value.on('mouseleave', `${layerId}`, e => {
-    // 获取鼠标最后位置
-    const features = map.value.queryRenderedFeatures(
-      [
-        [e.point.x - 7, e.point.y - 7],
-        [e.point.x + 7, e.point.y + 7]
-      ],
-      {
-        layers: [`${layerId}`]
-      }
-    );
-    if (features && features.length > 0) {
-      // 移出时重置所有feature状态
-      features.forEach((feature: any) => {
-        feature &&
-          feature.properties &&
-          map.value.setFeatureState(
-            {
-              source: 'sv-layerSource' + groupId,
-              sourceLayer: `${layerId}`,
-              id: feature.properties.id
-            },
-            { hover: false }
-          );
-      });
-    }
-  });
-
   // 创建、收集图层，增加鼠标手势
   if (layerVectorCollection[layerId]) {
     map.value.on('mouseenter', [layerId], () => {
@@ -397,21 +357,6 @@ const handleCreatePointerLayer = (
 };
 
 // 生成、更新多边形图层
-// 递归找出树形列表某个节点的数据
-const getNode = (layerId: string, treeData: any[]) => {
-  for (let i = 0; i < treeData.length; i++) {
-    const node = treeData[i];
-    if (node.layerId === parseInt(layerId)) {
-      return node;
-    } else if (node.children && node.children.length > 0) {
-      const result = getNode(layerId, node.children);
-      if (result) {
-        return result;
-      }
-    }
-  }
-};
-
 const handleCreatePolygonLayer = (
   data: any,
   layerId: string,
@@ -465,6 +410,7 @@ const handleCreatePolygonLayer = (
       ) as any;
       e.features[0].properties.layerId = e.features[0].properties.layerid;
       e.features[0].properties.layerType = e.features[0].properties.layertype;
+      e.features[0].properties.isReport = treeNode.isReport;
       layerInfoFeature.value = e.features[0];
       layerInfoFeature.value.properties.centerPoint = centerPoint;
       !layerInfoDrawer.value && (layerInfoDrawer.value = true);

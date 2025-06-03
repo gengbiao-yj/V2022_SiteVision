@@ -580,3 +580,19 @@ export const createMapImage = (key: string, url: string) => {
     }
   });
 };
+// 递归找出树形列表某个节点的数据
+// @ts-ignore
+export const getNode = (layerId: string, treeData: any[]) => {
+  for (let i = 0; i < treeData.length; i++) {
+    const node = treeData[i];
+    if (node.layerId === parseInt(layerId)) {
+      return node;
+    } else if (node.children && node.children.length > 0) {
+      // @ts-ignore
+      const result = getNode(layerId, node.children);
+      if (result) {
+        return result;
+      }
+    }
+  }
+};

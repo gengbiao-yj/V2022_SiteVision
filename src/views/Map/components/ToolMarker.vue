@@ -3,6 +3,7 @@
 import {
   map,
   filterTreeRef,
+  getNode,
   CreateLineLayer,
   CreateCycleLayer,
   CreateFillLayer,
@@ -29,21 +30,6 @@ const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
 const layerId = ref<number>(0); // 选中标记的图层id
 const MarkerFeature = ref<any>({}); // 标注图层点击后获取的fea信息
-
-// 递归找出树形列表某个节点的数据
-const getNode = (layerId: string, treeData: any[]) => {
-  for (let i = 0; i < treeData.length; i++) {
-    const node = treeData[i];
-    if (node.layerId === parseInt(layerId)) {
-      return node;
-    } else if (node.children && node.children.length > 0) {
-      const result = getNode(layerId, node.children);
-      if (result) {
-        return result;
-      }
-    }
-  }
-};
 
 /**
  * 选择标注工具

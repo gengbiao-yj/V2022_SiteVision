@@ -10,7 +10,7 @@ const props = defineProps({
     default: false
   }
 });
-const emits = defineEmits(['update:visible']);
+const emits = defineEmits(['update:visible', 'checkBrandList', 'back']);
 const _visible = computed({
   get: () => props.visible,
   set: val => {
@@ -21,8 +21,17 @@ const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL.split('.cn/');
 const fileUrl = `${baseURLArr[0]}.cn/`;
 const brandFilterVisible = ref(false);
+const brandList = ref([]);
+const location = inject('location');
+const SvSegmentedRef = ref(null);
 
-const location = ref('全国');
+const handleCheckList = (list: any) => {
+  brandList.value = list;
+  nextTick(() => {
+    SvSegmentedRef.value && SvSegmentedRef.value.updateDimensions();
+  });
+  emits('checkBrandList', JSON.parse(JSON.stringify(list)));
+};
 </script>
 <script lang="ts">
 export default {
@@ -41,7 +50,18 @@ export default {
       <svg class="icon svg-20" aria-hidden="true" style="color: #f5a623">
         <use href="#local-two"></use>
       </svg>
-      <span>{{ location }}</span>
+      <span
+        ><span
+          style="color: #53a2e8; cursor: pointer"
+          @click="
+            () => {
+              emits('back');
+              location = '';
+            }
+          "
+          >全国 》</span
+        >{{ location }}</span
+      >
       <el-button
         type="primary"
         style="margin-left: auto"
@@ -53,46 +73,19 @@ export default {
       <el-button type="primary" size="small" icon="Reading">展开对比</el-button>
       <el-button type="primary" size="small" icon="Download">导出</el-button>
     </div>
-    <SvSegmented style="width: 430px">
-      <el-button class="brand-button"
+    <SvSegmented ref="SvSegmentedRef" style="width: 430px">
+      <el-button v-for="(e, i) in brandList" :key="i" class="brand-button"
         ><el-image
-          :src="fileUrl + '/staticfile/icon/1745198011807.png'"
+          :src="fileUrl + '/' + e.storeIcon"
           style="width: 25px; height: 25px"
-        />肯德基</el-button
-      >
-      <el-button class="brand-button"
-        ><el-image
-          :src="fileUrl + '/staticfile/icon/mcd.png'"
-          style="width: 25px; height: 25px"
-        />麦当劳</el-button
-      >
-      <el-button class="brand-button"
-        ><el-image
-          :src="fileUrl + '/staticfile/icon/burgerking.png'"
-          style="width: 25px; height: 25px"
-        />汉堡王</el-button
-      >
-      <el-button class="brand-button"
-        ><el-image
-          :src="fileUrl + '/staticfile/icon/1745198011807.png'"
-          style="width: 25px; height: 25px"
-        />肯德基</el-button
-      >
-      <el-button class="brand-button"
-        ><el-image
-          :src="fileUrl + '/staticfile/icon/mcd.png'"
-          style="width: 25px; height: 25px"
-        />麦当劳</el-button
-      >
-      <el-button class="brand-button"
-        ><el-image
-          :src="fileUrl + '/staticfile/icon/burgerking.png'"
-          style="width: 25px; height: 25px"
-        />汉堡王</el-button
+        />{{ e.cnName }}</el-button
       >
     </SvSegmented>
   </SvDrawer>
-  <BrandFilter v-model:visible="brandFilterVisible" />
+  <BrandFilter
+    v-model:visible="brandFilterVisible"
+    @check-list="handleCheckList"
+  />
 </template>
 
 <style scoped lang="scss">

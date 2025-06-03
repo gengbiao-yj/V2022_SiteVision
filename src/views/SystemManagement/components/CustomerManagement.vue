@@ -229,9 +229,9 @@ const handleConfirmEdit = async (formEl: FormInstance | undefined) => {
   await formEl.validate((valid, fields) => {
     if (valid) {
       editRow.value.cusBrandList = editRow.value.cusBrand.join(',');
-      !!editRow.value.pwd &&
-        (editRow.value.pwd = MD5(editRow.value.pwd.trim()));
-      saveCustomerInfo(editRow.value).then(res => {
+      const _data = { ...editRow.value };
+      !!_data.pwd && (_data.pwd = MD5(_data.pwd.trim()));
+      saveCustomerInfo(_data).then(res => {
         if (res.code === 200) {
           editDialog.value = false;
           searchTableData();
@@ -488,7 +488,7 @@ export default {
     >
       <template #header>
         <div class="dialog-header">
-          <span>{{ isEdit ? '新增客户' : '编辑客户信息' }}</span>
+          <span>{{ !isEdit ? '新增客户' : '编辑客户信息' }}</span>
           <el-button
             type="primary"
             size="small"

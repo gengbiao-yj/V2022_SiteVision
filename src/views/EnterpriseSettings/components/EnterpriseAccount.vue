@@ -183,8 +183,9 @@ const handleConfirmEdit = async (formEl: FormInstance | undefined) => {
   if (!formEl) return;
   await formEl.validate((valid, fields) => {
     if (valid) {
-      !!editRow.value.pwd && (editRow.value.pwd = MD5(editRow.value.pwd));
-      addUser(editRow.value).then(res => {
+      const _data = { ...editRow.value };
+      !!_data.pwd && (_data.pwd = MD5(_data.pwd));
+      addUser(_data).then(res => {
         if (res.code === 200) {
           editDialog.value = false;
           searchTableData();

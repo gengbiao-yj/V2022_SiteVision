@@ -5,7 +5,6 @@ import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import type { UploadProps, FormInstance } from 'element-plus';
 import { basicStore } from '@/pinia';
 import { getRegeo } from '@/apis/amap';
-import { storage } from '@/utils';
 
 const props = defineProps({
   feature: {
@@ -131,25 +130,6 @@ const handleSave = () => {
     });
 };
 
-// 查看多边形分析报告
-const handleReport = () => {
-  const reportLngLat = {
-    lng: form.value.Longitude,
-    lat: form.value.Latitude,
-    location: form.value.Location,
-    address: form.value.Address,
-    reportType: form.value.reportType
-  };
-  storage.setSession('reportLngLat', reportLngLat);
-  const ti = setTimeout(() => {
-    const _origin = window.location.href.split('/#/')[0];
-    window.open(
-      `${_origin}/#/Report?id=${form.value.ID}&layerId=${form.value.layerId}`
-    );
-    clearTimeout(ti);
-  }, 50);
-};
-
 onUnmounted(() => {
   watcher();
 });
@@ -166,13 +146,6 @@ export default {
     <el-row>
       <el-button size="small" type="primary" @click="handleSave"
         >保 存</el-button
-      >
-      <el-button
-        v-if="form.layerType === 30"
-        size="small"
-        style="margin-left: auto"
-        @click="handleReport"
-        >报 告</el-button
       >
     </el-row>
     <!-- 信息表单 -->

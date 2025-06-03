@@ -82,6 +82,11 @@ onUnmounted(() => {
     });
   }
 });
+
+// 组件暴露方法
+defineExpose({
+  updateDimensions
+});
 </script>
 <script>
 export default {

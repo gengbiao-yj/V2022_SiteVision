@@ -1,7 +1,8 @@
 <!-- name:地图主页 -->
 <script setup lang="ts">
 import {
-  layerCollection,
+  filterTreeRef,
+  getNode,
   layerInfoDrawer,
   layerInfoFeature,
   UseInitMap
@@ -77,24 +78,13 @@ const toolAccordion = (index: number) => {
 // 图层单个 feature 数据删除
 const handleFeatureDel = (id: number, layerId: number) => {
   try {
-    [layerId + '', layerId + 'line'].forEach(_layerId => {
-      if (layerCollection[_layerId]) {
-        const index = layerCollection[_layerId].features.findIndex(
-          (e: any) => e.properties.id === id
-        );
-        const layer = layerCollection[_layerId];
-        layer.features.splice(index, 1);
-        layer.changeFeatures();
-        if (
-          Array.isArray(layer.marker) &&
-          layer.marker.length > 0 &&
-          layer.marker[index]
-        ) {
-          layer.marker[index].remove();
-          layer.marker.splice(index, 1);
-        }
-      }
-    });
+    // 更新图层
+    const treeNode = getNode(layerId, filterTreeRef.value?.data);
+    filterTreeRef.value!.setChecked(treeNode.id, false, true);
+    const ti = setTimeout(() => {
+      filterTreeRef.value!.setChecked(treeNode.id, true, true);
+      clearTimeout(ti);
+    }, 50);
   } catch (error) {
     console.log(error);
   }

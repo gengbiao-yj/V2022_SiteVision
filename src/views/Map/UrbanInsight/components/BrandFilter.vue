@@ -1,7 +1,6 @@
 <!-- 系统设置- 客户管理 -->
 <script lang="ts" setup>
-import { getDistList, getCustDistList } from '@/apis/user';
-import { basicStore } from '@/pinia';
+import { dataTypeByTypeID, getBrandList } from '@/apis/user';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
@@ -10,7 +9,9 @@ const props = defineProps({
     default: false
   }
 });
-const emits = defineEmits(['update:visible']);
+const emits = defineEmits(['update:visible', 'checkList']);
+
+const location = inject('location');
 const _visible = computed({
   get: () => props.visible,
   set: val => {
@@ -18,32 +19,28 @@ const _visible = computed({
   }
 });
 const { t: $t } = useI18n();
-const userInfo = basicStore.getUserInfo();
 const filterForm = reactive({
   keyWord: '' // 模糊查询
 });
-const currentPage = ref(1); // 当前页码
-const pageSize = ref(15); // 每页数据量
-const total = ref(0);
 const loading = ref(false); // 加载动画
 const tableData = reactive<Array<Dictionary>>([]); // 表格数据
-const custDistList = ref<Array<Dictionary>>([]); // 表格数据
+const busCodeList = ref<DictionaryItem[]>([]);
+const busTypeList = ref<DictionaryItem[]>([]);
+const industryCode = ref('');
+const categoryCode = ref('');
 
 // 查询列表数据
 const searchTableData = async () => {
   try {
     loading.value = true;
-    const res = await getDistList({
-      cusNo: userInfo.cusNo || '',
-      param: filterForm.keyWord,
-      pageSize: pageSize.value,
-      pageNum: currentPage.value
+    const res = await getBrandList({
+      industryCode: industryCode.value,
+      categoryCode: categoryCode.value
     });
     loading.value = false;
     if (res.code === 200) {
       tableData.length = 0;
-      res.data.data.forEach((e: Dictionary) => tableData.push(e));
-      total.value = res.data.total;
+      res.data.forEach((e: any) => tableData.push(e));
     }
   } catch (error) {
     loading.value = false;
@@ -53,7 +50,6 @@ const searchTableData = async () => {
 
 // 按钮查询
 const searchTable = () => {
-  currentPage.value = 1;
   searchTableData();
 };
 
@@ -65,8 +61,8 @@ const checkedTableColumn = reactive({
       label: '品牌',
       fixed: 'left',
       minWidth: '',
-      width: '240',
-      prop: 'name'
+      width: 'auto',
+      prop: 'cnName'
     },
     {
       id: 2,
@@ -74,7 +70,7 @@ const checkedTableColumn = reactive({
       fixed: 'left',
       minWidth: '',
       width: '140',
-      prop: 'statusName'
+      prop: 'industryName'
     },
     {
       id: 3,
@@ -82,7 +78,7 @@ const checkedTableColumn = reactive({
       fixed: false,
       minWidth: '',
       width: '140',
-      prop: 'joinCodeName'
+      prop: 'categoryName'
     },
     {
       id: 4,
@@ -90,27 +86,11 @@ const checkedTableColumn = reactive({
       fixed: false,
       minWidth: '',
       width: '120',
-      prop: 'creator'
+      prop: 'count'
     },
     {
       id: 5,
       label: '覆盖城市',
-      fixed: false,
-      minWidth: '',
-      width: '120',
-      prop: 'createDate'
-    },
-    {
-      id: 6,
-      label: '近30天开店',
-      fixed: false,
-      minWidth: '',
-      width: '120',
-      prop: 'createDate'
-    },
-    {
-      id: 7,
-      label: '近30天下线',
       fixed: false,
       minWidth: '',
       width: '120',
@@ -127,17 +107,33 @@ const checkedTableColumn = reactive({
   ]
 });
 const stripe = ref(false);
-/*  生命周期
------------------------------------------------- */
+
+const handleChangeBuscode = (code: string) => {
+  industryCode.value = code;
+  searchTableData();
+};
+
+const handleChangeBusType = (code: string) => {
+  categoryCode.value = code;
+  searchTableData();
+};
+
+// 确认选择
+const handleConfirmCheck = () => {
+  const list = tableData.filter((e: any) => e.selected);
+  emits('checkList', JSON.parse(JSON.stringify(list)));
+  _visible.value = false;
+};
+
 onBeforeMount(() => {
   // 数据查询
   searchTableData();
-
-  getCustDistList({
-    cusNo: userInfo.cusNo || ''
-  }).then(e => {
-    if (e.code === 200) {
-      custDistList.value = e.data;
+  dataTypeByTypeID({
+    typeID: '99,454' // 行业、行业类别
+  }).then(res => {
+    if (res.code === 200) {
+      busCodeList.value = res.data['99'];
+      busTypeList.value = res.data['454'];
     }
   });
 });
@@ -159,7 +155,12 @@ export default {
     <template #header>
       <div class="dialog-header">
         <span>选择品牌</span>
-        <el-button type="primary" size="small" style="margin-left: auto">
+        <el-button
+          type="primary"
+          size="small"
+          style="margin-left: auto"
+          @click="handleConfirmCheck"
+        >
           确 认
         </el-button>
         <el-button size="small" type="danger" @click="_visible = false">
@@ -172,11 +173,9 @@ export default {
         <svg class="icon svg-20" aria-hidden="true" style="color: #f5a623">
           <use href="#local-two"></use>
         </svg>
-        <span>全国</span>
+        <span>{{ location ? location : '全国' }}</span>
       </div>
       <el-button>门店总数排行</el-button>
-      <el-button>近30天开店排行</el-button>
-      <el-button>近30天下限排行</el-button>
       <el-input
         placeholder=""
         prefix-icon="Search"
@@ -200,31 +199,40 @@ export default {
       <div class="filter-label">
         <span>行业</span>
       </div>
-      <el-button size="small">全部</el-button>
-      <el-button size="small">餐饮</el-button>
-      <el-button size="small">零售</el-button>
-      <el-button size="small">休闲娱乐</el-button>
-      <el-button size="small">住宿</el-button>
-      <el-button size="small">教育培训</el-button>
-      <el-button size="small">骑车</el-button>
+      <el-button
+        size="small"
+        :type="!industryCode ? 'primary' : ''"
+        @click="handleChangeBuscode('')"
+        >全部</el-button
+      >
+      <el-button
+        v-for="(e, i) in busCodeList"
+        :key="i"
+        size="small"
+        :type="industryCode === e.dictCode ? 'primary' : ''"
+        @click="handleChangeBuscode(e.dictCode)"
+        >{{ e.typeName }}</el-button
+      >
     </div>
     <div class="filter-row">
       <div class="filter-label">
         <span>类别</span>
       </div>
-      <el-button size="small">全部</el-button>
-      <el-button size="small">中餐</el-button>
-      <el-button size="small">休闲餐饮</el-button>
-      <el-button size="small">咖啡</el-button>
-      <el-button size="small">小吃快餐</el-button>
-      <el-button size="small">新茶饮</el-button>
-      <el-button size="small">日本料理</el-button>
-      <el-button size="small">火锅干锅</el-button>
-      <el-button size="small">西餐</el-button>
-      <el-button size="small">面包甜点</el-button>
-      <el-button size="small">便利店</el-button>
-      <el-button size="small">卫浴</el-button>
-      <el-button size="small">奢侈品牌</el-button>
+      <el-button
+        size="small"
+        :type="!categoryCode ? 'primary' : ''"
+        @click="handleChangeBusType('')"
+        >全部</el-button
+      >
+      <el-button
+        v-for="(e, i) in busTypeList"
+        v-show="!industryCode || industryCode === e.parentDictCode"
+        :key="i"
+        size="small"
+        :type="categoryCode === e.dictCode ? 'primary' : ''"
+        @click="handleChangeBusType(e.dictCode)"
+        >{{ e.typeName }}</el-button
+      >
     </div>
     <div
       v-loading="loading"
@@ -291,25 +299,12 @@ export default {
                 </span>
               </template>
             </el-table-column>
-            <el-table-column label="加入对比" width="150" align="center">
-              <el-button
-                type="success"
-                icon="Plus"
-                circle
-                plain
-                size="small"
-              ></el-button>
+            <el-table-column label="加入对比" width="120" align="center">
+              <template #default="{ row }">
+                <el-switch v-model="row.selected" size="small" />
+              </template>
             </el-table-column>
           </el-table>
-        </template>
-        <template #pagination>
-          <sv-table-pagination
-            v-model:currentPage="currentPage"
-            v-model:pageSize="pageSize"
-            :total="total"
-            :page-size-option="[5, 10, 15, 20]"
-            @change="searchTableData"
-          />
         </template>
       </sv-table-box>
     </div>
@@ -326,6 +321,10 @@ export default {
   &::v-deep {
     .table-box {
       margin-top: 0 !important;
+    }
+
+    .table-pagination {
+      height: 0 !important;
     }
   }
 }

@@ -12,6 +12,7 @@ import {
   CreateImgMarkerLayer,
   createMapImage,
   map,
+  getNode,
   mapLoadHandleFnc,
   layerCollection,
   layerInfoDrawer,
@@ -387,21 +388,6 @@ const handleCreatePointerLayer = (data: any, layerId: string) => {
 };
 
 // 生成、更新多边形图层
-// 递归找出树形列表某个节点的数据
-const getNode = (layerId: string, treeData: any[]) => {
-  for (let i = 0; i < treeData.length; i++) {
-    const node = treeData[i];
-    if (node.layerId === parseInt(layerId)) {
-      return node;
-    } else if (node.children && node.children.length > 0) {
-      const result = getNode(layerId, node.children);
-      if (result) {
-        return result;
-      }
-    }
-  }
-};
-
 const handleCreatePolygonLayer = (data: any, layerId: string) => {
   const treeNode = getNode(layerId, treeData);
   // 创建、收集图层，增加鼠标手势

@@ -4,6 +4,7 @@ import {
   layerCollection,
   map,
   filterTreeRef,
+  getNode,
   startZoom
 } from '@/views/Map/utils';
 import { getSearchConfig } from '@/apis/user';
@@ -38,21 +39,6 @@ const handleGetSearchConfig = () => {
   });
 };
 handleGetSearchConfig();
-
-// 递归找出树形列表某个节点的数据
-const getNode = (layerId: string, treeData: any[]) => {
-  for (let i = 0; i < treeData.length; i++) {
-    const node = treeData[i];
-    if (node.layerId === parseInt(layerId)) {
-      return node;
-    } else if (node.children && node.children.length > 0) {
-      const result = getNode(layerId, node.children);
-      if (result) {
-        return result;
-      }
-    }
-  }
-};
 
 // 搜索数据
 const loading = ref(false);
