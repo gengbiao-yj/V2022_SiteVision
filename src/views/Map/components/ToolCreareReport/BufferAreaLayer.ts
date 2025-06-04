@@ -6,6 +6,7 @@ import {
   CreateImgMarkerLayer,
   CreateLineLayer,
   map,
+  ReportLayerInfoDrawer,
   startZoom
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
@@ -136,6 +137,7 @@ const mapClick = async (e: MapMouseEvent) => {
 
         el?.querySelector('span')?.removeEventListener('click', delFunc);
         el = null;
+        ReportLayerInfoDrawer.value && (ReportLayerInfoDrawer.value = false);
       };
       el.querySelector('span')?.addEventListener('click', delFunc);
       bufferAreaDeleteMarkers.push(marker);

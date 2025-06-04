@@ -539,6 +539,10 @@ export default {
     .table-box {
       margin-top: 0;
     }
+
+    .el-alert__content {
+      line-height: 14px;
+    }
   }
 }
 

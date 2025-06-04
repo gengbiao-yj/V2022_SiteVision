@@ -179,7 +179,8 @@ onMounted(() => {
         if (!newV && oldV) {
           nextTick(() => {
             editLineIndex = isochronousFillLayer.value.features.length - 1 || 0;
-            handleEditIsochronousProp(mapClickPoint.value);
+            isochronousFillLayer.value.features[editLineIndex] &&
+              handleEditIsochronousProp(mapClickPoint.value);
           });
         }
       }

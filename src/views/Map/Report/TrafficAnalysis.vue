@@ -55,10 +55,10 @@ const setCenterAndAreaBound = (center: [number, number]) => {
     }).then(res => {
       const { code, data } = res;
       if (code === 200) {
-        tableData.value = data.traffic.map((e: any, i: number) => {
+        tableData.value = data.map((e: any, i: number) => {
           return {
             name: e.typeName,
-            number: e.poiDataList.length
+            number: e.count
           };
         });
         // 画边界
@@ -128,7 +128,7 @@ const setCenterAndAreaBound = (center: [number, number]) => {
           type: 'FeatureCollection',
           features: []
         };
-        data.traffic.forEach((e: any, i: number) => {
+        data.forEach((e: any, i: number) => {
           e.poiDataList.forEach((e2: any) => {
             _points.features.push({
               type: 'Feature',

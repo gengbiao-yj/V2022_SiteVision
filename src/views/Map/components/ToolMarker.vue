@@ -173,6 +173,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
     MPPoint!.clearIndexFeature(index);
     el?.removeEventListener('click', delFunc);
     el = null;
+    MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = false);
   };
   el.addEventListener('click', delFunc);
   MPTooltips.push(marker);
@@ -431,6 +432,7 @@ const addDeleteTip = () => {
     MLFixLine.clearIndexFeature(index);
     el?.removeEventListener('click', delFunc);
     el = null;
+    MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = false);
   };
   el.addEventListener('click', delFunc);
   MLCurrentTooltips.push(marker);
@@ -583,6 +585,7 @@ const getMARes = () => {
     MAFillLayer.clearIndexFeature(index);
     el?.removeEventListener('click', delFnc);
     el = null;
+    MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = false);
   };
   el.addEventListener('click', delFnc);
 };

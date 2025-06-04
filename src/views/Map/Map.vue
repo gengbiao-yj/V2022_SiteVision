@@ -74,7 +74,6 @@ const toolAccordion = (index: number) => {
     }
   });
 };
-
 // 图层单个 feature 数据删除
 const handleFeatureDel = (id: number, layerId: number) => {
   try {
@@ -85,6 +84,7 @@ const handleFeatureDel = (id: number, layerId: number) => {
       filterTreeRef.value!.setChecked(treeNode.id, true, true);
       clearTimeout(ti);
     }, 50);
+    layerInfoDrawer.value && (layerInfoDrawer.value = false);
   } catch (error) {
     console.log(error);
   }
@@ -137,7 +137,11 @@ export default {
       @toolAccordion="toolAccordion(9)"
     >
       <template #default="{ onClose }">
-        <tool-plotting :visible="plotting.visible" @close="onClose" />
+        <tool-plotting
+          v-if="map"
+          :visible="plotting.visible"
+          @close="onClose"
+        />
       </template>
     </toolBox>
     <!-- 测量工具 -->

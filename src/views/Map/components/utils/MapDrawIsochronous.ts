@@ -1,10 +1,12 @@
 // 绘制等时圈
 /* eslint-disable */
+import { ElLoading } from 'element-plus';
 import {
   CreateFillLayer,
   CreateImgMarkerLayer,
   CreateLineLayer,
-  map
+  map,
+  ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
 import { calculateCenter, getArea, CoordinateTransform } from '@/utils';
@@ -116,6 +118,11 @@ export const handleMarkIsochronous = () => {
   const mapClick = async (e: MapMouseEvent) => {
     try {
       isochronousFillLayer.value.drawing = true;
+      const loading = ElLoading.service({
+        lock: true,
+        text: 'Loading',
+        background: 'rgba(225,225,225,0.41)'
+      });
       map.value.setCursor('default');
       const type = {
         '455001': 'walking',
@@ -129,7 +136,14 @@ export const handleMarkIsochronous = () => {
         e.lngLat.lat,
         e.lngLat.lng
       );
-      const { features } = await mapBoxIsochrone(filterType, lon, lat, minutes);
+      const { features } = await mapBoxIsochrone(
+        filterType,
+        lon,
+        lat,
+        minutes
+      ).finally(() => {
+        loading.close();
+      });
       // 图层添加数据
       if (Array.isArray(features) && features.length > 0) {
         // 坐标转换，将mapBox 返回的 WGS-84 坐标转为 GCJ-02
@@ -198,6 +212,8 @@ export const handleMarkIsochronous = () => {
 
               el?.querySelector('span')?.removeEventListener('click', delFunc);
               el = null;
+              ReportLayerInfoDrawer.value &&
+                (ReportLayerInfoDrawer.value = false);
             };
             el.querySelector('span')?.addEventListener('click', delFunc);
             isochronousDeleteMarkers.value.push(marker);
@@ -341,6 +357,7 @@ export const handleMarkIsochronous = () => {
 
       el?.querySelector('span')?.removeEventListener('click', delFunc);
       el = null;
+      ReportLayerInfoDrawer.value && (ReportLayerInfoDrawer.value = false);
     };
     el.querySelector('span')?.addEventListener('click', delFunc);
     isochronousDeleteMarkers.value.push(marker);

@@ -232,7 +232,7 @@ export default {
           <div v-for="(e, i) in competitor" :key="i">
             <span
               ><span>{{ i + 1 }}</span
-              >{{ e.name }}</span
+              >{{ e.cnName }}</span
             >
             <span>{{ e.poiDataList.length }}</span>
           </div>

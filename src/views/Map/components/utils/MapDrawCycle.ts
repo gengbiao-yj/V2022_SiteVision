@@ -482,7 +482,8 @@ export const handleMarkCycle = () => {
       _tooltips.forEach(e => {
         e.remove();
       });
-      tooltips.value.splice(index, 1, []);
+      // @ts-ignore
+      tooltips.value.splice(index, 1, null);
       pointLayer.clearIndexFeature(index);
       radiusLineLayer.value.clearIndexFeature(index);
       borderLayer.value.clearIndexFeature(index);

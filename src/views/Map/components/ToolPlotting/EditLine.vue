@@ -183,7 +183,8 @@ onMounted(() => {
         if (!newV && oldV) {
           nextTick(() => {
             editLineIndex = lineLayer.value.features.length - 1 || 0;
-            handleEditLineProp(mapClickPoint.value);
+            lineLayer.value.features[editLineIndex] &&
+              handleEditLineProp(mapClickPoint.value);
           });
         }
       }

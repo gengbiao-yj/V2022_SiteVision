@@ -188,7 +188,8 @@ onMounted(() => {
         if (!newV && oldV) {
           nextTick(() => {
             editLineIndex = polygonFillLayer.value.features.length - 1 || 0;
-            handleEditPolygonProp(mapClickPoint.value);
+            polygonFillLayer.value.features[editLineIndex] &&
+              handleEditPolygonProp(mapClickPoint.value);
           });
         }
       }

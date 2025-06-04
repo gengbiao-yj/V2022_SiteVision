@@ -187,7 +187,8 @@ onMounted(() => {
         if (!newV && oldV) {
           nextTick(() => {
             editLineIndex = cycleFillLayer.value.features.length - 1 || 0;
-            handleEditCycleProp(mapClickPoint.value);
+            cycleFillLayer.value.features[editLineIndex] &&
+              handleEditCycleProp(mapClickPoint.value);
           });
         }
       }

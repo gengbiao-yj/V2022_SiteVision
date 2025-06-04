@@ -7,7 +7,8 @@ import {
   CreateFillLayer,
   CreateImgMarkerLayer,
   CreateLineLayer,
-  map
+  map,
+  ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import { calculateCenter, getArea } from '@/utils';
 import { LngLatLike, MapMouseEvent, Marker, MarkerOptions } from 'mapbox-gl';
@@ -163,6 +164,7 @@ const getMARes = () => {
     customMarkerLayer.clearIndexFeature(index);
     el?.querySelector('span')?.removeEventListener('click', delFnc);
     el = null;
+    ReportLayerInfoDrawer.value && (ReportLayerInfoDrawer.value = false);
   };
   el.querySelector('span')?.addEventListener('click', delFnc);
 };
@@ -223,11 +225,13 @@ export const measureArea = () => {
     map.value.setCursor('');
   });
   map.value.on('click', 'customFillLayer', (e: any) => {
-    customFeature.value = e.features[0];
-    e.features[0].properties.centerPoint = calculateCenter(
-      e.features[0].geometry.coordinates[0]
-    ) as any;
-    !customDrawer.value && (customDrawer.value = true);
+    if (!btnDisabled.value) {
+      customFeature.value = e.features[0];
+      e.features[0].properties.centerPoint = calculateCenter(
+        e.features[0].geometry.coordinates[0]
+      ) as any;
+      !customDrawer.value && (customDrawer.value = true);
+    }
   });
   btnDisabled.value = true;
 };
