@@ -810,6 +810,15 @@ function getBrandCount(Data: { brands: string; provinceCode?: number }) {
   });
 }
 
+// 商圈规划用-查询自有品牌
+function getCusOwnBrandInfo(Data: { cusNo: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/getCusOwnBrandInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -887,5 +896,6 @@ export {
   resetCusPassword,
   getBrandCount,
   getTrafficDataByLocation,
-  getCompetitorDataByLocation
+  getCompetitorDataByLocation,
+  getCusOwnBrandInfo
 };

@@ -226,6 +226,7 @@ const mapOnMouseMove = (map: Map) => {
 export function UseInitMap() {
   const _mapContainer = mapContainer; // 地图容器
   const _map = map; // 地图实例
+  startZoom.value = initZoom;
   // 初始化地图
   onMounted(async () => {
     layerInfoDrawer.value = false;

@@ -70,7 +70,9 @@ export default {
     report: 'Analysis Report',
     enterpriseSettings: 'Enterprise Set',
     urbanInsight: 'Urban Insight',
-    layerSetting: 'Layer Setting'
+    layerSetting: 'Layer Setting',
+    dataAnalysis: 'Data Analysis',
+    businessPlanning: 'Business Planning'
   },
   // 按钮/开关文字对应语言
   btnSwitch: {

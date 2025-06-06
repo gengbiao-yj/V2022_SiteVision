@@ -23,6 +23,10 @@ const props = defineProps({
     validator(value: string) {
       return ['left', 'right'].includes(value);
     }
+  },
+  checked: {
+    type: Boolean,
+    default: false
   }
 });
 // 抛出组件数据
@@ -32,6 +36,8 @@ const toolItemBtn = ref() as Ref<HTMLDivElement>;
 const clickIcon = () => {
   emits('toolClick');
 };
+const _checked = computed(() => props.checked);
+
 onMounted(() => {
   if (props.position === 'left') {
     toolItemBtn.value.style.left = '10px';
@@ -67,6 +73,7 @@ export default {
       v-show="showStyleBox"
       ref="toolItemBtn"
       class="tool-item-btn cur-pointer"
+      :class="{ 'menu-checked': _checked }"
       @click.stop="clickIcon"
     >
       <svg class="icon svg-20" aria-hidden="true">
@@ -78,4 +85,9 @@ export default {
 
 <style lang="scss" scoped>
 @import 'style';
+
+.menu-checked {
+  background-color: #fff !important;
+  color: var(--primary-color) !important;
+}
 </style>

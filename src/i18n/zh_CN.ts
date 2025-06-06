@@ -70,7 +70,9 @@ export default {
     report: '商圈报告',
     enterpriseSettings: '企业设置',
     urbanInsight: '城市洞察',
-    layerSetting: '图层设置'
+    layerSetting: '图层设置',
+    dataAnalysis: '数据分析',
+    businessPlanning: '商圈规划'
   },
   // 按钮/开关文字对应语言
   btnSwitch: {

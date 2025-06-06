@@ -168,31 +168,15 @@ const handleSearchLayer = (layerId: string) => {
 // 定位到具体的图层
 const locationLayer = (data: any) => {
   const type: number = data.layerType;
-  if (type === 10) {
-    locationPointLayer(data);
+  if ([10, 30, 40].some(e => e === type)) {
+    locationDataLayer(data);
   } else if (type === 1000000) {
     locationAddressLayer(data, type);
-  } else if (type === 30) {
-    locationPolygonLayer(data);
   }
 };
 
 // 点位图层定位
-const locationPointLayer = (a: any) => {
-  const layerId = a.layerId;
-  // 更新点位图层
-  const treeNode = getNode(layerId, filterTreeRef.value?.data);
-  filterTreeRef.value!.setChecked(treeNode.id, false, true);
-  const ti = setTimeout(() => {
-    filterTreeRef.value!.setChecked(treeNode.id, true, true);
-    clearTimeout(ti);
-  }, 50);
-  // 地理位置定位
-  updateZoomStatus(a.location);
-};
-
-// 多边形填充图层定位
-const locationPolygonLayer = (a: any) => {
+const locationDataLayer = (a: any) => {
   const layerId = a.layerId;
   // 更新点位图层
   const treeNode = getNode(layerId, filterTreeRef.value?.data);

@@ -102,7 +102,12 @@ const handleGetLegendList = () => {
               groupId: t1.id, // 群组id
               zoomLevelMin: t2.zoomLevelMin,
               zoomLevelMax: t2.zoomLevelMax,
-              isReport: t2.isReport
+              isReport: t2.isReport,
+              intensity: t2.intensity || '',
+              weight: t2.weight || '',
+              color: t2.color || '',
+              radius: t2.radius || '',
+              opacity: t2.opacity || ''
             };
             root.children.push(item);
             if (t2.isChoose === 1) {
@@ -281,6 +286,8 @@ const handelGetLayerList = (list: NodeType[][]) => {
             handleCreatePointerLayer([], layerId, treeNode, groupId);
           treeNode.type === 30 &&
             handleCreatePolygonLayer([], layerId, treeNode, groupId);
+          treeNode.type === 40 &&
+            handleCreateHeatmapLayer([], layerId, treeNode, groupId);
         }
       });
     }
@@ -418,6 +425,80 @@ const handleCreatePolygonLayer = (
       ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     });
   }
+};
+
+// 生成、更新热力图层
+const handleCreateHeatmapLayer = (
+  data: any,
+  layerId: string,
+  treeNode: any,
+  groupId: string
+) => {
+  map.value.addLayer(
+    {
+      id: layerId + '',
+      type: 'heatmap',
+      source: 'sv-layerSource' + groupId,
+      'source-layer': layerId + '',
+      paint: {
+        'heatmap-weight': treeNode.weight ? JSON.parse(treeNode.weight) : [],
+        'heatmap-intensity': treeNode.intensity
+          ? JSON.parse(treeNode.intensity)
+          : [],
+        'heatmap-color': treeNode.color ? JSON.parse(treeNode.color) : [],
+        'heatmap-radius': treeNode.weight ? JSON.parse(treeNode.radius) : [],
+        'heatmap-opacity': treeNode.weight ? JSON.parse(treeNode.opacity) : []
+      },
+      minzoom: treeNode.zoomLevelMin || 3,
+      maxzoom: treeNode.zoomLevelMax || 18
+    },
+    'backgroundLayer'
+  );
+
+  // TODO: 地图放到到一定级别，比如 zoom <= 9 后隐藏热力图层（minzoom、maxzoom控制），数据由 circle 点圆图层代替显示
+  // map.value.addLayer(
+  //   {
+  //     id: layerId + 'line',
+  //     type: 'line',
+  //     source: 'sv-layerSource' + groupId,
+  //     // source: 'sv-layerSource' + groupId + layerId,
+  //     'source-layer': layerId + '',
+  //     paint: {
+  //       'line-color': treeNode.borderColor || '#ff0000',
+  //       'line-width': treeNode.borderThickness || 1,
+  //       'line-dasharray': [5, treeNode.borderLine === 'line' ? 0 : 5]
+  //     },
+  //     minzoom: treeNode.zoomLevelMin || 3,
+  //     maxzoom: treeNode.zoomLevelMax || 18
+  //   },
+  //   'backgroundLayer'
+  // );
+
+  // TODO: 热力图暂不支持点击展示信息弹窗，后续针对热力图、行政边界等内置图层要加上“是否开启信息弹窗”配置字段
+  // 创建、收集图层，增加鼠标手势
+  // if (layerVectorCollection[layerId]) {
+  //   map.value.on('mouseenter', [layerId], () => {
+  //     map.value.setCursor('pointer');
+  //   });
+  //   map.value.on('mouseleave', [layerId], () => {
+  //     map.value.setCursor('');
+  //   });
+  //   // 点击打开点位详情弹窗
+  //   map.value.on('click', layerId, (e: any) => {
+  //     console.log(e.features[0]);
+  //     const centerPoint = calculateCenter(
+  //       e.features[0].geometry.coordinates[0]
+  //     ) as any;
+  //     e.features[0].properties.layerId = e.features[0].properties.layerid;
+  //     e.features[0].properties.layerType = e.features[0].properties.layertype;
+  //     e.features[0].properties.isReport = treeNode.isReport;
+  //     layerInfoFeature.value = e.features[0];
+  //     layerInfoFeature.value.properties.centerPoint = centerPoint;
+  //     !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+  //     MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+  //     ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+  //   });
+  // }
 };
 
 // 处理 node 点击

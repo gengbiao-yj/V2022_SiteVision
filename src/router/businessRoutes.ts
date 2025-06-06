@@ -109,13 +109,34 @@ const routes = [
         }
       },
       {
-        path: 'UrbanInsight',
-        name: 'UrbanInsight',
-        component: () => import('@/views/Map/UrbanInsight/Index.vue'),
+        path: 'DataAnalysis',
+        name: 'DataAnalysis',
+        component: () => import('@/views/Map/DataAnalysis.vue'),
         meta: {
-          title: 'metaTitle.urbanInsight',
+          title: 'metaTitle.dataAnalysis',
           requireAuth: true
-        }
+        },
+        redirect: '/Main/DataAnalysis/UrbanInsight',
+        children: [
+          {
+            path: 'UrbanInsight',
+            name: 'UrbanInsight',
+            component: () => import('@/views/Map/UrbanInsight/Index.vue'),
+            meta: {
+              title: 'metaTitle.urbanInsight',
+              requireAuth: true
+            }
+          },
+          {
+            path: 'BusinessPlanning',
+            name: 'BusinessPlanning',
+            component: () => import('@/views/Map/BusinessPlanning/Index.vue'),
+            meta: {
+              title: 'metaTitle.businessPlanning',
+              requireAuth: true
+            }
+          }
+        ]
       },
       /*  地图页面
       ------------------------------------------------ */
@@ -151,5 +172,4 @@ const routes = [
     ]
   }
 ] as RouteRecordRaw[];
-
 export default routes;

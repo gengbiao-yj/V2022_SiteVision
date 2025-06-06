@@ -187,13 +187,13 @@ export default {
         <tool-create-report @close="onClose" />
       </template>
     </toolBox>
-    <!-- 城市洞察 -->
+    <!-- 数据分析 -->
     <toolIcon
-      tooltip="城市洞察"
-      svg="#city-one"
+      tooltip="数据分析"
+      svg="#analysis"
       :top="245"
       striangle="left-top"
-      @toolClick="router.push({ name: 'UrbanInsight' })"
+      @toolClick="router.push({ name: 'DataAnalysis' })"
     >
     </toolIcon>
     <!-- 图例筛选 -->

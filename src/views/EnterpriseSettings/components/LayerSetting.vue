@@ -37,6 +37,7 @@ const layerEditRule = reactive<any>({}); // 编辑图层信息表单验证规则
 const layerInfoForm = ref<FormInstance>(); // 编辑图层信息表单 ref
 const fillColorList = ref<DictionaryItem[]>([]); // 填充颜色
 const borderColorList = ref<DictionaryItem[]>([]); // 填充颜色
+const weightTypeList = ref<DictionaryItem[]>([]); // 填充颜色
 // 遍历生成编辑图层信息表单验证规则
 const layerEditRuleProps = [
   'icon',
@@ -48,7 +49,12 @@ const layerEditRuleProps = [
   'borderLine',
   'borderThickness',
   'fillColor',
-  'borderColor'
+  'borderColor',
+  'weightType'
+  // 'intensity',
+  // 'color',
+  // 'radius',
+  // 'opacity'
 ];
 layerEditRuleProps.forEach(e => {
   layerEditRule[e] = [
@@ -59,7 +65,6 @@ layerEditRuleProps.forEach(e => {
     }
   ];
 });
-
 // 根据图层类型获取图层列表
 const handleGetLayerList = async () => {
   const { code, data } = await getLayersList({
@@ -69,16 +74,18 @@ const handleGetLayerList = async () => {
   if (code === 200) {
     layerGroup.value = data;
   }
+};
+handleGetLayerList().then(() => {
   dataTypeByTypeID({
-    typeID: '452,453'
+    typeID: '452,453,460'
   }).then(res => {
     if (res.code === 200) {
       fillColorList.value = res.data['452'];
       borderColorList.value = res.data['453'];
+      weightTypeList.value = res.data['460'];
     }
   });
-};
-handleGetLayerList();
+});
 
 /*
  * 新建图层
@@ -92,12 +99,127 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.groupId = item.id;
     layerInfo.value.layerType = layerType.value;
     layerInfo.value.isSystemData = 0;
+    layerInfo.value.weight = 1;
+    layerInfo.value.intensity = [
+      { zoom: 0, intensity: 1 },
+      { zoom: 9, intensity: 3 }
+    ];
+    layerInfo.value.color = [
+      { density: 0, color: 'rgba(33,102,172,0)' },
+      { density: 0.2, color: 'rgb(103,169,207)' },
+      { density: 0.4, color: 'rgb(209,229,240)' },
+      { density: 0.6, color: 'rgb(253,219,199)' },
+      { density: 0.8, color: 'rgb(239,138,98)' },
+      { density: 1, color: 'rgb(178,24,43)' }
+    ];
+    layerInfo.value.radius = [
+      { zoom: 0, radius: 2 },
+      { zoom: 9, radius: 20 }
+    ];
+    layerInfo.value.opacity = [
+      { zoom: 7, opacity: 1 },
+      { zoom: 9, opacity: 0 }
+    ];
   }
   if (type === 1) {
-    layerInfo.value = JSON.parse(JSON.stringify(item));
-    if (layerInfo.value.isSystemLayer === 1) {
-      layerInfo.value.isSystemData = 1;
+    const _item: any = JSON.parse(JSON.stringify(item));
+    if (_item.isSystemLayer === 1) {
+      _item.isSystemData = 1;
     }
+    if (_item.layerType === 40) {
+      // 处理热图权重
+      const _weight = JSON.parse(_item.weight);
+      if (Array.isArray(_weight) && _weight.length > 0) {
+        _item.weight = _weight[5];
+      }
+      // 处理热图强度
+      const _intensity = JSON.parse(_item.intensity);
+      if (Array.isArray(_intensity) && _intensity.length > 0) {
+        const arr = _intensity.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], arr[i + 1]]);
+        }
+        _item.intensity = arr2D.map(item => {
+          return {
+            zoom: item[0],
+            intensity: item[1]
+          };
+        });
+      }
+      // 处理热图颜色
+      const _color = JSON.parse(_item.color);
+      if (Array.isArray(_color) && _color.length > 0) {
+        const arr = _color.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], arr[i + 1]]);
+        }
+        _item.color = arr2D.map(item => {
+          return {
+            density: item[0],
+            color: item[1]
+          };
+        });
+      }
+      // 处理热图半径
+      const _radius = JSON.parse(_item.radius);
+      if (Array.isArray(_radius) && _radius.length > 0) {
+        const arr = _radius.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], arr[i + 1]]);
+        }
+        _item.radius = arr2D.map(item => {
+          return {
+            zoom: item[0],
+            radius: item[1]
+          };
+        });
+      }
+      // 处理热图透明度
+      const _opacity = JSON.parse(_item.opacity);
+      if (Array.isArray(_opacity) && _opacity.length > 0) {
+        const arr = _opacity.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], arr[i + 1]]);
+        }
+        _item.opacity = arr2D.map(item => {
+          return {
+            zoom: item[0],
+            opacity: item[1]
+          };
+        });
+      }
+    } else {
+      _item.weight = 1;
+      _item.intensity = [
+        { zoom: 0, intensity: 1 },
+        { zoom: 9, intensity: 3 }
+      ];
+      _item.color = [
+        { density: 0, color: 'rgba(33,102,172,0)' },
+        { density: 0.2, color: 'rgb(103,169,207)' },
+        { density: 0.4, color: 'rgb(209,229,240)' },
+        { density: 0.6, color: 'rgb(253,219,199)' },
+        { density: 0.8, color: 'rgb(239,138,98)' },
+        { density: 1, color: 'rgb(178,24,43)' }
+      ];
+      _item.radius = [
+        { zoom: 0, radius: 2 },
+        { zoom: 9, radius: 20 }
+      ];
+      _item.opacity = [
+        { zoom: 7, opacity: 1 },
+        { zoom: 9, opacity: 0 }
+      ];
+    }
+    layerInfo.value = _item;
   }
   // 判断对象是否包含某个属性
   if (!Object.prototype.hasOwnProperty.call(layerInfo.value, 'zoomLevel')) {
@@ -107,6 +229,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
   }
   handleGetGroupList();
   handleGetSystemLayerData(layerType.value);
+  console.log(layerInfo.value);
   editDialog.value = true;
   layerInfoForm.value?.clearValidate();
 };
@@ -136,19 +259,19 @@ const handleLayerInfoTypeChange = (type: 10 | 20 | 30) => {
   handleGetSystemLayerData(type);
 };
 
-// 图层信息编辑- 选择系统内置数据时绑定设置信息
-const handleChangeLayerSystemData = (dataCode: string) => {
-  const sysData = sysDataOption.value.find(item => item.dataCode === dataCode);
-  if (sysData) {
-    layerInfo.value.layerName = sysData.layerName; // Icon，DataCode，SelectSQL，AddSQL，DeleteSQL，UpdateSQL
-    layerInfo.value.icon = sysData.icon;
-    layerInfo.value.selectSQL = sysData.selectSQL;
-    layerInfo.value.addSQL = sysData.addSQL;
-    layerInfo.value.deleteSQL = sysData.deleteSQL;
-    layerInfo.value.updateSQL = sysData.updateSQL;
-    layerInfo.value.brandCode = sysData.brandCode;
-  }
-};
+// // 图层信息编辑- 选择系统内置数据时绑定设置信息
+// const handleChangeLayerSystemData = (dataCode: string) => {
+//   const sysData = sysDataOption.value.find(item => item.dataCode === dataCode);
+//   if (sysData) {
+//     layerInfo.value.layerName = sysData.layerName; // Icon，DataCode，SelectSQL，AddSQL，DeleteSQL，UpdateSQL
+//     layerInfo.value.icon = sysData.icon;
+//     layerInfo.value.selectSQL = sysData.selectSQL;
+//     layerInfo.value.addSQL = sysData.addSQL;
+//     layerInfo.value.deleteSQL = sysData.deleteSQL;
+//     layerInfo.value.updateSQL = sysData.updateSQL;
+//     layerInfo.value.brandCode = sysData.brandCode;
+//   }
+// };
 
 // 图层图标上传前约束
 const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
@@ -195,7 +318,61 @@ const handleSaveLayerInfo = () => {
       const zoomLevel = layerInfo.value.zoomLevel;
       layerInfo.value.zoomLevelMin = zoomLevel[0];
       layerInfo.value.zoomLevelMax = zoomLevel[1];
-      saveLayersBasicInfo(layerInfo.value).then(res => {
+      const _data = { ...layerInfo.value };
+
+      if (_data.layerType === 40) {
+        // 处理热图权重
+        _data.weight = `["interpolate",["linear"],["get","weight"],0,0,${
+          _data.weight || 1
+        },1]`;
+        // 处理热图强度
+        const _intensity = [];
+        for (let i = 0; i < _data.intensity.length; i++) {
+          _intensity.push(_data.intensity[i].zoom);
+          _intensity.push(_data.intensity[i].intensity);
+        }
+        _data.intensity = `["interpolate",["linear"],["zoom"],${_intensity.join(
+          ','
+        )}]`;
+        // 处理热图颜色
+        const _color = [];
+        for (let i = 0; i < _data.color.length; i++) {
+          _color.push(_data.color[i].density);
+          _color.push(_data.color[i].color);
+        }
+        _data.color = JSON.stringify([
+          'interpolate',
+          ['linear'],
+          ['heatmap-density'],
+          ..._color
+        ]);
+        // 处理热图半径
+        const _radius = [];
+        for (let i = 0; i < _data.radius.length; i++) {
+          _radius.push(_data.radius[i].zoom);
+          _radius.push(_data.radius[i].radius);
+        }
+        _data.radius = `["interpolate",["linear"],["zoom"],${_radius.join(
+          ','
+        )}]`;
+        // 处理热图透明度
+        const _opacity = [];
+        for (let i = 0; i < _data.opacity.length; i++) {
+          _opacity.push(_data.opacity[i].zoom);
+          _opacity.push(_data.opacity[i].opacity);
+        }
+        _data.opacity = `["interpolate",["linear"],["zoom"],${_opacity.join(
+          ','
+        )}]`;
+      } else {
+        _data.weight = '';
+        _data.intensity = '';
+        _data.color = '';
+        _data.radius = '';
+        _data.opacity = '';
+      }
+
+      saveLayersBasicInfo(_data).then(res => {
         if (res.code === 200) {
           ElMessage.success('保存成功！');
           editDialog.value = false;
@@ -241,6 +418,7 @@ export default {
         <el-radio :label="10">点</el-radio>
         <el-radio :label="20">线</el-radio>
         <el-radio :label="30">面</el-radio>
+        <el-radio :label="40">热力图</el-radio>
       </el-radio-group>
       <el-button
         class="mg-t-5 mg-l-25"
@@ -357,159 +535,411 @@ export default {
           >
         </div>
       </template>
-      <el-form
-        ref="layerInfoForm"
-        label-width="140px"
-        label-position="left"
-        :model="layerInfo"
-        :rules="layerEditRule"
-        size="small"
-      >
-        <el-form-item label="图层类型：" prop="layerType">
-          <el-radio-group
-            v-model="layerInfo.layerType"
-            @change="handleLayerInfoTypeChange"
-          >
-            <el-radio :label="10">点</el-radio>
-            <el-radio :label="20">线</el-radio>
-            <el-radio :label="30">面</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="系统内置数据：" prop="isSystemData">
-          <el-radio-group v-model="layerInfo.isSystemData">
-            <!-- :disabled="layerInfo.isSystemLayer === 1" -->
-            <el-radio :label="1" :disabled="true">是</el-radio>
-            <el-radio :label="0" :disabled="true">否</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item
-          v-if="layerInfo.isSystemData === 1"
-          label="选择数据："
-          prop="dataCode"
+      <el-scrollbar max-height="500px">
+        <el-form
+          ref="layerInfoForm"
+          label-width="140px"
+          label-position="left"
+          :model="layerInfo"
+          :rules="layerEditRule"
+          size="small"
+          style="width: 550px"
         >
-          <el-select
-            v-model="layerInfo.dataCode"
-            :disabled="layerInfo.isSystemLayer === 1"
-            style="width: 100%"
-            @change="handleChangeLayerSystemData"
-          >
-            <el-option
-              v-for="item in sysDataOption"
-              :key="item.brandCode"
-              :label="item.brandCode"
-              :value="item.dataCode"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="图层名称：" prop="layerName">
-          <el-input v-model="layerInfo.layerName" />
-        </el-form-item>
-        <el-form-item label="所属群组：" prop="groupId">
-          <el-select
-            v-model="layerInfo.groupId"
-            style="width: calc(100% - 90px)"
-          >
-            <el-option
-              v-for="item in groupListOption"
-              :key="item.id"
-              :label="item.groupName"
-              :value="item.id"
-            />
-          </el-select>
-          <el-button
-            style="width: 80px; margin-left: 10px"
-            @click="addGroupVisible = true"
-            >群组管理</el-button
-          >
-        </el-form-item>
-        <template v-if="layerInfo.layerType === 30">
-          <el-form-item label="边框颜色：" prop="borderColor">
-            <!--            <el-input v-show="false" v-model="layerInfo.borderColor" />-->
-            <div class="fill-color-list">
-              <el-color-picker
-                v-model="layerInfo.borderColor"
-                color-format="rgb"
-                show-alpha
-                :predefine="borderColorList.map(e => e.typeName)"
-              />
-            </div>
-          </el-form-item>
-          <el-form-item label="边框线型：" prop="borderLine">
-            <el-radio-group v-model="layerInfo.borderLine">
-              <el-radio label="line">实线</el-radio>
-              <el-radio label="dash">虚线</el-radio>
+          <el-form-item label="图层类型：" prop="layerType">
+            <el-radio-group
+              v-model="layerInfo.layerType"
+              @change="handleLayerInfoTypeChange"
+            >
+              <el-radio :label="10" :disabled="layerInfo.isSystemData === 1"
+                >点</el-radio
+              >
+              <el-radio :label="20" :disabled="layerInfo.isSystemData === 1"
+                >线</el-radio
+              >
+              <el-radio :label="30" :disabled="layerInfo.isSystemData === 1"
+                >面</el-radio
+              >
+              <el-radio :label="40" :disabled="layerInfo.isSystemData === 1"
+                >热力图</el-radio
+              >
             </el-radio-group>
           </el-form-item>
-          <el-form-item label="边框线粗：" prop="borderThickness">
-            <el-slider
-              v-model="layerInfo.borderThickness"
-              show-stops
-              :max="5"
-            />
+          <el-form-item label="系统内置数据：" prop="isSystemData">
+            <el-radio-group v-model="layerInfo.isSystemData">
+              <el-radio :label="1" :disabled="true">是</el-radio>
+              <el-radio :label="0" :disabled="true">否</el-radio>
+            </el-radio-group>
           </el-form-item>
-          <el-form-item label="填充颜色：" prop="fillColor">
-            <div class="fill-color-list">
-              <el-color-picker
-                v-model="layerInfo.fillColor"
-                color-format="rgb"
-                show-alpha
-                :predefine="fillColorList.map(e => e.typeName)"
-              />
-            </div>
+          <!--          <el-form-item-->
+          <!--            v-if="layerInfo.isSystemData === 1"-->
+          <!--            label="选择数据："-->
+          <!--            prop="dataCode"-->
+          <!--          >-->
+          <!--            <el-select-->
+          <!--              v-model="layerInfo.dataCode"-->
+          <!--              :disabled="layerInfo.isSystemLayer === 1"-->
+          <!--              style="width: 100%"-->
+          <!--              @change="handleChangeLayerSystemData"-->
+          <!--            >-->
+          <!--              <el-option-->
+          <!--                v-for="item in sysDataOption"-->
+          <!--                :key="item.brandCode"-->
+          <!--                :label="item.brandCode"-->
+          <!--                :value="item.dataCode"-->
+          <!--              />-->
+          <!--            </el-select>-->
+          <!--          </el-form-item>-->
+          <el-form-item label="图层名称：" prop="layerName">
+            <el-input v-model="layerInfo.layerName" />
           </el-form-item>
-        </template>
-        <el-form-item prop="zoomLevelMin">
-          <template #label>
-            <el-tooltip
-              effect="dark"
-              content="设置地图缩放到哪些级别下才显示当前图层"
-              placement="top-start"
+          <el-form-item label="所属群组：" prop="groupId">
+            <el-select
+              v-model="layerInfo.groupId"
+              style="width: calc(100% - 90px)"
             >
-              <el-icon style="font-size: 16px; margin: 4px 2px 0 0"
-                ><Warning
-              /></el-icon>
-            </el-tooltip>
-            <span>地图缩放级别控制：</span>
+              <el-option
+                v-for="item in groupListOption"
+                :key="item.id"
+                :label="item.groupName"
+                :value="item.id"
+              />
+            </el-select>
+            <el-button
+              style="width: 80px; margin-left: 10px"
+              @click="addGroupVisible = true"
+              >群组管理</el-button
+            >
+          </el-form-item>
+          <!-- 热力图层属性 -->
+          <template v-if="layerInfo.layerType === 40">
+            <el-form-item label="热图数据源：" prop="weightType">
+              <el-select
+                v-model="layerInfo.weightType"
+                :disabled="true"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in weightTypeList"
+                  :key="item.dictCode"
+                  :label="item.typeName"
+                  :value="item.dictCode"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="热图权重：" prop="weight">
+              <el-descriptions
+                title=" "
+                :column="2"
+                size="small"
+                border
+                style="width: 100%"
+              >
+                <el-descriptions-item width="70px">
+                  <template #label>
+                    <div>最小值</div>
+                  </template>
+                  0
+                </el-descriptions-item>
+                <el-descriptions-item width="70px">
+                  <template #label>
+                    <div>对应权重</div>
+                  </template>
+                  0
+                </el-descriptions-item>
+                <el-descriptions-item width="70px">
+                  <template #label>
+                    <div>最大值</div>
+                  </template>
+                  <el-input
+                    v-model="layerInfo.weight"
+                    placeholder="有效值：大于等于1的数字"
+                    type="number"
+                    min="1"
+                  />
+                </el-descriptions-item>
+                <el-descriptions-item width="70px">
+                  <template #label>
+                    <div>对应权重</div>
+                  </template>
+                  1
+                </el-descriptions-item>
+              </el-descriptions>
+            </el-form-item>
+            <el-form-item label="热图强度：" prop="intensity">
+              <el-table
+                :data="layerInfo.intensity"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="缩放级别">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.zoom"
+                      placeholder="有效值：0-18"
+                      type="number"
+                      min="0"
+                      max="18"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="强度">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.intensity"
+                      type="number"
+                      placeholder="有效值：大于等于0的数字"
+                      min="0"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column width="60" align="center">
+                  <template #header>
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Plus"
+                      @click="
+                        layerInfo.intensity.push({ zoom: 0, intensity: 0 })
+                      "
+                    />
+                  </template>
+                  <template #default="{ $index }">
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Delete"
+                      @click="layerInfo.intensity.splice($index, 1)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+            <el-form-item label="热图颜色：" prop="color">
+              <el-table
+                :data="layerInfo.color"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="密度值">
+                  <template #default="scope">
+                    <el-input v-model="scope.row.density" type="number" />
+                  </template>
+                </el-table-column>
+                <el-table-column label="颜色">
+                  <template #default="scope">
+                    <el-color-picker
+                      v-model="scope.row.color"
+                      color-format="rgb"
+                      show-alpha
+                      :predefine="borderColorList.map(e => e.typeName)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+            <el-form-item label="热图半径：" prop="radius">
+              <el-table
+                :data="layerInfo.radius"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="缩放级别">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.zoom"
+                      placeholder="有效值：0-18"
+                      type="number"
+                      min="0"
+                      max="18"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="半径">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.radius"
+                      type="number"
+                      min="0"
+                      placeholder="有效值：大于等于0的数字"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column width="60" align="center">
+                  <template #header>
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Plus"
+                      @click="layerInfo.radius.push({ zoom: 0, radius: 0 })"
+                    />
+                  </template>
+                  <template #default="{ $index }">
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Delete"
+                      @click="layerInfo.radius.splice($index, 1)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+            <el-form-item label="热图透明度：" prop="opacity">
+              <el-table
+                :data="layerInfo.opacity"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="缩放级别">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.zoom"
+                      placeholder="有效值：0-18"
+                      type="number"
+                      min="0"
+                      max="18"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="透明度">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.opacity"
+                      type="number"
+                      placeholder="有效值：0-1"
+                      max="1"
+                      min="0"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column width="60" align="center">
+                  <template #header>
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Plus"
+                      @click="layerInfo.opacity.push({ zoom: 0, opacity: 0 })"
+                    />
+                  </template>
+                  <template #default="{ $index }">
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Delete"
+                      @click="layerInfo.opacity.splice($index, 1)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
           </template>
-          <el-slider v-model="layerInfo.zoomLevel" range show-stops :max="18" />
-        </el-form-item>
-        <el-form-item
-          v-if="layerInfo.layerType === 10"
-          label="图标："
-          prop="icon"
-        >
-          <el-input v-show="false" v-model="layerInfo.icon" />
-          <el-upload
-            class="icon-uploader"
-            :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
-            :show-file-list="false"
-            :on-success="handleAvatarSuccess"
-            :before-upload="beforeAvatarUpload"
-          >
-            <el-image
-              v-if="layerInfo.icon"
-              :src="fileUrl + layerInfo.icon"
-              class="avatar"
-              @click.stop
+          <!-- 面图层属性 -->
+          <template v-if="layerInfo.layerType === 30">
+            <el-form-item label="边框颜色：" prop="borderColor">
+              <div class="fill-color-list">
+                <el-color-picker
+                  v-model="layerInfo.borderColor"
+                  color-format="rgb"
+                  show-alpha
+                  :predefine="borderColorList.map(e => e.typeName)"
+                />
+              </div>
+            </el-form-item>
+            <el-form-item label="边框线型：" prop="borderLine">
+              <el-radio-group v-model="layerInfo.borderLine">
+                <el-radio label="line">实线</el-radio>
+                <el-radio label="dash">虚线</el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item label="边框线粗：" prop="borderThickness">
+              <el-slider
+                v-model="layerInfo.borderThickness"
+                show-stops
+                :max="5"
+              />
+            </el-form-item>
+            <el-form-item label="填充颜色：" prop="fillColor">
+              <div class="fill-color-list">
+                <el-color-picker
+                  v-model="layerInfo.fillColor"
+                  color-format="rgb"
+                  show-alpha
+                  :predefine="fillColorList.map(e => e.typeName)"
+                />
+              </div>
+            </el-form-item>
+          </template>
+          <!-- 点图层属性 -->
+          <template v-if="layerInfo.layerType === 10">
+            <el-form-item label="图标：" prop="icon">
+              <el-input v-show="false" v-model="layerInfo.icon" />
+              <el-upload
+                class="icon-uploader"
+                :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
+                :show-file-list="false"
+                :on-success="handleAvatarSuccess"
+                :before-upload="beforeAvatarUpload"
+                :disabled="layerInfo.isSystemData === 1"
+              >
+                <el-image
+                  v-if="layerInfo.icon"
+                  :src="fileUrl + layerInfo.icon"
+                  class="avatar"
+                  @click.stop
+                />
+                <el-icon
+                  v-if="layerInfo.icon && layerInfo.isSystemData === 0"
+                  class="delete-icon"
+                  @click.stop="layerInfo.icon = ''"
+                  ><Delete
+                /></el-icon>
+                <el-icon
+                  v-else-if="!layerInfo.icon && layerInfo.isSystemData === 0"
+                  class="uploader-icon"
+                  ><Plus
+                /></el-icon>
+              </el-upload>
+            </el-form-item>
+            <el-form-item label="图标显示比例：">
+              <el-slider
+                v-model="layerInfo.iconDisplayScale"
+                show-stops
+                :max="2"
+                :step="0.1"
+                size="small"
+                style="width: 400px"
+              />
+            </el-form-item>
+          </template>
+          <el-form-item prop="zoomLevelMin">
+            <template #label>
+              <el-tooltip
+                effect="dark"
+                content="设置地图缩放到哪些级别下才显示当前图层"
+                placement="top-start"
+              >
+                <el-icon style="font-size: 16px; margin: 4px 2px 0 0"
+                  ><Warning
+                /></el-icon>
+              </el-tooltip>
+              <span>地图缩放级别控制：</span>
+            </template>
+            <el-slider
+              v-model="layerInfo.zoomLevel"
+              :disabled="layerInfo.isSystemData === 1"
+              range
+              show-stops
+              :max="18"
+              size="small"
+              style="width: 400px"
             />
-            <el-icon
-              v-if="layerInfo.icon"
-              class="delete-icon"
-              @click.stop="layerInfo.icon = ''"
-              ><Delete
-            /></el-icon>
-            <el-icon v-else class="uploader-icon"><Plus /></el-icon>
-          </el-upload>
-        </el-form-item>
-        <el-form-item v-if="layerInfo.layerType === 10" label="图标显示比例：">
-          <el-slider
-            v-model="layerInfo.iconDisplayScale"
-            show-stops
-            :max="2"
-            :step="0.1"
-          />
-        </el-form-item>
-      </el-form>
+          </el-form-item>
+        </el-form>
+      </el-scrollbar>
     </el-dialog>
     <!-- 新增群组 -->
     <add-group v-model="addGroupVisible" @update-group="handleGetGroupList" />
@@ -542,6 +972,10 @@ export default {
 
     .el-alert__content {
       line-height: 14px;
+    }
+
+    .el-descriptions--small .el-descriptions__header {
+      margin-bottom: 5px !important;
     }
   }
 }
