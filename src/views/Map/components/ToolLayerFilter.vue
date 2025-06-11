@@ -478,35 +478,13 @@ const handleCreateHeatmapLayer = (
   //   },
   //   'backgroundLayer'
   // );
-
-  // 创建、收集图层，增加鼠标手势
-  // if (layerVectorCollection[layerId]) {
-  //   map.value.on('mouseenter', [layerId], () => {
-  //     map.value.setCursor('pointer');
-  //   });
-  //   map.value.on('mouseleave', [layerId], () => {
-  //     map.value.setCursor('');
-  //   });
-  //   // 点击打开点位详情弹窗
-  //   map.value.on('click', layerId, (e: any) => {
-  //     const centerPoint = calculateCenter(
-  //       e.features[0].geometry.coordinates[0]
-  //     ) as any;
-  //     e.features[0].properties.layerId = e.features[0].properties.layerid;
-  //     e.features[0].properties.layerType = e.features[0].properties.layertype;
-  //     e.features[0].properties.isReport = treeNode.isReport;
-  //     layerInfoFeature.value = e.features[0];
-  //     layerInfoFeature.value.properties.centerPoint = centerPoint;
-  //     !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-  //     MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-  //     ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-  //   });
-  // }
 };
 
 // 处理 node 点击
 const handleNodeClick = (data: any, node: any, c: any, d: any) => {
-  if (data.level !== 1) {
+  // if (data.level !== 1) {
+  // 点击禁用/解除禁用功能关闭，与树节点check冲突，2025-06-11
+  if (data.level === 100) {
     data.disabled = !data.disabled;
     if (data.disabled && node.checked) {
       node.checked = false;

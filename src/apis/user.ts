@@ -366,8 +366,9 @@ function handleGetLayerData(Data: any) {
 // 图例筛选-记录选中图层
 function recordUserLayers(Data: {
   userId: number;
-  layerIds: string;
-  disableLayerId: string;
+  layerIds?: string;
+  disableLayerId?: string;
+  mapCode?: string;
 }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/map/recordUserLayers',
@@ -819,6 +820,15 @@ function getCusOwnBrandInfo(Data: { cusNo: string }) {
   });
 }
 
+// 图层工坊-群组下属图层排序结果保存
+function setGroupLayerSort(Data: any[]) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/layer/setGroupLayerSort',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -897,5 +907,6 @@ export {
   getBrandCount,
   getTrafficDataByLocation,
   getCompetitorDataByLocation,
-  getCusOwnBrandInfo
+  getCusOwnBrandInfo,
+  setGroupLayerSort
 };

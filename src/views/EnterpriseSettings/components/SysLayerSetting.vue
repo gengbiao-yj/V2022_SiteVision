@@ -13,6 +13,7 @@ import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import EditSysLayerFields from '@/views/EnterpriseSettings/components/EditSysLayerFields.vue';
 import type { FormInstance } from 'element-plus';
 import { ElMessageBox, ElMessage } from 'element-plus';
+import * as vuedraggable from 'vuedraggable';
 
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
@@ -401,76 +402,94 @@ export default {
     >
       <div v-for="(a, j) in layerGroup" :key="j">
         <h3>{{ a.typeName }}</h3>
-        <el-card v-for="(e, i) in a.layerList" :key="i" shadow="hover">
-          <!-- 背景图 -->
-          <el-image
-            class="layer-setting-bg-image"
-            :src="require('../../../../public/resource/imgs/layerDisplay.png')"
-          />
-          <!-- 蒙层 -->
-          <div class="masking-layer"></div>
-          <!-- 图层名称 -->
-          <div class="layer-type-name">{{ e.layerTypeName }}</div>
-          <!-- 图层简要信息 -->
-          <div class="layer-info">
-            <span v-if="e.isSystemData === 1">{{ e.systemDataName }}</span>
-            <span v-else>{{ e.isSystemDataName }}</span>
-          </div>
-          <!-- 图层示意 -->
-          <div class="layer-display">
-            <el-image
-              v-if="e.layerType === 10"
-              :src="fileUrl + e.icon"
-              style="width: 50px"
-            />
-            <div
-              v-else-if="e.layerType === 30"
-              class="fill-layer"
-              :style="{
-                border: `${e.borderLine === 'line' ? 'solid' : 'dashed'} ${
-                  e.borderThickness
-                }px ${e.borderColor}`,
-                backgroundColor: e.fillColor
-              }"
-            ></div>
-            <span>{{ e.layerName }}</span>
-          </div>
-          <!-- 操作菜单 -->
-          <el-dropdown placement="bottom-start" class="layer-setting-menu">
-            <el-icon size="20px" style="cursor: pointer"
-              ><MoreFilled
-            /></el-icon>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item @click="handleEditLayer(1, e)"
-                  ><el-icon><Edit /></el-icon>编辑图层信息</el-dropdown-item
-                >
-                <el-dropdown-item
-                  v-if="e.isSystemData === 0"
-                  @click="handleEditLayerFields(e)"
-                  ><el-icon><SetUp /></el-icon>编辑属性字段</el-dropdown-item
-                >
-                <el-dropdown-item
-                  v-if="e.isSystemData !== 0"
-                  @click="handleEditLayerFields(e)"
-                  ><el-icon><View /></el-icon>查看属性字段</el-dropdown-item
-                >
-                <el-dropdown-item @click="handleDeleteLayer(e.id)"
-                  ><el-icon><Delete /></el-icon>删除图层</el-dropdown-item
-                >
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </el-card>
-        <!-- 图层新增 -->
-        <el-card
-          v-if="a.id"
-          shadow="hover"
-          style="cursor: pointer"
-          @click="handleEditLayer(0, a)"
+        <vuedraggable
+          v-bind="dragOptions"
+          item-key="id"
+          :list="a.layerList"
+          :sort="true"
         >
-          <el-icon class="add-icon" :size="45"><Plus /></el-icon>
-        </el-card>
+          <template #item="{ element: e }">
+            <el-card shadow="hover">
+              <!-- 背景图 -->
+              <el-image
+                class="layer-setting-bg-image"
+                :src="
+                  require('../../../../public/resource/imgs/layerDisplay.png')
+                "
+              />
+              <!-- 蒙层 -->
+              <div class="masking-layer"></div>
+              <!-- 图层名称 -->
+              <div class="layer-type-name">{{ e.layerTypeName }}</div>
+              <!-- 图层简要信息 -->
+              <div
+                v-show="e.systemDataName || e.isSystemDataName"
+                class="layer-info"
+              >
+                <span v-if="e.isSystemData === 1">{{ e.systemDataName }}</span>
+                <span v-else>{{ e.isSystemDataName }}</span>
+              </div>
+              <!-- 图层示意 -->
+              <div class="layer-display">
+                <el-image
+                  v-if="e.layerType === 10"
+                  :src="fileUrl + e.icon"
+                  style="width: 50px"
+                />
+                <div
+                  v-else-if="e.layerType === 30"
+                  class="fill-layer"
+                  :style="{
+                    border: `${e.borderLine === 'line' ? 'solid' : 'dashed'} ${
+                      e.borderThickness
+                    }px ${e.borderColor}`,
+                    backgroundColor: e.fillColor
+                  }"
+                ></div>
+                <span>{{ e.layerName }}</span>
+              </div>
+              <!-- 操作菜单 -->
+              <el-dropdown placement="bottom-start" class="layer-setting-menu">
+                <el-icon size="20px" style="cursor: pointer"
+                  ><MoreFilled
+                /></el-icon>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleEditLayer(1, e)"
+                      ><el-icon><Edit /></el-icon>编辑图层信息</el-dropdown-item
+                    >
+                    <el-dropdown-item
+                      v-if="e.isSystemData === 0"
+                      @click="handleEditLayerFields(e)"
+                      ><el-icon><SetUp /></el-icon
+                      >编辑属性字段</el-dropdown-item
+                    >
+                    <el-dropdown-item
+                      v-if="e.isSystemData !== 0"
+                      @click="handleEditLayerFields(e)"
+                      ><el-icon><View /></el-icon>查看属性字段</el-dropdown-item
+                    >
+                    <el-dropdown-item @click="handleDeleteLayer(e.id)"
+                      ><el-icon><Delete /></el-icon>删除图层</el-dropdown-item
+                    >
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </el-card>
+          </template>
+          <!-- 默认插槽内容 -->
+          <template #footer>
+            <!-- 图层新增 -->
+            <el-card
+              v-if="a.id"
+              shadow="hover"
+              style="cursor: pointer"
+              @click="handleEditLayer(0, a)"
+            >
+              <el-icon class="add-icon" :size="45"><Plus /></el-icon>
+            </el-card>
+          </template>
+        </vuedraggable>
       </div>
     </div>
 
@@ -914,6 +933,11 @@ export default {
       padding-left: 8px;
       height: 16px;
       line-height: 16px;
+    }
+    > div {
+      display: flex;
+      width: 100%;
+      flex-wrap: wrap;
     }
     &::v-deep {
       .el-card {

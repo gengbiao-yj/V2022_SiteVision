@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import { map, rasterSource } from '@/views/Map/utils';
 import { AMAP, BASE_URL, urlKey } from '@/plugin/Axios/config';
+import { recordUserLayers } from '@/apis/user';
+import { basicStore } from '@/pinia';
 
 const emits = defineEmits(['toolAccordion']);
 
@@ -13,6 +15,7 @@ defineExpose({
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
+const userInfo = basicStore.getUserInfo();
 
 // 关闭地图切换弹窗
 const closeStyleBox = () => {
@@ -73,6 +76,10 @@ const changeStyle = (type: AmapType) => {
       map.value.removeSource('roadLayer');
     }
   }
+  recordUserLayers({
+    mapCode: type,
+    userId: userInfo.userId
+  });
 };
 
 // 切换路网开关

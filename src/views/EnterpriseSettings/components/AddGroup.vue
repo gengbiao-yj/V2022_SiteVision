@@ -141,14 +141,21 @@ export default {
         :sort="true"
       >
         <template #item="{ element }">
-          <div>
+          <div
+            style="
+              margin-right: 10px;
+              cursor: move;
+              margin-bottom: 10px;
+              width: calc(50% - 10px);
+            "
+          >
             <el-input
               v-if="element.isEdit"
               v-model="element.groupName"
               class="mg-r-10"
               placeholder="回车确认编辑"
               size="small"
-              style="width: 120px"
+              style="width: 100%"
               @keyup.enter="element.isEdit = false"
               @blur="element.isEdit = false"
             />
@@ -156,38 +163,48 @@ export default {
               v-else
               closable
               :disable-transitions="false"
-              style="margin-right: 10px; cursor: move"
               @close="handleClose(element)"
             >
               <span
-                style="cursor: pointer; margin-right: 5px"
+                style="cursor: pointer; margin-right: 5px; color: #d2801b"
                 @click="element.isEdit = true"
                 ><svg class="icon svg-14"><use href="#pencil"></use></svg
               ></span>
-              <span>{{ element.groupName }}</span>
-              <span>（</span>
+              <span style="font-weight: 600; color: #222">{{
+                element.groupName
+              }}</span>
+              <span style="height: 15px; margin-right: 3px">（</span>
               <el-checkbox
                 v-model="element.isSearch"
                 size="small"
               ></el-checkbox>
-              <span> 是否支持搜索）</span>
+              <span> 是否支持搜索</span>
+              <span style="height: 15px; margin-left: 3px">）</span>
             </el-tag>
           </div>
         </template>
+        <template #footer>
+          <el-input
+            v-if="inputVisible"
+            ref="InputRef"
+            v-model="newGroupName"
+            placeholder="回车新增"
+            size="small"
+            style="width: calc(50% - 10px); margin-bottom: 10px"
+            @keyup.enter="handleInputConfirm"
+            @blur="handleInputConfirm"
+          />
+          <el-button
+            v-else
+            class="button-new-tag"
+            size="small"
+            style="width: calc(50% - 10px); margin-bottom: 10px"
+            @click="showInput"
+          >
+            + 新 增
+          </el-button>
+        </template>
       </vuedraggable>
-      <el-input
-        v-if="inputVisible"
-        ref="InputRef"
-        v-model="newGroupName"
-        placeholder="回车新增"
-        size="small"
-        style="width: 120px"
-        @keyup.enter="handleInputConfirm"
-        @blur="handleInputConfirm"
-      />
-      <el-button v-else class="button-new-tag" size="small" @click="showInput">
-        + 新 增
-      </el-button>
     </div>
   </el-dialog>
 </template>
@@ -199,18 +216,31 @@ export default {
   justify-content: flex-start;
   flex-wrap: wrap;
   align-items: center;
+  margin-right: -10px;
 
   > div {
     display: flex;
     justify-content: flex-start;
     flex-wrap: wrap;
     align-items: center;
+    width: 100%;
+
+    > div {
+      > span {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
   }
 
   &::v-deep {
     .el-tag__content {
       display: flex;
       align-items: center;
+    }
+
+    .el-tag__close {
+      margin-left: auto;
     }
   }
 }
