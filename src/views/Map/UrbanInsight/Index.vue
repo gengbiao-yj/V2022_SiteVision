@@ -3,7 +3,7 @@ import mapboxgl, { MapMouseEvent, Marker, Popup } from 'mapbox-gl';
 import axios from 'axios';
 import { AMAP } from '@/plugin/Axios/config';
 import { getBrandCount } from '@/apis/user';
-import * as echarts from 'echarts';
+import echarts from '@/plugin/Echarts';
 import BrandComparisonAnalysis from '@/views/Map/UrbanInsight/components/BrandComparisonAnalysis.vue';
 
 const mapContainerRef = ref<HTMLDivElement>();

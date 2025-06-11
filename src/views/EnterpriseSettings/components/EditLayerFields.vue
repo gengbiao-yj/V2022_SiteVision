@@ -291,6 +291,17 @@ export default {
               </el-radio-group>
             </template>
           </el-table-column>
+          <el-table-column label="是否显示" align="center">
+            <template #default="{ row }">
+              <el-radio-group
+                v-model="row.isShow"
+                :disabled="row.isCanEdit === 0 || layerInfo.isSystemData === 1"
+              >
+                <el-radio :label="1">是</el-radio>
+                <el-radio :label="0">否</el-radio>
+              </el-radio-group>
+            </template>
+          </el-table-column>
           <!--          <el-table-column label="存储位置" align="center">-->
           <!--            <template #default="{ row }">-->
           <!--              <span>{{ row.joinColName }}</span>-->

@@ -99,6 +99,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.groupId = item.id;
     layerInfo.value.layerType = layerType.value;
     layerInfo.value.isSystemData = 0;
+    layerInfo.value.isConfigAttribute = 1;
     layerInfo.value.weight = 1;
     layerInfo.value.intensity = [
       { zoom: 0, intensity: 1 },
@@ -609,6 +610,16 @@ export default {
               @click="addGroupVisible = true"
               >群组管理</el-button
             >
+          </el-form-item>
+          <el-form-item label="启用信息编辑弹窗：">
+            <el-radio-group v-model="layerInfo.isConfigAttribute">
+              <el-radio :label="1" :disabled="layerInfo.isSystemData === 1"
+                >是</el-radio
+              >
+              <el-radio :label="0" :disabled="layerInfo.isSystemData === 1"
+                >否</el-radio
+              >
+            </el-radio-group>
           </el-form-item>
           <!-- 热力图层属性 -->
           <template v-if="layerInfo.layerType === 40">

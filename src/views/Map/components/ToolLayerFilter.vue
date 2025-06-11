@@ -100,14 +100,15 @@ const handleGetLegendList = () => {
               fillColor: t2.fillColor, // 填充图层30 - 填充颜色
               iconDisplayScale: t2.iconDisplayScale, // 点位图层10 - 图标缩放比例
               groupId: t1.id, // 群组id
-              zoomLevelMin: t2.zoomLevelMin,
-              zoomLevelMax: t2.zoomLevelMax,
-              isReport: t2.isReport,
-              intensity: t2.intensity || '',
+              zoomLevelMin: t2.zoomLevelMin, // 显示图层范围最小缩放级别
+              zoomLevelMax: t2.zoomLevelMax, // 显示图层范围最大缩放级别
+              isReport: t2.isReport, // 是否是报表图层
+              intensity: t2.intensity || '', // 热力图 - 密度值
               weight: t2.weight || '',
               color: t2.color || '',
               radius: t2.radius || '',
-              opacity: t2.opacity || ''
+              opacity: t2.opacity || '',
+              isConfigAttribute: t2.isConfigAttribute || 0 // 是否启用信息编辑弹窗
             };
             root.children.push(item);
             if (t2.isChoose === 1) {
@@ -353,12 +354,14 @@ const handleCreatePointerLayer = (
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
-      e.features[0].properties.layerId = e.features[0].properties.layerid;
-      e.features[0].properties.layerType = e.features[0].properties.layertype;
-      layerInfoFeature.value = e.features[0];
-      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-      MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
-      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      if (treeNode.isConfigAttribute === 1) {
+        e.features[0].properties.layerId = e.features[0].properties.layerid;
+        e.features[0].properties.layerType = e.features[0].properties.layertype;
+        layerInfoFeature.value = e.features[0];
+        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+        MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      }
     });
   }
 };
@@ -412,17 +415,19 @@ const handleCreatePolygonLayer = (
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
-      const centerPoint = calculateCenter(
-        e.features[0].geometry.coordinates[0]
-      ) as any;
-      e.features[0].properties.layerId = e.features[0].properties.layerid;
-      e.features[0].properties.layerType = e.features[0].properties.layertype;
-      e.features[0].properties.isReport = treeNode.isReport;
-      layerInfoFeature.value = e.features[0];
-      layerInfoFeature.value.properties.centerPoint = centerPoint;
-      !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-      MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      if (treeNode.isConfigAttribute === 1) {
+        const centerPoint = calculateCenter(
+          e.features[0].geometry.coordinates[0]
+        ) as any;
+        e.features[0].properties.layerId = e.features[0].properties.layerid;
+        e.features[0].properties.layerType = e.features[0].properties.layertype;
+        e.features[0].properties.isReport = treeNode.isReport;
+        layerInfoFeature.value = e.features[0];
+        layerInfoFeature.value.properties.centerPoint = centerPoint;
+        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      }
     });
   }
 };
@@ -474,7 +479,6 @@ const handleCreateHeatmapLayer = (
   //   'backgroundLayer'
   // );
 
-  // TODO: 热力图暂不支持点击展示信息弹窗，后续针对热力图、行政边界等内置图层要加上“是否开启信息弹窗”配置字段
   // 创建、收集图层，增加鼠标手势
   // if (layerVectorCollection[layerId]) {
   //   map.value.on('mouseenter', [layerId], () => {
@@ -485,7 +489,6 @@ const handleCreateHeatmapLayer = (
   //   });
   //   // 点击打开点位详情弹窗
   //   map.value.on('click', layerId, (e: any) => {
-  //     console.log(e.features[0]);
   //     const centerPoint = calculateCenter(
   //       e.features[0].geometry.coordinates[0]
   //     ) as any;

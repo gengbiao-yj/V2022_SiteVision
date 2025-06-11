@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import mapboxgl, { Marker } from 'mapbox-gl';
 import { calculateCenter, getArea } from '@/utils';
-import * as echarts from 'echarts';
+import echarts from '@/plugin/Echarts';
 import BusinessStoreDistanceDistribute from '@/views/Map/Report/BusinessStoreDistanceDistribute.vue';
 import { getBusinessDataByLocation } from '@/apis/user';
 import { basicStore } from '@/pinia';

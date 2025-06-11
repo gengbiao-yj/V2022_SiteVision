@@ -1,6 +1,6 @@
 <!-- 商圈分析 -->
 <script setup lang="ts">
-import * as echarts from 'echarts';
+import echarts from '@/plugin/Echarts';
 import { getBusinessDataByLocation } from '@/apis/user';
 import { basicStore } from '@/pinia';
 
