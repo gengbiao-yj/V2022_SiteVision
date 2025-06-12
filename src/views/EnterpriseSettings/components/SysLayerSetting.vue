@@ -398,15 +398,15 @@ const handleSaveLayerInfo = () => {
         for (let i = 0; i < _data.heatmapCircleRadius.length; i++) {
           const { zoom, minValue, minRadius, maxValue, maxRadius } =
             _data.heatmapCircleRadius[i];
-          _heatmapCircleRadius.push(zoom);
+          _heatmapCircleRadius.push(parseFloat(zoom));
           const row = [
             'interpolate',
             ['linear'],
             ['get', 'weight'],
-            minValue,
-            minRadius,
-            maxValue,
-            maxRadius
+            parseFloat(minValue),
+            parseFloat(minRadius),
+            parseFloat(maxValue),
+            parseFloat(maxRadius)
           ];
           _heatmapCircleRadius.push(row);
         }
