@@ -106,6 +106,9 @@ const handleGetLegendList = () => {
               intensity: t2.intensity || '', // 热力图 - 密度值
               weight: t2.weight || '',
               color: t2.color || '',
+              heatmapCircleColor: t2.heatmapCircleColor || '',
+              heatmapCircleRadius: t2.heatmapCircleRadius || '',
+              heatmapCircleMinzoom: t2.heatmapCircleMinzoom || 14,
               radius: t2.radius || '',
               opacity: t2.opacity || '',
               isConfigAttribute: t2.isConfigAttribute || 0 // 是否启用信息编辑弹窗
@@ -461,23 +464,33 @@ const handleCreateHeatmapLayer = (
   );
 
   // TODO: 地图放到到一定级别，比如 zoom <= 9 后隐藏热力图层（minzoom、maxzoom控制），数据由 circle 点圆图层代替显示
-  // map.value.addLayer(
-  //   {
-  //     id: layerId + 'line',
-  //     type: 'line',
-  //     source: 'sv-layerSource' + groupId,
-  //     // source: 'sv-layerSource' + groupId + layerId,
-  //     'source-layer': layerId + '',
-  //     paint: {
-  //       'line-color': treeNode.borderColor || '#ff0000',
-  //       'line-width': treeNode.borderThickness || 1,
-  //       'line-dasharray': [5, treeNode.borderLine === 'line' ? 0 : 5]
-  //     },
-  //     minzoom: treeNode.zoomLevelMin || 3,
-  //     maxzoom: treeNode.zoomLevelMax || 18
-  //   },
-  //   'backgroundLayer'
-  // );
+  map.value.addLayer({
+    id: layerId + 'line',
+    type: 'circle',
+    source: 'sv-layerSource' + groupId,
+    'source-layer': layerId + '',
+    paint: {
+      'circle-radius': treeNode.heatmapCircleRadius
+        ? JSON.parse(treeNode.heatmapCircleRadius)
+        : [],
+      'circle-color': treeNode.heatmapCircleColor
+        ? JSON.parse(treeNode.heatmapCircleColor)
+        : [],
+      'circle-stroke-color': 'white',
+      'circle-stroke-width': 1,
+      'circle-opacity': [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        parseInt(treeNode.heatmapCircleMinzoom),
+        0.2,
+        17,
+        1
+      ]
+    },
+    minzoom: parseInt(treeNode.heatmapCircleMinzoom),
+    maxzoom: 18
+  });
 };
 
 // 处理 node 点击

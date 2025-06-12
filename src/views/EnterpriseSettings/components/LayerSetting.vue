@@ -112,6 +112,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.isSystemData = 0;
     layerInfo.value.isConfigAttribute = 1;
     layerInfo.value.weight = 1;
+    layerInfo.value.heatmapCircleMinzoom = 14;
     layerInfo.value.intensity = [
       { zoom: 0, intensity: 1 },
       { zoom: 9, intensity: 3 }
@@ -124,10 +125,12 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
       { density: 0.8, color: 'rgb(239,138,98)' },
       { density: 1, color: 'rgb(178,24,43)' }
     ];
+    layerInfo.value.heatmapCircleColor = [];
     layerInfo.value.radius = [
       { zoom: 0, radius: 2 },
       { zoom: 9, radius: 20 }
     ];
+    layerInfo.value.heatmapCircleRadius = [];
     layerInfo.value.opacity = [
       { zoom: 7, opacity: 1 },
       { zoom: 9, opacity: 0 }
@@ -176,6 +179,29 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
           };
         });
       }
+      // 处理热图数据点（点圆）颜色
+      const _heatmapCircleColor = _item.heatmapCircleColor
+        ? JSON.parse(_item.heatmapCircleColor)
+        : [];
+      if (
+        Array.isArray(_heatmapCircleColor) &&
+        _heatmapCircleColor.length > 0
+      ) {
+        const arr = _heatmapCircleColor.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], arr[i + 1]]);
+        }
+        _item.heatmapCircleColor = arr2D.map(item => {
+          return {
+            value: item[0],
+            color: item[1]
+          };
+        });
+      } else {
+        _item.heatmapCircleColor = [];
+      }
       // 处理热图半径
       const _radius = JSON.parse(_item.radius);
       if (Array.isArray(_radius) && _radius.length > 0) {
@@ -191,6 +217,33 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
             radius: item[1]
           };
         });
+      }
+      // 处理热度点半径
+      const _heatmapCircleRadius = _item.heatmapCircleRadius
+        ? JSON.parse(_item.heatmapCircleRadius)
+        : [];
+
+      if (
+        Array.isArray(_heatmapCircleRadius) &&
+        _heatmapCircleRadius.length > 0
+      ) {
+        const arr = _heatmapCircleRadius.splice(3);
+        const arr2D = [];
+        // 一位数组元素两两集合生成二维数组
+        for (let i = 0; i < arr.length; i += 2) {
+          arr2D.push([arr[i], ...arr[i + 1].splice(3)]);
+        }
+        _item.heatmapCircleRadius = arr2D.map(item => {
+          return {
+            zoom: item[0],
+            minValue: item[1],
+            minRadius: item[2],
+            maxValue: item[3],
+            maxRadius: item[4]
+          };
+        });
+      } else {
+        _item.heatmapCircleRadius = [];
       }
       // 处理热图透明度
       const _opacity = JSON.parse(_item.opacity);
@@ -208,6 +261,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
           };
         });
       }
+      _item.heatmapCircleMinzoom = parseInt(_item.heatmapCircleMinzoom || '14');
     } else {
       _item.weight = 1;
       _item.intensity = [
@@ -222,10 +276,12 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
         { density: 0.8, color: 'rgb(239,138,98)' },
         { density: 1, color: 'rgb(178,24,43)' }
       ];
+      _item.heatmapCircleColor = [];
       _item.radius = [
         { zoom: 0, radius: 2 },
         { zoom: 9, radius: 20 }
       ];
+      _item.heatmapCircleRadius = [];
       _item.opacity = [
         { zoom: 7, opacity: 1 },
         { zoom: 9, opacity: 0 }
@@ -241,7 +297,6 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
   }
   handleGetGroupList();
   handleGetSystemLayerData(layerType.value);
-  console.log(layerInfo.value);
   editDialog.value = true;
   layerInfoForm.value?.clearValidate();
 };
@@ -358,6 +413,20 @@ const handleSaveLayerInfo = () => {
           ['heatmap-density'],
           ..._color
         ]);
+        // 处理热图数据点（点圆）颜色
+        const _heatmapCircleColor = [];
+        for (let i = 0; i < _data.heatmapCircleColor.length; i++) {
+          _heatmapCircleColor.push(
+            parseFloat(_data.heatmapCircleColor[i].value)
+          );
+          _heatmapCircleColor.push(_data.heatmapCircleColor[i].color);
+        }
+        _data.heatmapCircleColor = JSON.stringify([
+          'interpolate',
+          ['linear'],
+          ['get', 'weight'],
+          ..._heatmapCircleColor
+        ]);
         // 处理热图半径
         const _radius = [];
         for (let i = 0; i < _data.radius.length; i++) {
@@ -367,6 +436,29 @@ const handleSaveLayerInfo = () => {
         _data.radius = `["interpolate",["linear"],["zoom"],${_radius.join(
           ','
         )}]`;
+        // 处理热度点半径
+        const _heatmapCircleRadius = [];
+        for (let i = 0; i < _data.heatmapCircleRadius.length; i++) {
+          const { zoom, minValue, minRadius, maxValue, maxRadius } =
+            _data.heatmapCircleRadius[i];
+          _heatmapCircleRadius.push(parseFloat(zoom));
+          const row = [
+            'interpolate',
+            ['linear'],
+            ['get', 'weight'],
+            parseFloat(minValue),
+            parseFloat(minRadius),
+            parseFloat(maxValue),
+            parseFloat(maxRadius)
+          ];
+          _heatmapCircleRadius.push(row);
+        }
+        _data.heatmapCircleRadius = JSON.stringify([
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          ..._heatmapCircleRadius
+        ]);
         // 处理热图透明度
         const _opacity = [];
         for (let i = 0; i < _data.opacity.length; i++) {
@@ -381,6 +473,9 @@ const handleSaveLayerInfo = () => {
         _data.intensity = '';
         _data.color = '';
         _data.radius = '';
+        _data.heatmapCircleRadius = '';
+        _data.heatmapCircleColor = '';
+        _data.heatmapCircleMinzoom = '0';
         _data.opacity = '';
       }
 
@@ -562,7 +657,7 @@ export default {
     </div>
 
     <!-- 编辑、新建图层 -->
-    <el-dialog v-model="editDialog" width="600px" :show-close="false">
+    <el-dialog v-model="editDialog" width="680px" :show-close="false">
       <template #header>
         <div class="dialog-header">
           <span>{{ dialogTitle }}</span>
@@ -585,7 +680,7 @@ export default {
           :model="layerInfo"
           :rules="layerEditRule"
           size="small"
-          style="width: 550px"
+          style="width: 630px"
         >
           <el-form-item label="图层类型：" prop="layerType">
             <el-radio-group
@@ -888,6 +983,158 @@ export default {
                 </el-table-column>
               </el-table>
             </el-form-item>
+            <el-form-item label="热度点颜色：" prop="heatmapCircleColor">
+              <el-table
+                :data="layerInfo.heatmapCircleColor"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="热度值">
+                  <template #default="scope">
+                    <el-input v-model="scope.row.value" type="number" />
+                  </template>
+                </el-table-column>
+                <el-table-column label="颜色">
+                  <template #default="scope">
+                    <el-color-picker
+                      v-model="scope.row.color"
+                      color-format="rgb"
+                      show-alpha
+                      :predefine="borderColorList.map(e => e.typeName)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column width="60" align="center">
+                  <template #header>
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Plus"
+                      @click="
+                        layerInfo.heatmapCircleColor.push({
+                          value: 0,
+                          color: ''
+                        })
+                      "
+                    />
+                  </template>
+                  <template #default="{ $index }">
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Delete"
+                      @click="layerInfo.heatmapCircleColor.splice($index, 1)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+            <el-form-item label="热度点半径：" prop="heatmapCircleRadius">
+              <el-table
+                :data="layerInfo.heatmapCircleRadius"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="缩放级别" width="80">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.zoom"
+                      placeholder="有效值：0-18"
+                      type="number"
+                      min="0"
+                      max="18"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="热度值min" width="80">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.minValue"
+                      placeholder="有效值：大于等于0的数字"
+                      type="number"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="半径min" width="80">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.minRadius"
+                      type="number"
+                      min="0"
+                      placeholder="有效值：大于等于0的数字"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="热度值max" width="80">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.maxValue"
+                      placeholder="有效值：大于等于0的数字"
+                      type="number"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="半径max" width="80">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.maxRadius"
+                      type="number"
+                      min="0"
+                      placeholder="有效值：大于等于0的数字"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column width="60" align="center">
+                  <template #header>
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Plus"
+                      @click="
+                        layerInfo.heatmapCircleRadius.push({
+                          zoom: 0,
+                          minValue: 0,
+                          minRadius: 0,
+                          maxValue: 0,
+                          maxRadius: 0
+                        })
+                      "
+                    />
+                  </template>
+                  <template #default="{ $index }">
+                    <el-button
+                      type="text"
+                      size="small"
+                      icon="Delete"
+                      @click="layerInfo.heatmapCircleRadius.splice($index, 1)"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
+            <el-form-item prop="heatmapCircleMinzoom">
+              <template #label>
+                <el-tooltip
+                  effect="dark"
+                  content="设置地图缩放到某个级别下才显示热图的热度点"
+                  placement="top-start"
+                >
+                  <el-icon style="font-size: 16px; margin: 4px 2px 0 0"
+                    ><Warning
+                  /></el-icon>
+                </el-tooltip>
+                <span>热度点显示级别：</span>
+              </template>
+              <el-slider
+                v-model="layerInfo.heatmapCircleMinzoom"
+                show-stops
+                :max="18"
+                size="small"
+                style="width: 400px"
+              />
+            </el-form-item>
           </template>
           <!-- 面图层属性 -->
           <template v-if="layerInfo.layerType === 30">
@@ -982,7 +1229,6 @@ export default {
             </template>
             <el-slider
               v-model="layerInfo.zoomLevel"
-              :disabled="layerInfo.isSystemData === 1"
               range
               show-stops
               :max="18"
