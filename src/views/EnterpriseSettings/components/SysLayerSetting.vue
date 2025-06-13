@@ -1021,11 +1021,17 @@ export default {
                 <span>热度点显示级别：</span>
               </template>
               <el-slider
-                v-model="layerInfo.heatmapCircleMinzoom"
+                :model-value="[layerInfo.heatmapCircleMinzoom, 18]"
+                range
                 show-stops
                 :max="18"
                 size="small"
                 style="width: 400px"
+                @update:model-value="
+                  val => {
+                    layerInfo.heatmapCircleMinzoom = val[0];
+                  }
+                "
               />
             </el-form-item>
           </template>

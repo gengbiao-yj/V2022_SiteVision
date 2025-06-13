@@ -161,6 +161,8 @@ export default {
   border-radius: 5px;
   padding: 0;
   box-shadow: 0px 0px 5px 2px #a6a6a6;
+  z-index: 3;
+
   > header {
     @include flex(row, space-between, center);
     height: 40px;

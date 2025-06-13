@@ -6,7 +6,6 @@ import { recordUserLayers } from '@/apis/user';
 import { basicStore } from '@/pinia';
 
 const emits = defineEmits(['toolAccordion']);
-
 const visibleStyleBox = ref(false); // 地图切换弹窗状态
 defineExpose({
   visible: visibleStyleBox
@@ -202,6 +201,7 @@ export default {
   border-radius: 5px;
   padding: 0 8px;
   box-shadow: 0px 0px 5px 2px #a6a6a6;
+  z-index: 3;
 
   > div {
     margin-right: 8px;

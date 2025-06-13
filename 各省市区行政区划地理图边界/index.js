@@ -1,3 +1,4 @@
+// 拆出每个省、自治区的市、区一级Geo数据
 const fs = require('fs');
 const path = require('path');
 
@@ -24,7 +25,6 @@ provinceFiles.forEach(provinceFile => {
   provinceGeoJSON.features.forEach(feature => {
     const adcode = feature.properties.adcode; // 获取区县的 adcode
     if (!adcode) {
-      // console.warn('Feature missing adcode:', feature);
       return;
     }
 

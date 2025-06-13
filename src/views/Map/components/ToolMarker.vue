@@ -10,8 +10,8 @@ import {
   CreateImgMarkerLayer,
   MPLayerInfoDrawer,
   layerInfoDrawer,
-  startZoom,
-  ReportLayerInfoDrawer
+  ReportLayerInfoDrawer,
+  MapFlyTo
 } from '@/views/Map/utils';
 import { getLength, getArea, calculateCenter } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
@@ -743,13 +743,7 @@ const checkZoomLevel = (point: any) => {
   const zoomLevelMax = layerConfig.zoomLevelMax || 18;
   const zoom = map.value.getZoom();
   if (zoom < zoomLevelMin || zoom > zoomLevelMax) {
-    map.value.flyTo({
-      center: point,
-      zoom: zoomLevelMin
-    });
-    startZoom.value = zoomLevelMin;
-    document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
-      '缩放级别:' + startZoom.value;
+    MapFlyTo(zoomLevelMin, point);
     return false;
   } else {
     return true;

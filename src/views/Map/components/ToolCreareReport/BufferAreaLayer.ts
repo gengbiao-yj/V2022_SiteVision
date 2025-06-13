@@ -6,8 +6,8 @@ import {
   CreateImgMarkerLayer,
   CreateLineLayer,
   map,
-  ReportLayerInfoDrawer,
-  startZoom
+  MapFlyTo,
+  ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
 import { calculateCenter, getArea, createGeoJSONCircle } from '@/utils';
@@ -146,13 +146,7 @@ const mapClick = async (e: MapMouseEvent) => {
     bufferAreaFillLayer?.changeFeatures();
     bufferAreaLineLayer?.features.push(...features);
     bufferAreaLineLayer?.changeFeatures();
-    map.value.flyTo({
-      center: [e.lngLat.lng, e.lngLat.lat],
-      zoom: 14
-    });
-    startZoom.value = 14;
-    document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
-      '缩放级别:' + startZoom.value;
+    MapFlyTo(4, [e.lngLat.lng, e.lngLat.lat]);
     map.value.off('click', mapClick);
     // 直接打开抽屉
     const _feature: any = features[0];

@@ -307,6 +307,16 @@ export function UseInitMap() {
   };
 }
 
+export function MapFlyTo(zoom: number, center: any) {
+  map.value.flyTo({
+    center: center,
+    zoom: zoom
+  });
+  startZoom.value = zoom;
+  document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
+    '缩放级别:' + startZoom.value;
+}
+
 /*  封装图层
 ------------------------------------------------ */
 /**

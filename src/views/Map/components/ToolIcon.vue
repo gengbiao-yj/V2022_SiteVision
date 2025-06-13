@@ -24,6 +24,10 @@ const props = defineProps({
       return ['left', 'right'].includes(value);
     }
   },
+  posSideDistance: {
+    type: String,
+    default: '10px'
+  },
   checked: {
     type: Boolean,
     default: false
@@ -40,11 +44,11 @@ const _checked = computed(() => props.checked);
 
 onMounted(() => {
   if (props.position === 'left') {
-    toolItemBtn.value.style.left = '10px';
+    toolItemBtn.value.style.left = props.posSideDistance;
   } else if (props.position === 'right') {
-    toolItemBtn.value.style.right = '10px';
+    toolItemBtn.value.style.right = props.posSideDistance;
   } else if (props.position !== 'right' && props.position !== 'left') {
-    toolItemBtn.value.style.left = '10px';
+    toolItemBtn.value.style.left = props.posSideDistance;
   }
 
   if (props.top && !props.bottom) {

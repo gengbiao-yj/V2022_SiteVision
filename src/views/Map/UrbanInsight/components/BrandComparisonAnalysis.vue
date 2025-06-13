@@ -23,15 +23,24 @@ const fileUrl = `${baseURLArr[0]}.cn/`;
 const brandFilterVisible = ref(false);
 const brandList = ref([]);
 const location = inject('location');
-const SvSegmentedRef = ref(null);
+const SvSegmentedRef = ref<InstanceType<typeof SvSegmented>>();
 
 const handleCheckList = (list: any) => {
   brandList.value = list;
   nextTick(() => {
-    SvSegmentedRef.value && SvSegmentedRef.value.updateDimensions();
+    SvSegmentedRef.value && SvSegmentedRef.value?.updateDimensions();
   });
   emits('checkBrandList', JSON.parse(JSON.stringify(list)));
 };
+
+defineExpose({
+  brandListReset() {
+    brandList.value = [];
+    nextTick(() => {
+      SvSegmentedRef.value && SvSegmentedRef.value?.updateDimensions();
+    });
+  }
+});
 </script>
 <script lang="ts">
 export default {

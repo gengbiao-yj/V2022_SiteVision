@@ -1,7 +1,7 @@
 <!-- 标注书签 -->
 <script setup lang="ts">
 import { Position } from 'geojson';
-import { CreateImgMarkerLayer, map } from '@/views/Map/utils';
+import { CreateImgMarkerLayer, map, MapFlyTo } from '@/views/Map/utils';
 // import { MapMouseEvent } from 'mapbox-gl';
 import { saveUserBookmark, getUserBookmark } from '@/apis/user';
 import { basicStore } from '@/pinia';
@@ -71,10 +71,7 @@ watch(
 
 // 点击跳转标签位置
 const handleFlyToBookmark = (e: Bookmark) => {
-  map.value.flyTo({
-    center: e.lngLat,
-    zoom: e.zoom || 15
-  });
+  MapFlyTo(e.zoom || 15, e.lngLat);
 };
 
 // 添加标签

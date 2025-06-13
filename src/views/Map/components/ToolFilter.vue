@@ -5,7 +5,7 @@ import {
   map,
   filterTreeRef,
   getNode,
-  startZoom
+  MapFlyTo
 } from '@/views/Map/utils';
 import { getSearchConfig } from '@/apis/user';
 import { inputtips } from '@/apis/amap';
@@ -263,13 +263,7 @@ const locationAddressLayer = (a: any, type: number) => {
 
 // 定位并更新缩放状态
 const updateZoomStatus = (location: [number, number]) => {
-  map.value.flyTo({
-    center: location,
-    zoom: 14
-  });
-  startZoom.value = 14;
-  document.getElementsByClassName('mapboxgl-ctrl-zoom')[0].innerHTML =
-    '缩放级别:' + startZoom.value;
+  MapFlyTo(14, location);
 };
 </script>
 <script lang="ts">

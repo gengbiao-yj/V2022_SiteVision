@@ -24,10 +24,11 @@ import toolPlotting from '@/views/Map/components/ToolPlotting.vue';
 import { basicStore } from '@/pinia';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
+import DataAnalysisMenu from '@/views/Map/DataAnalysis/index.vue';
 
 const systemSettings = ref(basicStore.systemParams);
 const { map, mapContainer } = UseInitMap();
-const router = useRouter();
+// const router = useRouter();
 /*  菜单折叠展开，变更地图尺寸
 ------------------------------------------------ */
 busOn('menuCollapse', (param: boolean) => {
@@ -37,7 +38,6 @@ busOn('menuCollapse', (param: boolean) => {
     clearTimeout(ti);
   }, 300);
 });
-
 /*  侧边工具栏展示隐藏手风琴效果
 ------------------------------------------------ */
 const loactionOrigin = ref();
@@ -54,6 +54,7 @@ const plotting = ref({
 const bookmark = ref({
   visible: false
 });
+const dataAnalysisMenu = ref(false);
 
 const toolAccordion = (index: number) => {
   const tools = [
@@ -193,7 +194,8 @@ export default {
       svg="#analysis"
       :top="245"
       striangle="left-top"
-      @toolClick="router.push({ name: 'DataAnalysis' })"
+      :checked="dataAnalysisMenu"
+      @toolClick="dataAnalysisMenu = !dataAnalysisMenu"
     >
     </toolIcon>
     <!-- 图例筛选 -->
@@ -247,6 +249,8 @@ export default {
         @del-success="handleFeatureDel"
       />
     </SvDrawer>
+    <!-- 数据分析菜单 -->
+    <DataAnalysisMenu v-model:show="dataAnalysisMenu" />
   </div>
 </template>
 
