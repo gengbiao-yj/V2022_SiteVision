@@ -166,7 +166,7 @@ export default {
         <el-tooltip
           effect="dark"
           :content="$t(`tooltip.tableSetting`)"
-          placement="top-start"
+          placement="bottom-start"
         >
           <Tools class="svg-18" @click.stop="columnPopover = !columnPopover" />
         </el-tooltip>

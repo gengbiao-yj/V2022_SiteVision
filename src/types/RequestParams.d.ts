@@ -25,8 +25,8 @@ declare interface changePwdParams {
 ------------------------------------------------ */
 // 省市区查询接口
 declare interface DataAreaParams {
-  JoinCode: string;
-  TypeID: number;
+  joinCode: string;
+  typeID: number;
 }
 
 /*  业务 - 列表模块各接口的请求参数泛型

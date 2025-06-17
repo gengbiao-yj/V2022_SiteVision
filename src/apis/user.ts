@@ -74,6 +74,14 @@ function dataArea(Data: DataAreaParams) {
   });
 }
 
+// 省市列表
+function getAllProvinceAndCity() {
+  return http.request<ResponseResult<Array<DataArea>>>({
+    url: '/SitesVision-mapdata/dictionary/getAllProvinceAndCity',
+    method: 'post'
+  });
+}
+
 // 图片上传
 function uploadImage(Data: object) {
   return http.request<ResponseResult<UploadImg>>({
@@ -829,6 +837,75 @@ function setGroupLayerSort(Data: any[]) {
   });
 }
 
+// 获取指标列表
+function getConfigIndicatorList(Data: {
+  cusNo: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/businessRecommend/getConfigIndicatorList',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取指标项列表
+function getIndicatorTreeList() {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/businessRecommend/getIndicatorTreeList',
+    method: 'post'
+  });
+}
+
+// 保存指标项目
+function saveConfigIndicatorInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/businessRecommend/saveConfigIndicatorInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除指标配置
+function delConfigIndicatorInfo(Data: { indicatorId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-system/businessRecommend/delConfigIndicatorInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取指标列表
+function getConfigIndicatorListByBusiness(Data: {
+  cusNo: string;
+  businessData: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/businessRecommend/getConfigIndicatorListByBusiness',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 过滤指标、筛选条件对应的geo数据
+function calculationConfigIndicator(Data: {
+  districtCode: string;
+  indicatorId: string;
+  queryList: IndicatorAdvanceFilterItem[];
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/businessRecommend/calculationConfigIndicator',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -908,5 +985,12 @@ export {
   getTrafficDataByLocation,
   getCompetitorDataByLocation,
   getCusOwnBrandInfo,
-  setGroupLayerSort
+  setGroupLayerSort,
+  getConfigIndicatorList,
+  getIndicatorTreeList,
+  saveConfigIndicatorInfo,
+  delConfigIndicatorInfo,
+  getAllProvinceAndCity,
+  getConfigIndicatorListByBusiness,
+  calculationConfigIndicator
 };

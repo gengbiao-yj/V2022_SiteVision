@@ -55,7 +55,8 @@ export default {
     editDictionary: '编辑字典',
     addDictionary: '新增字典',
     layerWorkshop: '图层工坊',
-    builtInLayer: '内置图层'
+    builtInLayer: '内置图层',
+    indicatorConfig: '指标配置'
   },
   // 路由元信息 title 字段对应语言
   metaTitle: {

@@ -27,7 +27,7 @@ export default {
   <el-tooltip
     effect="dark"
     :content="$t(`tooltip.fullScreen`)"
-    placement="top-start"
+    placement="bottom-start"
   >
     <FullScreen class="svg-18" @click="clickFullScreen" />
   </el-tooltip>

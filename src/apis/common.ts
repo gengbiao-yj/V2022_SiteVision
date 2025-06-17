@@ -6,8 +6,8 @@ import { dataArea } from '@/apis/user';
 export const getDataArea = async (JoinCode: string, TypeID: number) => {
   try {
     const { code, data } = await dataArea({
-      JoinCode,
-      TypeID
+      joinCode: JoinCode,
+      typeID: TypeID
     });
     if (code === 200) {
       return reactive(data);

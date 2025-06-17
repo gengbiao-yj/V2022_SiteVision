@@ -55,7 +55,8 @@ export default {
     editDictionary: 'Edit Dictionary',
     addDictionary: 'Add Dictionary',
     layerWorkshop: 'Layer Workshop',
-    builtInLayer: 'SYS Layer Workshop'
+    builtInLayer: 'SYS Layer Workshop',
+    indicatorConfig: 'Indicator Config'
   },
   // 路由元信息 title 字段对应语言
   metaTitle: {

@@ -32,3 +32,11 @@ declare interface TabsItem {
   name: string;
   path: string;
 }
+
+declare interface IndicatorAdvanceFilterItem {
+  field: string;
+  operator: '=' | '>' | '<' | '>=' | '<=' | '';
+  value: string;
+  connectionMethod: string;
+  groupCode: number;
+}

@@ -1,9 +1,10 @@
-<!-- 企业设置 -->
+<!-- 数据管理 -->
 <script lang="ts" setup>
 import DictionaryList from '@/views/EnterpriseSettings/components/DictionaryList.vue';
 import DictionaryValueList from '@/views/EnterpriseSettings/components/DictionaryValueList.vue';
 import LayerSetting from '@/views/EnterpriseSettings/components/LayerSetting.vue';
 import EnterpriseSet from '@/views/EnterpriseSettings/components/EnterpriseSet.vue';
+import IndicatorConfig from '@/views/EnterpriseSettings/components/IndicatorConfig.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -22,13 +23,13 @@ const asideMenuChange = (i: number) => {
     tag.value.style.transform = `translateY(${currentLi.offsetTop - 20}px)`;
   }
 };
-
 // 子组件集合
 const isComponent = [
   EnterpriseSet,
   DictionaryList,
   DictionaryValueList,
-  LayerSetting
+  LayerSetting,
+  IndicatorConfig
 ];
 </script>
 <script lang="ts">
@@ -72,6 +73,12 @@ export default {
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 3 }">{{
               $t(`enterpriseSet.layerWorkshop`)
+            }}</span>
+          </li>
+          <li @click="asideMenuChange(4)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 4 }">{{
+              $t(`enterpriseSet.indicatorConfig`)
             }}</span>
           </li>
           <li ref="tag"></li>
