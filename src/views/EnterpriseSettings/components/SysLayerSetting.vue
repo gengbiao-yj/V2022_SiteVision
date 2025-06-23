@@ -100,26 +100,51 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.weight = 1;
     layerInfo.value.heatmapCircleMinzoom = 14;
     layerInfo.value.intensity = [
-      { zoom: 0, intensity: 1 },
-      { zoom: 9, intensity: 3 }
+      { zoom: 12, intensity: 3 },
+      { zoom: 14, intensity: 4 },
+      { zoom: 17, intensity: 1 }
     ];
     layerInfo.value.color = [
       { density: 0, color: 'rgba(33,102,172,0)' },
       { density: 0.2, color: 'rgb(103,169,207)' },
-      { density: 0.4, color: 'rgb(209,229,240)' },
+      { density: 0.4, color: 'rgb(211, 239, 205)' },
       { density: 0.6, color: 'rgb(253,219,199)' },
       { density: 0.8, color: 'rgb(239,138,98)' },
       { density: 1, color: 'rgb(178,24,43)' }
     ];
-    layerInfo.value.heatmapCircleColor = [];
-    layerInfo.value.radius = [
-      { zoom: 0, radius: 2 },
-      { zoom: 9, radius: 20 }
+    layerInfo.value.heatmapCircleColor = [
+      { value: 1, color: 'rgba(255, 0, 0, 0)' },
+      { value: 2, color: 'rgba(183, 219, 249, 1)' },
+      { value: 3, color: 'rgba(202, 251, 103, 1)' },
+      { value: 4, color: 'rgba(232, 148, 115, 1)' },
+      { value: 5, color: 'rgba(237, 93, 35, 1)' },
+      { value: 6, color: 'rgba(183, 14, 35, 1)' }
     ];
-    layerInfo.value.heatmapCircleRadius = [];
+    layerInfo.value.radius = [
+      { zoom: 12, radius: 20 },
+      { zoom: 14, radius: 30 },
+      { zoom: 17, radius: 4 }
+    ];
+    layerInfo.value.heatmapCircleRadius = [
+      {
+        zoom: 14,
+        minValue: 1,
+        minRadius: 1,
+        maxValue: 1,
+        maxRadius: 6
+      },
+      {
+        zoom: 16,
+        minValue: 1,
+        minRadius: 4,
+        maxValue: 1,
+        maxRadius: 30
+      }
+    ];
     layerInfo.value.opacity = [
-      { zoom: 7, opacity: 1 },
-      { zoom: 9, opacity: 0 }
+      { zoom: 11, opacity: 0.9 },
+      { zoom: 14, opacity: 0.6 },
+      { zoom: 17, opacity: 0.1 }
     ];
   }
 
@@ -184,8 +209,6 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
             color: item[1]
           };
         });
-      } else {
-        _item.heatmapCircleColor = [];
       }
       // 处理热图半径
       const _radius = JSON.parse(_item.radius);
@@ -203,7 +226,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
           };
         });
       }
-      // 处理热度点半径
+      // 处理热力点半径
       const _heatmapCircleRadius = JSON.parse(_item.heatmapCircleRadius);
       if (
         Array.isArray(_heatmapCircleRadius) &&
@@ -224,8 +247,6 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
             maxRadius: item[4]
           };
         });
-      } else {
-        _item.heatmapCircleRadius = [];
       }
       // 处理热图透明度
       const _opacity = JSON.parse(_item.opacity);
@@ -247,27 +268,52 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     } else {
       _item.weight = 1;
       _item.intensity = [
-        { zoom: 0, intensity: 1 },
-        { zoom: 9, intensity: 3 }
+        { zoom: 12, intensity: 3 },
+        { zoom: 14, intensity: 4 },
+        { zoom: 17, intensity: 1 }
       ];
       _item.color = [
         { density: 0, color: 'rgba(33,102,172,0)' },
         { density: 0.2, color: 'rgb(103,169,207)' },
-        { density: 0.4, color: 'rgb(209,229,240)' },
+        { density: 0.4, color: 'rgb(211, 239, 205)' },
         { density: 0.6, color: 'rgb(253,219,199)' },
         { density: 0.8, color: 'rgb(239,138,98)' },
         { density: 1, color: 'rgb(178,24,43)' }
       ];
-      _item.heatmapCircleColor = [];
+      _item.heatmapCircleColor = [
+        { value: 1, color: 'rgba(255, 0, 0, 0)' },
+        { value: 2, color: 'rgba(183, 219, 249, 1)' },
+        { value: 3, color: 'rgba(202, 251, 103, 1)' },
+        { value: 4, color: 'rgba(232, 148, 115, 1)' },
+        { value: 5, color: 'rgba(237, 93, 35, 1)' },
+        { value: 6, color: 'rgba(183, 14, 35, 1)' }
+      ];
       _item.radius = [
-        { zoom: 0, radius: 2 },
-        { zoom: 9, radius: 20 }
+        { zoom: 12, radius: 20 },
+        { zoom: 14, radius: 30 },
+        { zoom: 17, radius: 4 }
       ];
       _item.opacity = [
-        { zoom: 7, opacity: 1 },
-        { zoom: 9, opacity: 0 }
+        { zoom: 11, opacity: 0.9 },
+        { zoom: 14, opacity: 0.6 },
+        { zoom: 17, opacity: 0.1 }
       ];
-      _item.heatmapCircleRadius = [];
+      _item.heatmapCircleRadius = [
+        {
+          zoom: 14,
+          minValue: 1,
+          minRadius: 1,
+          maxValue: 1,
+          maxRadius: 6
+        },
+        {
+          zoom: 16,
+          minValue: 1,
+          minRadius: 4,
+          maxValue: 1,
+          maxRadius: 30
+        }
+      ];
     }
     layerInfo.value = _item;
   }
@@ -393,7 +439,7 @@ const handleSaveLayerInfo = () => {
         _data.radius = `["interpolate",["linear"],["zoom"],${_radius.join(
           ','
         )}]`;
-        // 处理热度点半径
+        // 处理热力点半径
         const _heatmapCircleRadius = [];
         for (let i = 0; i < _data.heatmapCircleRadius.length; i++) {
           const { zoom, minValue, minRadius, maxValue, maxRadius } =
@@ -676,7 +722,7 @@ export default {
               >
                 <el-descriptions-item width="70px">
                   <template #label>
-                    <div>最小值</div>
+                    <div>最小热力值</div>
                   </template>
                   0
                 </el-descriptions-item>
@@ -688,7 +734,7 @@ export default {
                 </el-descriptions-item>
                 <el-descriptions-item width="70px">
                   <template #label>
-                    <div>最大值</div>
+                    <div>最大热力值</div>
                   </template>
                   <el-input
                     v-model="layerInfo.weight"
@@ -876,7 +922,7 @@ export default {
                 </el-table-column>
               </el-table>
             </el-form-item>
-            <el-form-item label="热度点颜色：" prop="heatmapCircleColor">
+            <el-form-item label="热力点颜色：" prop="heatmapCircleColor">
               <el-table
                 :data="layerInfo.heatmapCircleColor"
                 style="width: 100%"
@@ -923,7 +969,7 @@ export default {
                 </el-table-column>
               </el-table>
             </el-form-item>
-            <el-form-item label="热度点半径：" prop="heatmapCircleRadius">
+            <el-form-item label="热力点半径：" prop="heatmapCircleRadius">
               <el-table
                 :data="layerInfo.heatmapCircleRadius"
                 style="width: 100%"
@@ -1011,14 +1057,14 @@ export default {
               <template #label>
                 <el-tooltip
                   effect="dark"
-                  content="设置地图缩放到某个级别下才显示热图的热度点"
+                  content="设置地图缩放到某个级别下才显示热图的热力点"
                   placement="top-start"
                 >
                   <el-icon style="font-size: 16px; margin: 4px 2px 0 0"
                     ><Warning
                   /></el-icon>
                 </el-tooltip>
-                <span>热度点显示级别：</span>
+                <span>热力点显示级别：</span>
               </template>
               <el-slider
                 :model-value="[layerInfo.heatmapCircleMinzoom, 18]"

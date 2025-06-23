@@ -276,6 +276,17 @@ export const getLength = (points: Position[], coords: LngLatLike) => {
 };
 
 /**
+ * 测量距离，返回单位为米
+ * @param points
+ * @param coords
+ */
+export const getLengthM = (points: Position[]) => {
+  const line = turf.lineString(points);
+  const len: number | string = turf.length(line);
+  return Math.round(len * 1000);
+};
+
+/**
  * 测量距离，返回单位默认公里
  * @param points
  * @param coords

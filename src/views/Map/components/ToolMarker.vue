@@ -13,7 +13,12 @@ import {
   ReportLayerInfoDrawer,
   MapFlyTo
 } from '@/views/Map/utils';
-import { getLength, getArea, calculateCenter } from '@/utils';
+import {
+  getLength,
+  getArea,
+  calculateCenter,
+  createGeoJSONCircle
+} from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
 import { basicStore } from '@/pinia';
@@ -22,6 +27,7 @@ import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import { ElMessage } from 'element-plus';
+import { getLengthM } from '@/utils/map';
 
 const userInfo = basicStore.getUserInfo();
 const marker = ref<10 | 20 | 30 | 4>(4); // 标注工具类别：1- 标注线段 2- 标注多边形 4- 标注点位 4- 初始状态
@@ -77,6 +83,41 @@ const markerPoint = () => {
       layerInfoDrawer.value = false; // 关闭点位详情弹窗
       ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
     });
+    // 创建排他指示图层（同心圆用于显示排他保护范围）
+    if (layerConfig.isExclusive !== 0) {
+      map.value.addSource('MPPointLayer_exclusive_source', {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: []
+        }
+      });
+      map.value.addLayer(
+        {
+          id: 'MPPointLayer_exclusive',
+          type: 'fill',
+          source: 'MPPointLayer_exclusive_source',
+          paint: {
+            'fill-color': 'rgba(253,53,27,0.35)',
+            'fill-outline-color': '#f80404'
+          }
+        },
+        'backgroundLayer'
+      );
+    }
+  }
+
+  // 更新点位图层
+  if (filterTreeRef.value && layerId.value) {
+    const keys = filterTreeRef.value!.getCheckedKeys();
+    const treeNode = getNode(layerId.value + '', filterTreeRef.value?.data);
+    if (!keys.includes(treeNode.id)) {
+      filterTreeRef.value!.setChecked(treeNode.id, false, true);
+      const ti = setTimeout(() => {
+        filterTreeRef.value!.setChecked(treeNode.id, true, true);
+        clearTimeout(ti);
+      }, 50);
+    }
   }
 
   // 单击鼠标左键增加标注点
@@ -100,6 +141,12 @@ const markerPointRightClick = () => {
   // 取消事件关联
   map.value.off('click', handleMarkerPointClick);
   map.value.off('mousemove', markerMovePointerTip);
+  const _source = map.value.getSource('MPPointLayer_exclusive_source');
+  _source &&
+    _source.setData({
+      type: 'FeatureCollection',
+      features: []
+    });
   // 恢复鼠标样式
   map.value.setCursor('default');
   // 移除拖拽线相关
@@ -112,11 +159,64 @@ const markerMovePointerTip = (e: MapMouseEvent) => {
   const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
   MPTooltipEl.innerText = '点击左键标注，右键结束标注';
   MPTooltip.setLngLat(point);
+  if (layerConfig.isExclusive !== 0) {
+    const ret = createGeoJSONCircle(
+      [e.lngLat.lng, e.lngLat.lat],
+      layerConfig.exclusiveRange / 1000,
+      64
+    );
+    const features = [
+      {
+        id: Date.now(),
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ret]
+        },
+        properties: {}
+      }
+    ];
+    const _source = map.value.getSource('MPPointLayer_exclusive_source');
+    _source &&
+      _source.setData({
+        type: 'FeatureCollection',
+        features: features
+      });
+  }
+};
+
+// 点位图层排他判断
+const handlePointExclusive = (e: MapMouseEvent) => {
+  const isExclusive = layerConfig.isExclusive;
+  const exclusiveRange = layerConfig.exclusiveRange;
+  // 获取某个图层当前可视范围内的所有点位
+  if (isExclusive === 1 || isExclusive === 2) {
+    // 1. 查询圆形范围内的点要素
+    const features = map.value.querySourceFeatures(`sv-layerSource${groupId}`, {
+      sourceLayer: `${layerId.value}` // 指定查询的图层ID
+    });
+    const distances = features.map((item: any) => {
+      const start = [e.lngLat.lng, e.lngLat.lat];
+      const end = item.geometry.coordinates;
+      return getLengthM([start, end]);
+    });
+    if (distances.some(e => e < exclusiveRange)) {
+      ElMessage.warning(`周围${exclusiveRange}米范围内已存在标注点`);
+      return isExclusive;
+    } else {
+      return 0;
+    }
+  }
 };
 
 // 鼠标点击地图创建点位标注
 const handleMarkerPointClick = (e: MapMouseEvent) => {
-  markerPointClick(e, layerId.value);
+  const res = handlePointExclusive(e);
+  if (res === 2) {
+    map.value.once('click', handleMarkerPointClick);
+  } else {
+    markerPointClick(e, layerId.value);
+  }
 };
 const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   // 判断缩放级别是否在设置范围内，不在则自动缩放地图
@@ -185,6 +285,12 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   map.value.setCursor('default');
   // 移除拖拽线相关
   MPTooltip.remove();
+  const _source = map.value.getSource('MPPointLayer_exclusive_source');
+  _source &&
+    _source.setData({
+      type: 'FeatureCollection',
+      features: []
+    });
   layerId.value = 0;
 
   // 默认打开标注编辑弹窗
@@ -678,9 +784,12 @@ let layerConfig = {
   borderColor: '#ff0000',
   fillColor: '#ff000033',
   zoomLevelMin: 3,
-  zoomLevelMax: 18
+  zoomLevelMax: 18,
+  isExclusive: 0, // 0-不判断排他 1-弱排他 2-强排他
+  exclusiveRange: 0 // 排他判断范围
 };
-const handleMarkerLayer = (id: number, config: any) => {
+let groupId = 0;
+const handleMarkerLayer = (id: number, config: any, _groupId: number) => {
   if (marker.value === 10) {
     // 取消事件关联
     map.value.off('click', handleMarkerPointClick);
@@ -701,6 +810,7 @@ const handleMarkerLayer = (id: number, config: any) => {
   nextTick(() => {
     layerId.value = id;
     layerConfig = config;
+    groupId = _groupId;
     marker.value = config.layerType;
     selectMarker();
   });
@@ -772,7 +882,7 @@ export default {
               v-for="(f, j) in e.layerList"
               :key="j"
               :class="{ 'layer-selected': f.id === layerId }"
-              @click.stop="handleMarkerLayer(f.id, f)"
+              @click.stop="handleMarkerLayer(f.id, f, e.id)"
             >
               <!-- 点位图层图标 -->
               <el-image
