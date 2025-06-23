@@ -1,21 +1,14 @@
 <!-- 数据管理- 指标配置（用于商圈推荐） -->
 <script lang="ts" setup>
-import {
-  getConfigIndicatorList,
-  getIndicatorTreeList,
-  delConfigIndicatorInfo,
-  saveConfigIndicatorInfo,
-  dataTypeByTypeID
-} from '@/apis/user';
+import { getConfigIndicatorList, delConfigIndicatorInfo } from '@/apis/user';
 import { basicStore } from '@/pinia';
 import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import { useI18n } from 'vue-i18n';
-import type { TreeInstance } from 'element-plus';
+import EditIndicator from '@/views/EnterpriseSettings/components/EditIndicator.vue';
 
 const { t: $t } = useI18n();
 const userInfo = basicStore.getUserInfo();
-const treeRef = ref<TreeInstance>();
 /*  数据列表
 ------------------------------------------------ */
 const filterForm = reactive({
@@ -26,8 +19,6 @@ const pageSize = ref(15); // 每页数据量
 const total = ref(0);
 const loading = ref(false); // 加载动画
 const tableData = reactive<Array<Dictionary>>([]); // 表格数据
-const indicatorTreeList = ref<Array<Dictionary>>([]); //
-const businessDataList = ref<Array<Dictionary>>([]); //
 
 // 查询列表数据
 const searchTableData = async () => {
@@ -109,26 +100,10 @@ const checkedTableColumn = reactive({
 const stripe = ref(false);
 // 编辑字典
 const editRow = ref<any>({});
-const isEdit = ref(false);
 const editDialog = ref(false);
 const handleEdit = (row: Dictionary) => {
   editRow.value = JSON.parse(JSON.stringify(row));
-  isEdit.value = true;
   editDialog.value = true;
-  nextTick(() => {
-    const _ids: any[] = [];
-    const _codeList = editRow.value.codeList;
-    const fn = (list: any[]) => {
-      list.forEach(e => {
-        if (_codeList.some((f: any) => f === e.code)) _ids.push(e.id);
-        if (Array.isArray(e.childList) && e.childList.length) fn(e.childList);
-      });
-    };
-    fn(indicatorTreeList.value);
-    console.log(_ids);
-    console.log(indicatorTreeList.value);
-    treeRef.value && treeRef.value.setCheckedKeys(_ids);
-  });
 };
 const handleAdd = () => {
   editRow.value = {
@@ -137,25 +112,12 @@ const handleAdd = () => {
     createDate: '',
     creator: userInfo.userName,
     businessData: '',
-    indicatorCode: ''
+    indicatorCode: '',
+    codeList: [],
+    weightList: [], // 权重列表
+    id: 0
   };
-  isEdit.value = false;
   editDialog.value = true;
-};
-
-const handleConfirmEdit = () => {
-  const checkNodes = treeRef.value!.getCheckedNodes(false, false);
-  editRow.value.indicatorCode = checkNodes.map((e: any) => e.code).join(',');
-  saveConfigIndicatorInfo(editRow.value).then(res => {
-    if (res.code === 200) {
-      editDialog.value = false;
-      searchTableData();
-      ElMessage({
-        type: 'success',
-        message: $t('others.operationSuccess')
-      });
-    }
-  });
 };
 
 // 删除指标
@@ -185,33 +147,9 @@ const handleDelete = (row: Dictionary) => {
     });
 };
 
-/*  生命周期
------------------------------------------------- */
 onBeforeMount(() => {
   // 数据查询
   searchTableData();
-
-  getIndicatorTreeList().then(e => {
-    if (e.code === 200) {
-      indicatorTreeList.value = e.data;
-      indicatorTreeList.value.forEach((e: any) => {
-        e.name = e.typeName;
-        e.code = e.dictCode;
-        e.disabled = true;
-        e.childList.forEach((f: any, i: number) => {
-          f.id = e.id + (i + '1');
-        });
-      });
-    }
-  });
-
-  dataTypeByTypeID({
-    typeID: '461' //
-  }).then(res => {
-    if (res.code === 200) {
-      businessDataList.value = res.data;
-    }
-  });
 });
 </script>
 <script lang="ts">
@@ -362,72 +300,11 @@ export default {
       </template>
     </sv-table-box>
     <!-- 编辑弹窗，渲染到body -->
-    <el-dialog
-      v-model="editDialog"
-      append-to-body
-      draggable
-      width="650px"
-      :show-close="false"
-    >
-      <template #header>
-        <div class="dialog-header">
-          <span>{{ isEdit ? '编辑指标配置' : '新增指标配置' }}</span>
-          <el-button
-            size="small"
-            style="margin-left: auto"
-            @click="editDialog = false"
-          >
-            {{ $t(`others.cancel`) }}
-          </el-button>
-          <el-button type="primary" size="small" @click="handleConfirmEdit">
-            {{ $t(`others.ok`) }}
-          </el-button>
-        </div>
-      </template>
-      <!-- 编辑表单 -->
-      <el-form
-        ref="editFormRef"
-        :model="editRow"
-        label-width="100px"
-        label-position="left"
-      >
-        <el-form-item label="指标名称">
-          <el-input v-model="editRow.name" placeholder=" " />
-        </el-form-item>
-        <el-form-item label="商圈数据">
-          <el-select
-            v-model="editRow.businessData"
-            style="width: 100%"
-            clearable
-          >
-            <el-option
-              v-for="(e, i) in businessDataList"
-              :key="i"
-              :label="e.typeName"
-              :value="e.dictCode"
-            /> </el-select
-        ></el-form-item>
-        <el-form-item label="所属上级">
-          <el-tree
-            ref="treeRef"
-            :data="indicatorTreeList"
-            :props="{
-              label: 'name',
-              value: 'code',
-              children: 'childList'
-            }"
-            node-key="id"
-            show-checkbox
-            style="
-              max-width: 600px;
-              max-height: 300px;
-              min-height: 100px;
-              overflow-y: auto;
-            "
-          />
-        </el-form-item>
-      </el-form>
-    </el-dialog>
+    <EditIndicator
+      v-model:show="editDialog"
+      :data="editRow"
+      @confirm="searchTable"
+    />
   </div>
 </template>
 

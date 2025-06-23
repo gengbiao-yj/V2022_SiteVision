@@ -893,14 +893,27 @@ function getConfigIndicatorListByBusiness(Data: {
   });
 }
 
-// 过滤指标、筛选条件对应的geo数据
+// 查找指标中各指标项的最大值
 function calculationConfigIndicator(Data: {
   districtCode: string;
   indicatorId: string;
-  queryList: IndicatorAdvanceFilterItem[];
 }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/businessRecommend/calculationConfigIndicator',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 指标项查找过滤geo数据
+function calculationIndicatorInfo(Data: {
+  districtCode: string;
+  indicatorId: string;
+  queryList: any[];
+  segments: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/businessRecommend/calculationIndicatorInfo',
     method: 'post',
     data: Data
   });
@@ -992,5 +1005,6 @@ export {
   delConfigIndicatorInfo,
   getAllProvinceAndCity,
   getConfigIndicatorListByBusiness,
-  calculationConfigIndicator
+  calculationConfigIndicator,
+  calculationIndicatorInfo
 };

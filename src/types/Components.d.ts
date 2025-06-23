@@ -36,7 +36,8 @@ declare interface TabsItem {
 declare interface IndicatorAdvanceFilterItem {
   field: string;
   operator: '=' | '>' | '<' | '>=' | '<=' | '';
-  value: string;
+  value: number;
   connectionMethod: string;
   groupCode: number;
+  max?: number;
 }

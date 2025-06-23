@@ -2,20 +2,34 @@
 import {
   dataTypeByTypeID,
   getConfigIndicatorListByBusiness,
-  calculationConfigIndicator
+  calculationConfigIndicator,
+  calculationIndicatorInfo
 } from '@/apis/user';
 import { basicStore } from '@/pinia';
 import { map, MapFlyTo } from '@/views/Map/utils';
 import SvAreaTree from '@comps/PublicGlobal/SvAreaTree.vue';
 import AdvancedFilter from '@/views/Map/DataAnalysis/BusinessPlanning/components/AdvancedFilter.vue';
 import mapboxgl, { MapMouseEvent, Popup } from 'mapbox-gl';
-
+import CreateIndicator from '@/views/Map/DataAnalysis/BusinessPlanning/components/CreateIndicator.vue';
+import FastFilter from '@/views/Map/DataAnalysis/BusinessPlanning/components/FastFilter.vue';
+import Ribbon from '@/views/Map/DataAnalysis/BusinessPlanning/components/Ribbon.vue';
+import type { ElSelect } from 'element-plus';
+import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
+import CardDataStatistics from '@/views/Map/DataAnalysis/BusinessPlanning/components/CardDataStatistics.vue';
+import CardTopAnalysis from '@/views/Map/DataAnalysis/BusinessPlanning/components/CardTopAnalysis.vue';
+import CardLevelProportion from '@/views/Map/DataAnalysis/BusinessPlanning/components/CardLevelProportion.vue';
+import CardTopComparsion from '@/views/Map/DataAnalysis/BusinessPlanning/components/CardTopComparsion.vue';
+import { calculateCenter } from '@/utils';
+import type { FormInstance } from 'element-plus';
+import { createBusinessPopupEditor } from '@/views/Map/DataAnalysis/BusinessPlanning/components/PopupEditor';
+import { App } from 'vue';
 const props = defineProps({
   collapse: {
     type: Boolean,
     default: false
   }
 });
+
 const _collapse = computed(() => props.collapse);
 const userInfo = basicStore.getUserInfo();
 const activeNames = ref(['1']);
@@ -24,19 +38,107 @@ const filterForm = ref({
   districtName: '',
   businessData: '', // 商圈数据 461
   id: '', // 指标id
-  districtCenter: [] // 区县中心点
+  districtCenter: [], // 区县中心点
+  classification: '', // 分级方式
+  number: 6, //  分级段落数量
+  ribbon: '', // 色带基础色
+  borderStyle: '', // 边框样式
+  borderWidth: '2', // 边框粗细
+  ranking: 10 // 排名数量（默认展示前十）
 });
 const districtRef = ref();
 const businessDataList = ref<Array<Dictionary>>([]); // 商圈数据列表
+const colorList = ref<Array<Dictionary>>([]); // 色带基础色列表
+const classificationList = ref<Array<Dictionary>>([]); // 分级方式列表
 const configIndicatorList = ref<Array<any>>([]); // 指标配置列表
-const activeName = ref('2');
+const activeName = ref('1');
 const selectedIndicator = ref<any[]>([]);
 const advancedFilterRef = ref<InstanceType<typeof AdvancedFilter>>();
+const fastFilterRef = ref<InstanceType<typeof FastFilter>>();
+const cardTopAnalysisRef = ref<InstanceType<typeof CardTopAnalysis>>();
+const borderStyleSelectRef = ref<InstanceType<typeof ElSelect>>();
+const ribbonSelectRef = ref<InstanceType<typeof ElSelect>>();
 const loading = ref(false);
 const sourceId = 'indicatorSource';
 const fillLayerId = 'indicatorFillLayer';
 const borderLayerId = 'indicatorBorderLayer';
 let mapboxPopup: Popup;
+const DASH_PATTERNS = [
+  { label: '实线', value: [], code: 'solid' },
+  { label: '虚线', value: [5, 3], code: 'dashed' },
+  { label: '点划线', value: [5, 3, 1, 3], code: 'dashDot' }
+];
+const selectedRibbon = ref<any[]>([]);
+const calculationResult = ref<any[]>([]); // 计算结果
+const resultVisible = ref(false);
+const filterFormRef = ref<FormInstance>();
+const rules = reactive({
+  districtCode: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  businessData: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  id: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  classification: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  number: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  ribbon: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  borderStyle: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  borderWidth: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ],
+  ranking: [
+    {
+      required: true,
+      message: '请填选信息',
+      trigger: 'blur'
+    }
+  ]
+});
+const { BusinessPopupEditor } = createBusinessPopupEditor();
+const popupApp = ref<App | null>(null);
 
 // 分析区域绑定区域值
 const handleAreaSelected = (selectedCity, selectedCounty) => {
@@ -48,10 +150,12 @@ const handleAreaSelected = (selectedCity, selectedCounty) => {
 
 // 获取字典项
 dataTypeByTypeID({
-  typeID: '461' // 商圈数据
+  typeID: '461,463,464' // 商圈数据、色带基础色列表、分级方式
 }).then(res => {
   if (res.code === 200) {
-    businessDataList.value = res.data;
+    businessDataList.value = res.data['461'];
+    colorList.value = res.data['463'];
+    classificationList.value = res.data['464'];
   }
 });
 
@@ -66,40 +170,85 @@ const handleBusinessChange = async (val: string) => {
   }
 };
 
-// 选出指标
-const handleSelectIndicator = (val: any) => {
-  const _item = configIndicatorList.value.find((e: any) => e.id === val);
-  _item && (selectedIndicator.value = _item.indicatorList);
-};
+// 监听商圈、区域、指标，三者选定后计算区域内不规则图形
+watch(
+  [() => filterForm.value.id, () => filterForm.value.districtCode],
+  async (val: any) => {
+    if (Array.isArray(val) && val.length === 2 && val[0] && val[1]) {
+      loading.value = true;
+      const { code, data } = await calculationConfigIndicator({
+        indicatorId: val[0],
+        districtCode: val[1]
+      }).finally(() => {
+        loading.value = false;
+      });
+
+      if (code === 200 && data) {
+        const list = [];
+        for (const key in data) {
+          list.push(data[key]);
+        }
+        selectedIndicator.value = list;
+      }
+    }
+  }
+);
 
 // 清除计算条件
 const handleResetFilter = () => {
   advancedFilterRef.value && advancedFilterRef.value.reset();
+  fastFilterRef.value && fastFilterRef.value.reset();
   selectedIndicator.value = [];
   filterForm.value = {
     districtCode: '', // 地区代码
     districtName: '',
     businessData: '', // 商圈数据 461
-    id: '' // 指标id
+    id: '', // 指标id
+    districtCenter: [],
+    classification: '', // 分级方式
+    number: 6, //  分级段落数量
+    ribbon: '', // 色带基础色
+    borderStyle: '', // 边框样式
+    borderWidth: '2',
+    ranking: 10 // 排名数量（默认展示前十）
   };
+  if (map.value && map.value.getLayer(fillLayerId)) {
+    map.value.removeLayer(fillLayerId);
+    map.value.removeLayer(borderLayerId);
+    map.value.removeSource(sourceId);
+  }
+  cardTopAnalysisRef.value && cardTopAnalysisRef.value.reset();
+  resultVisible.value = false;
 };
 
 // 计算指标筛选出的geo数据
 const handleCalculation = async () => {
-  let _queryList;
-  advancedFilterRef.value && (_queryList = advancedFilterRef.value.getData());
-  loading.value = true;
-  const { code, data } = await calculationConfigIndicator({
-    indicatorId: filterForm.value.id,
-    districtCode: filterForm.value.districtCode,
-    queryList: _queryList
-  }).finally(() => {
-    loading.value = false;
+  if (!filterFormRef.value) return;
+  await filterFormRef.value.validate(async (valid, fields) => {
+    if (valid) {
+      let _queryList;
+      activeName.value === '2' &&
+        advancedFilterRef.value &&
+        (_queryList = advancedFilterRef.value.getData());
+      activeName.value === '1' &&
+        fastFilterRef.value &&
+        (_queryList = fastFilterRef.value.getData());
+      loading.value = true;
+      const { code, data } = await calculationIndicatorInfo({
+        indicatorId: filterForm.value.id,
+        districtCode: filterForm.value.districtCode,
+        queryList: _queryList,
+        segments: filterForm.value.number + ''
+      }).finally(() => {
+        loading.value = false;
+      });
+      if (code === 200) {
+        MapFlyTo(12, filterForm.value.districtCenter);
+        handleCreateLayer(data);
+        calculationResult.value = data;
+      }
+    }
   });
-  if (code === 200) {
-    MapFlyTo(14, filterForm.value.districtCenter);
-    handleCreateLayer(data);
-  }
 };
 
 // 创建图层
@@ -112,26 +261,21 @@ const handleCreateLayer = (data: any) => {
   }
   mapboxPopup && mapboxPopup.remove();
 
-  const colorStops = [
-    // 橙红色色调
-    // [0, 'rgba(255,255,229,0)'], // 0人（透明）
-    [0, 'rgba(254,153,41,0.9)'], // 0人（透明）
-    [100, 'rgba(255,247,188,0.6)'], // 极低密度
-    [1000, 'rgba(254,227,145,0.7)'],
-    [5000, 'rgba(254,196,79,0.8)'],
-    [10000, 'rgba(254,153,41,0.9)'],
-    [30000, 'rgba(236,112,20,0.9)'],
-    [60000, 'rgba(204,76,2,0.9)'],
-    [103785, 'rgba(153,52,4,0.9)'] // 最高密度
-  ];
-
   const _data: any = {
     type: 'FeatureCollection',
     features: []
   };
-  _data.features = data.map((e: any) => {
+  _data.features = data.map((e: any, i) => {
     const _geom = JSON.parse(e.Geom);
+    e.center = calculateCenter(_geom[0]);
     delete e.Geom;
+    e.color = filterForm.value.ribbon.replace(
+      ')',
+      `, ${
+        (1 / filterForm.value.number) * (filterForm.value.number - e.level + 1)
+      })`
+    );
+    e.ranking = i + 1 > parseInt(filterForm.value.ranking) ? 0 : i + 1;
     return {
       type: 'Feature',
       properties: e,
@@ -151,64 +295,107 @@ const handleCreateLayer = (data: any) => {
       type: 'fill',
       source: sourceId,
       paint: {
-        'fill-color': {
-          property: 'total', // 替换为你的数据属性名
-          stops: colorStops,
-          default: 'rgba(254,153,41,0.9)' // 默认颜色
-        },
-        'fill-opacity': 0.9,
-        'fill-outline-color': 'rgba(255,255,255,0.3)'
+        'fill-color': ['get', 'color'],
+        'fill-outline-color': 'rgb(26,12,45)'
       },
-      minzoom: 3,
+      minzoom: 10,
       maxzoom: 18
     },
     'backgroundLayer'
   );
 
   map.value.on('click', fillLayerId, (e: MapMouseEvent) => {
-    let str = `<h4>数据</h4>`;
-    for (const key in e.features[0].properties) {
-      const item = JSON.parse(e.features[0].properties[key]);
-      str = str + `<div>${item.name}: ${item.total}</div>`;
-    }
+    const properties = e.features[0].properties;
+    const ranking =
+      properties.ranking > 0 ? 'Top' + properties.ranking + '-' : '';
+    const level = properties.level;
+    const sumScore = properties.sumScore;
+    const id = properties.id;
+
+    popupApp.value?.unmount();
+    const container = document.createElement('div');
+    popupApp.value = createApp(BusinessPopupEditor, {
+      id,
+      level,
+      sumScore,
+      properties,
+      ranking,
+      excludeKeys: ['id', 'level', 'sumScore', 'color', 'ranking', 'center']
+    });
+    popupApp.value.mount(container);
+
     mapboxPopup = new mapboxgl.Popup()
       .setLngLat(e.lngLat) // 使用省的中心坐标
-      .setHTML(str)
+      .setDOMContent(container)
       .addTo(map.value);
   });
 
+  const _borderStyleItem = DASH_PATTERNS.find(
+    (e: any) => e.code === filterForm.value.borderStyle
+  );
+  const _borderStyle = _borderStyleItem ? _borderStyleItem.value : [];
   map.value.addLayer(
     {
       id: borderLayerId,
       type: 'line',
       source: sourceId,
       paint: {
-        'line-color': {
-          property: 'total', // 替换为你的数据属性名
-          stops: colorStops,
-          default: 'rgba(147,147,147,0.9)' // 默认颜色
-        },
-        'line-width': 1
+        'line-color': 'rgb(26,12,45)',
+        'line-width': parseInt(filterForm.value.borderWidth) || 1,
+        'line-dasharray': _borderStyle
       },
-      minzoom: 3,
+      minzoom: 10,
       maxzoom: 18
     },
-    'backgroundLayer'
+    fillLayerId
   );
+  resultVisible.value = true;
+};
+
+// 新增指标成功，更新指标列表数据，以及选中指标项
+const handleAddIndicator = (data: any) => {
+  if (data.id) {
+    filterForm.value.id = data.id;
+    configIndicatorList.value.push(data);
+  }
+};
+
+// 样式设置-触发线型选择框
+const handleBorderStyleClick = () => {
+  borderStyleSelectRef.value?.focus(); // 先获取焦点
+  borderStyleSelectRef.value?.toggleMenu(); // 手动触发下拉菜单
+};
+
+// 色带变更
+const handleRibbonChange = (e: any) => {
+  filterForm.value.ribbon = e.def1;
+  ribbonSelectRef.value?.blur();
+  selectedRibbon.value = [{ def1: e.def1 }];
+};
+
+// 样式设置-触发色带选择框
+const handleRibbonClick = () => {
+  ribbonSelectRef.value?.focus(); // 先获取焦点
+  ribbonSelectRef.value?.toggleMenu(); // 手动触发下拉菜单
 };
 
 defineExpose({
   init() {
     activeNames.value = ['1'];
+    activeName.value = '1';
+    resultVisible.value = false;
   },
   reset() {
     activeNames.value = ['1'];
+    activeName.value = '1';
     if (map.value && map.value.getLayer(fillLayerId)) {
       map.value.removeLayer(fillLayerId);
       map.value.removeLayer(borderLayerId);
       map.value.removeSource(sourceId);
     }
+    cardTopAnalysisRef.value && cardTopAnalysisRef.value.reset();
     mapboxPopup && mapboxPopup.remove();
+    resultVisible.value = false;
   }
 });
 </script>
@@ -232,17 +419,20 @@ export default {
         </template>
         <div class="collapse-content">
           <el-form
+            ref="filterFormRef"
             :model="filterForm"
-            label-width="100px"
+            label-width="105px"
             label-position="left"
+            :rules="rules"
             size="default"
           >
+            <!-- 基本设置 -->
             <div class="config-card">
               <div class="config-card_header">
                 <span>基本设置</span>
                 <span>设置基本参数</span>
               </div>
-              <el-form-item label="商圈数据">
+              <el-form-item label="商圈数据" prop="businessData">
                 <el-select
                   v-model="filterForm.businessData"
                   style="width: 100%"
@@ -257,7 +447,7 @@ export default {
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item label="分析区域">
+              <el-form-item label="分析区域" prop="districtCode">
                 <el-select
                   ref="districtRef"
                   v-model="filterForm.districtName"
@@ -268,13 +458,23 @@ export default {
                   </template>
                 </el-select>
               </el-form-item>
-              <el-form-item label="指标配置">
+              <el-form-item label="指标配置" prop="id">
                 <el-select
                   v-model="filterForm.id"
                   clearable
                   style="width: 100%"
-                  @change="handleSelectIndicator"
+                  @clear="selectedIndicator = []"
                 >
+                  <template #empty>
+                    <CreateIndicator
+                      :business="filterForm.businessData"
+                      @confirm="handleAddIndicator"
+                    />
+                  </template>
+                  <CreateIndicator
+                    :business="filterForm.businessData"
+                    @confirm="handleAddIndicator"
+                  />
                   <el-option
                     v-for="(e, i) in configIndicatorList"
                     :key="i"
@@ -284,6 +484,7 @@ export default {
                 </el-select>
               </el-form-item>
             </div>
+            <!-- 过滤设置 -->
             <div class="config-card">
               <div class="config-card_header">
                 <span>过滤设置</span>
@@ -293,7 +494,12 @@ export default {
                 >
               </div>
               <el-tabs v-model="activeName">
-                <el-tab-pane label="快捷过滤" name="1"></el-tab-pane>
+                <el-tab-pane label="快捷过滤" name="1">
+                  <FastFilter
+                    ref="fastFilterRef"
+                    :indicator="selectedIndicator"
+                  />
+                </el-tab-pane>
                 <el-tab-pane label="高级过滤" name="2">
                   <AdvancedFilter
                     ref="advancedFilterRef"
@@ -301,6 +507,118 @@ export default {
                   />
                 </el-tab-pane>
               </el-tabs>
+            </div>
+            <!-- 样式设置 -->
+            <div class="config-card">
+              <div class="config-card_header">
+                <span>样式设置</span>
+                <span>1.设置展示效果</span>
+              </div>
+              <el-form-item label="分级/数量" prop="number">
+                <el-select
+                  v-model="filterForm.classification"
+                  style="width: calc(100% - 65px)"
+                  clearable
+                >
+                  <el-option
+                    v-for="(e, i) in classificationList"
+                    :key="i"
+                    :label="e.typeName"
+                    :value="e.dictCode"
+                  />
+                </el-select>
+                <el-input
+                  v-model="filterForm.number"
+                  style="width: 65px"
+                  type="number"
+                  :min="1"
+                />
+              </el-form-item>
+              <el-form-item label="色带" prop="ribbon">
+                <Ribbon
+                  :color-list="selectedRibbon"
+                  :number="filterForm.number"
+                  style="
+                    position: absolute;
+                    left: 5px;
+                    top: 4px;
+                    z-index: 2;
+                    cursor: pointer;
+                    padding: 0;
+                    background-color: #fff;
+                    width: 200px;
+                  "
+                  @click="handleRibbonClick"
+                />
+                <el-select
+                  ref="ribbonSelectRef"
+                  v-model="filterForm.ribbon"
+                  style="width: 100%"
+                  clearable
+                >
+                  <template #empty>
+                    <Ribbon
+                      :color-list="colorList"
+                      :number="filterForm.number"
+                      @change="handleRibbonChange"
+                    />
+                  </template>
+                </el-select>
+              </el-form-item>
+              <el-form-item label="边框" prop="borderStyle">
+                <el-image
+                  :src="
+                    require(`@/assets/img/map/${
+                      filterForm.borderStyle
+                        ? filterForm.borderStyle
+                        : 'emptySelect'
+                    }.png`)
+                  "
+                  style="
+                    position: absolute;
+                    left: 5px;
+                    top: 4px;
+                    z-index: 2;
+                    line-height: 22px;
+                    cursor: pointer;
+                  "
+                  @click="handleBorderStyleClick"
+                />
+                <el-select
+                  ref="borderStyleSelectRef"
+                  v-model="filterForm.borderStyle"
+                  style="width: calc(100% - 65px)"
+                  clearable
+                >
+                  <el-option
+                    v-for="(item, i) in DASH_PATTERNS"
+                    :key="i"
+                    :label="item.label"
+                    :value="item.code"
+                  >
+                    <el-image
+                      :src="require(`@/assets/img/map/${item.code}.png`)"
+                      style="margin-top: 6px"
+                    />
+                  </el-option>
+                </el-select>
+                <el-input
+                  v-model="filterForm.borderWidth"
+                  type="number"
+                  style="width: 65px"
+                  :min="0"
+                  :max="20"
+                  placeholder="粗细"
+                />
+              </el-form-item>
+              <el-form-item label="排名(Top)" prop="ranking">
+                <el-input
+                  v-model="filterForm.ranking"
+                  type="number"
+                  :min="0"
+                  :max="20"
+                />
+              </el-form-item>
             </div>
           </el-form>
         </div>
@@ -310,6 +628,38 @@ export default {
         </div>
       </el-collapse-item>
     </el-collapse>
+    <SvDrawer
+      v-model="resultVisible"
+      title="推荐结果"
+      style="padding-right: 0; padding-left: 0"
+      :width="450"
+    >
+      <div style="max-height: calc(100vh - 80px); overflow-y: auto">
+        <CardDataStatistics :data="calculationResult" />
+        <CardTopAnalysis
+          ref="cardTopAnalysisRef"
+          :data="calculationResult"
+          :ranking="filterForm.ranking"
+        />
+        <CardLevelProportion
+          :data="calculationResult"
+          :number="filterForm.number"
+          :color-list="selectedRibbon"
+        />
+        <CardTopComparsion
+          :data="calculationResult"
+          :exclude-keys="[
+            'id',
+            'level',
+            'sumScore',
+            'color',
+            'ranking',
+            'center'
+          ]"
+          :ranking="filterForm.ranking"
+        />
+      </div>
+    </SvDrawer>
   </div>
 </template>
 
@@ -325,10 +675,6 @@ export default {
     .el-collapse-item__header,
     .el-collapse-item__content {
       background-color: #f9f9f9;
-    }
-    .el-tree {
-      border: 1px solid #dcdfe6;
-      border-radius: 4px;
     }
   }
 
@@ -353,6 +699,10 @@ export default {
 
     .config-card {
       margin-bottom: 20px;
+
+      &:last-child {
+        margin-bottom: 50px;
+      }
 
       .config-card_header {
         @include flex(column, flex-start, flex-start);

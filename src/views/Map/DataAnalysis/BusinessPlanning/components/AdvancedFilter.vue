@@ -98,7 +98,7 @@ export default {
           <el-select
             v-model="j.field"
             size="small"
-            style="width: 110px"
+            style="width: 33%"
             clearable
           >
             <el-option
@@ -111,7 +111,7 @@ export default {
           <el-select
             v-model="j.operator"
             size="small"
-            style="width: 50px"
+            style="width: 21%; margin: 0 5px 0 5px"
             clearable
             placeholder="符号"
           >
@@ -121,12 +121,17 @@ export default {
             <el-option label="<=" value="<=" />
             <el-option label=">=" value=">=" />
           </el-select>
-          <el-input v-model="j.value" size="small" style="width: 110px" />
+          <el-input
+            v-model="j.value"
+            size="small"
+            type="number"
+            style="width: 28%"
+          />
           <el-button
             text
             icon="Delete"
             type="danger"
-            style="padding: 0 5px"
+            style="padding: 0 5px; margin-left: 10px"
             @click="item.splice(k, 1)"
           />
         </div>
