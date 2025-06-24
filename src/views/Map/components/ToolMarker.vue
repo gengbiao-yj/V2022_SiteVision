@@ -17,17 +17,19 @@ import {
   getLength,
   getArea,
   calculateCenter,
-  createGeoJSONCircle
+  createGeoJSONCircle,
+  CoordinateTransform
 } from '@/utils';
 import { MapMouseEvent, MarkerOptions, LngLatLike, Marker } from 'mapbox-gl';
 import { Position } from 'geojson';
 import { basicStore } from '@/pinia';
-import { getLegendList } from '@/apis/user';
+import { getLegendList, saveAssociationPointInfo } from '@/apis/user';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import CreateLayerFeaturesItem from '@/views/Map/components/CreateLayerFeaturesItem.vue';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
-import { ElMessage } from 'element-plus';
+import { ElLoading, ElMessage } from 'element-plus';
 import { getLengthM } from '@/utils/map';
+import { mapBoxIsochrone } from '@/apis/amap';
 
 const userInfo = basicStore.getUserInfo();
 const marker = ref<10 | 20 | 30 | 4>(4); // 标注工具类别：1- 标注线段 2- 标注多边形 4- 标注点位 4- 初始状态
@@ -78,6 +80,10 @@ const markerPoint = () => {
     });
     // 点击打开点位标记，信息录入弹窗
     map.value.on('click', 'MPPointLayer', (e: any) => {
+      e.preventDefault(); // 阻止事件继续传播
+      e.features[0].properties.centerPoint = JSON.parse(
+        e.features[0].properties.centerPoint
+      );
       MarkerFeature.value = e.features[0];
       !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
       layerInfoDrawer.value = false; // 关闭点位详情弹窗
@@ -218,6 +224,138 @@ const handleMarkerPointClick = (e: MapMouseEvent) => {
     markerPointClick(e, layerId.value);
   }
 };
+
+// 判断以及创建关联面图层（等时圈、缓冲区）
+const addAssociationLayerFeature = (
+  e: MapMouseEvent,
+  layerId: any,
+  positions: Position[],
+  associatedLayerFeatureId: any
+) => {
+  MApoints = positions;
+  ppPosition = [[...MApoints, MApoints[0]]];
+  MAPointLayer.features.push({
+    type: 'Feature',
+    geometry: {
+      type: 'MultiPoint',
+      coordinates: [] // // 因过于密集，不展示连线点 coordinates: MApoints
+    },
+    properties: {}
+  });
+  MALineLayer.features.push({
+    type: 'Feature',
+    geometry: {
+      type: 'Polygon',
+      coordinates: ppPosition
+    },
+    properties: {}
+  });
+  MAFillLayer.features.push({
+    type: 'Feature',
+    geometry: {
+      type: 'Polygon',
+      coordinates: ppPosition
+    },
+    properties: {
+      id: Date.now(),
+      avg: 10,
+      layerType: 30,
+      layerId: layerId,
+      associatedLayerFeatureId // 面关联的点位图层id
+    }
+  });
+  MAPointLayer.changeFeatures();
+  MALineLayer.changeFeatures();
+  MAFillLayer.changeFeatures();
+  // 消除动态更新的点
+  const index = MAFillLayer.features.length - 1;
+  if (index >= 0) {
+    MAFillLayer.changeIndexFeature(index, ppPosition);
+    getMARes();
+  }
+  MApoints = [] as Position[]; // 本次标注采集点集合
+  ppPosition = [] as Position[][]; // 本次标注采集点集合
+};
+const handleCreateAssociationLayer = (e: MapMouseEvent, id) => {
+  const associationList = layerConfig.associationList;
+  const associationId = layerConfig.associationId;
+  const isAssociation = layerConfig.isAssociation;
+  const layerList = groupLayerList.value
+    .map((item: any) => item.layerList || [])
+    .flat();
+  const associationLayer = layerList.find(
+    (item: any) => item.id === associationId
+  );
+  if (isAssociation === 1 && associationLayer) {
+    // 新建图层
+    if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
+      MAPointLayer = new CreateCycleLayer('maPointLayer', {
+        'circle-color': '#ffffff',
+        'circle-radius': 4.5,
+        'circle-stroke-width': associationLayer.borderThickness || 2,
+        'circle-stroke-color': associationLayer.borderColor || '#ff0000'
+      });
+      MALineLayer = new CreateLineLayer('maLineLayer', {
+        'line-color': associationLayer.borderColor || '#ff0000',
+        'line-width': associationLayer.borderThickness || 1,
+        'line-dasharray': [5, associationLayer.borderLine === 'line' ? 0 : 5]
+      });
+      MAFillLayer = new CreateFillLayer(
+        'maFillLayer',
+        {
+          'fill-color': associationLayer.fillColor || '#ff0000'
+        },
+        'backgroundLayer'
+      );
+    }
+    // 填充图层数据
+    associationList.forEach(async (a: any) => {
+      if (a.isSelected === 1 && a.time) {
+        if (a.code === 'bufferArea') {
+          const ret = createGeoJSONCircle(
+            [e.lngLat.lng, e.lngLat.lat],
+            a.time / 1000,
+            32
+          );
+          addAssociationLayerFeature(e, associationId, ret, id);
+        } else {
+          const loading = ElLoading.service({
+            lock: true,
+            text: 'Loading',
+            background: 'rgba(225,225,225,0.41)'
+          });
+          // 坐标转换，将点击地图获取的 GCJ-02 坐标转为 WGS-84
+          const { lat, lon } = CoordinateTransform.gcj_decrypt(
+            e.lngLat.lat,
+            e.lngLat.lng
+          );
+          const { features } = await mapBoxIsochrone(
+            a.code,
+            lon,
+            lat,
+            a.time
+          ).finally(() => {
+            loading.close();
+          });
+          if (Array.isArray(features) && features.length > 0) {
+            features[0].geometry.coordinates[0].forEach((j: any) => {
+              const { lat, lon } = CoordinateTransform.gcj_encrypt(j[1], j[0]);
+              j[0] = lon;
+              j[1] = lat;
+            });
+            addAssociationLayerFeature(
+              e,
+              associationId,
+              features[0].geometry.coordinates[0],
+              id
+            );
+          }
+        }
+      }
+    });
+  }
+};
+
 const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   // 判断缩放级别是否在设置范围内，不在则自动缩放地图
   const res = checkZoomLevel([e.lngLat.lng, e.lngLat.lat]);
@@ -235,6 +373,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
     e?._element.click();
   });
   const point: LngLatLike = [e.lngLat.lng, e.lngLat.lat];
+  const _id = Date.now();
   const fes = {
     type: 'Feature',
     geometry: {
@@ -242,7 +381,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
       coordinates: point
     },
     properties: {
-      id: Date.now(),
+      id: _id,
       avg: 10,
       layerType: 10,
       icon: layerId.value,
@@ -298,6 +437,7 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
   layerInfoDrawer.value = false; // 关闭点位详情弹窗
   ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+  handleCreateAssociationLayer(e, _id);
 };
 
 // 点位信息提交成功
@@ -317,6 +457,50 @@ const handleMPSuccess = (data: any) => {
       filterTreeRef.value!.setChecked(treeNode.id, true, true);
       clearTimeout(ti);
     }, 50);
+
+    // 处理关联图层
+    if (layerConfig.isAssociation === 1) {
+      const features = MAFillLayer.features.filter(
+        (item: any) =>
+          item.properties.associatedLayerFeatureId ===
+          MarkerFeature.value.properties.id
+      );
+      if (features.length > 0) {
+        const _layerId = features[0].properties.layerId;
+        const _data = features.map((item: any) => {
+          return {
+            Latitude: data.Latitude,
+            Longitude: data.Longitude,
+            Creator: data.Creator,
+            Location: JSON.stringify(item.geometry.coordinates),
+            associationId: data.ID,
+            layerId: _layerId,
+            Address: data.Address
+          };
+        });
+        saveAssociationPointInfo(_data).then(res => {
+          const { code } = res;
+          if (code === 200) {
+            features.forEach((a: any) => {
+              const index = MAFillLayer!.features.findIndex(
+                (item: any) => item.properties.id === a.properties.id
+              );
+              if (index >= 0) {
+                // 删除标记点
+                MAResTips[index]?._element.click();
+              }
+            });
+            // 更新点位图层
+            const treeNode = getNode(_layerId + '', filterTreeRef.value?.data);
+            filterTreeRef.value!.setChecked(treeNode.id, false, true);
+            const ti = setTimeout(() => {
+              filterTreeRef.value!.setChecked(treeNode.id, true, true);
+              clearTimeout(ti);
+            }, 50);
+          }
+        });
+      }
+    }
   }
 };
 /*  标注点位结束
@@ -713,8 +897,31 @@ const markerPolygon = () => {
       'line-width': layerConfig.borderThickness || 1,
       'line-dasharray': [5, layerConfig.borderLine === 'line' ? 0 : 5]
     });
-    MAFillLayer = new CreateFillLayer('maFillLayer', {
-      'fill-color': layerConfig.fillColor || '#ff0000'
+    MAFillLayer = new CreateFillLayer(
+      'maFillLayer',
+      {
+        'fill-color': layerConfig.fillColor || '#ff0000'
+      },
+      'backgroundLayer'
+    );
+    // 点击打开标记，信息录入弹窗
+    map.value.on('mouseenter', ['maFillLayer'], () => {
+      map.value.setCursor('pointer');
+    });
+    map.value.on('mouseleave', ['maFillLayer'], () => {
+      map.value.setCursor('');
+    });
+    map.value.on('click', 'maFillLayer', (e: any) => {
+      if (!isMarkerFillLayer) {
+        const centerPoint = calculateCenter(
+          e.features[0].geometry.coordinates[0]
+        ) as any;
+        MarkerFeature.value = e.features[0];
+        MarkerFeature.value.properties.centerPoint = centerPoint;
+        !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
+        layerInfoDrawer.value = false; // 关闭图层详情弹窗
+        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      }
     });
   }
   MLTooltip = new Marker({
@@ -727,25 +934,6 @@ const markerPolygon = () => {
   map.value.on('mousemove', markerMoveArea);
   map.value.on('click', markerPolygonLeftClick);
   map.value.once('contextmenu', markerPolygonRightClick);
-  // 点击打开标记，信息录入弹窗
-  map.value.on('mouseenter', ['maFillLayer'], () => {
-    map.value.setCursor('pointer');
-  });
-  map.value.on('mouseleave', ['maFillLayer'], () => {
-    map.value.setCursor('');
-  });
-  map.value.on('click', 'maFillLayer', (e: any) => {
-    if (!isMarkerFillLayer) {
-      const centerPoint = calculateCenter(
-        e.features[0].geometry.coordinates[0]
-      ) as any;
-      MarkerFeature.value = e.features[0];
-      MarkerFeature.value.properties.centerPoint = centerPoint;
-      !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
-      layerInfoDrawer.value = false; // 关闭图层详情弹窗
-      ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-    }
-  });
 };
 
 // 多边形信息提交成功
@@ -786,7 +974,10 @@ let layerConfig = {
   zoomLevelMin: 3,
   zoomLevelMax: 18,
   isExclusive: 0, // 0-不判断排他 1-弱排他 2-强排他
-  exclusiveRange: 0 // 排他判断范围
+  exclusiveRange: 0, // 排他判断范围
+  associationList: [],
+  associationId: 0,
+  isAssociation: 0
 };
 let groupId = 0;
 const handleMarkerLayer = (id: number, config: any, _groupId: number) => {

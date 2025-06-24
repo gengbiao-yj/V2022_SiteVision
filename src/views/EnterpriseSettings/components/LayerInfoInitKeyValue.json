@@ -1,0 +1,55 @@
+{
+  "intensity": [
+    { "zoom": 12, "intensity": 3 },
+    { "zoom": 14, "intensity": 4 },
+    { "zoom": 17, "intensity": 1 }
+  ],
+  "color": [
+    { "density": 0, "color": "rgba(33,102,172,0)" },
+    { "density": 0.2, "color": "rgb(103,169,207)" },
+    { "density": 0.4, "color": "rgb(211, 239, 205)" },
+    { "density": 0.6, "color": "rgb(253,219,199)" },
+    { "density": 0.8, "color": "rgb(239,138,98)" },
+    { "density": 1, "color": "rgb(178,24,43)" }
+  ],
+  "heatmapCircleColor": [
+    { "value": 1, "color": "rgba(255, 0, 0, 0)" },
+    { "value": 2, "color": "rgba(183, 219, 249, 1)" },
+    { "value": 3, "color": "rgba(202, 251, 103, 1)" },
+    { "value": 4, "color": "rgba(232, 148, 115, 1)" },
+    { "value": 5, "color": "rgba(237, 93, 35, 1)" },
+    { "value": 6, "color": "rgba(183, 14, 35, 1)" }
+  ],
+  "radius": [
+    { "zoom": 12, "radius": 20 },
+    { "zoom": 14, "radius": 30 },
+    { "zoom": 17, "radius": 4 }
+  ],
+  "heatmapCircleRadius": [
+    {
+      "zoom": 14,
+      "minValue": 1,
+      "minRadius": 1,
+      "maxValue": 1,
+      "maxRadius": 6
+    },
+    {
+      "zoom": 16,
+      "minValue": 1,
+      "minRadius": 4,
+      "maxValue": 1,
+      "maxRadius": 30
+    }
+  ],
+  "opacity": [
+    { "zoom": 11, "opacity": 0.9 },
+    { "zoom": 14, "opacity": 0.6 },
+    { "zoom": 17, "opacity": 0.1 }
+  ],
+  "associationList": [
+    { "code": "walking", "name": "等时圈：步行", "time": "", "isSelected": 0 },
+    { "code": "cycling", "name": "等时圈：骑行", "time": "", "isSelected": 0 },
+    { "code": "driving", "name": "等时圈：驾车", "time": "", "isSelected": 0 },
+    { "code": "bufferArea", "name": "缓冲区", "time": "", "isSelected": 0 }
+  ]
+}

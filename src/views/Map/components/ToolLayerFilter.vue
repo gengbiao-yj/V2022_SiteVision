@@ -357,6 +357,9 @@ const handleCreatePointerLayer = (
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
+      e.preventDefault(); // 阻止事件继续传播
+      // 强化拦截逻辑
+      if (e.originalEvent) e.originalEvent.stopPropagation();
       if (treeNode.isConfigAttribute === 1) {
         e.features[0].properties.layerId = e.features[0].properties.layerid;
         e.features[0].properties.layerType = e.features[0].properties.layertype;
@@ -418,6 +421,7 @@ const handleCreatePolygonLayer = (
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
+      if (e.defaultPrevented) return;
       if (treeNode.isConfigAttribute === 1) {
         const centerPoint = calculateCenter(
           e.features[0].geometry.coordinates[0]

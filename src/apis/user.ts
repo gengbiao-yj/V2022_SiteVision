@@ -506,10 +506,19 @@ function getPointInfo(Data: {
   });
 }
 
-// 保存图层点信息
+// 保存图层点、线、面、热力图信息
 function savePointInfo(Data: any) {
   return http.request<ResponseResult<number>>({
     url: '/SitesVision-system/map/savePointInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 保存关联面图层信息
+function saveAssociationPointInfo(Data: any) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-system/map/saveAssociationPointInfo',
     method: 'post',
     data: Data
   });
@@ -1006,5 +1015,6 @@ export {
   getAllProvinceAndCity,
   getConfigIndicatorListByBusiness,
   calculationConfigIndicator,
-  calculationIndicatorInfo
+  calculationIndicatorInfo,
+  saveAssociationPointInfo
 };

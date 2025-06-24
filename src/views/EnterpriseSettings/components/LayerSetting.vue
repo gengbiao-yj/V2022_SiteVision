@@ -17,6 +17,7 @@ import EditLayerFields from '@/views/EnterpriseSettings/components/EditLayerFiel
 import type { FormInstance } from 'element-plus';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import * as vuedraggable from 'vuedraggable';
+import layerInfoInitKeyValue from './LayerInfoInitKeyValue.json';
 
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
@@ -25,6 +26,7 @@ const layerSetRootRef = ref<HTMLElement>();
 const userInfo = basicStore.getUserInfo();
 const layerType = ref<10 | 20 | 30 | ''>(''); // 图层类型切换
 const layerGroup = ref<any[]>([]); // 图层列表
+const linkPolygonLayer = ref<any[]>([]); // 关联面图层
 const layerDisplayContainerH = ref<number>(500); // 图层列表容器高度
 const editDialog = ref<boolean>(false); // 编辑图层信息弹窗
 const addGroupVisible = ref<boolean>(false); // 编辑群组弹窗
@@ -62,10 +64,6 @@ const layerEditRuleProps = [
   'fillColor',
   'borderColor',
   'weightType'
-  // 'intensity',
-  // 'color',
-  // 'radius',
-  // 'opacity'
 ];
 layerEditRuleProps.forEach(e => {
   layerEditRule[e] = [
@@ -84,6 +82,19 @@ const handleGetLayerList = async () => {
   });
   if (code === 200) {
     layerGroup.value = data;
+    if (!layerType.value) {
+      linkPolygonLayer.value = [];
+      data.map((group: any) => {
+        group.layerList.forEach((layer: any) => {
+          if (layer.layerType === 30 && layer.isSystemLayer === 0) {
+            linkPolygonLayer.value.push({
+              id: layer.id,
+              name: `【${group.groupName}】- ${layer.layerName}`
+            });
+          }
+        });
+      });
+    }
   }
 };
 handleGetLayerList().then(() => {
@@ -105,6 +116,7 @@ handleGetLayerList().then(() => {
 const handleEditLayer = (type: 0 | 1, item: any) => {
   dialogTitle.value = type === 0 ? '新建图层' : '编辑图层';
   if (type === 0) {
+    const initProps = JSON.parse(JSON.stringify(layerInfoInitKeyValue));
     layerInfo.value = {};
     layerInfo.value.cusNo = userInfo.cusNo;
     layerInfo.value.groupId = item.id;
@@ -113,59 +125,22 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.isConfigAttribute = 1;
     layerInfo.value.weight = 1;
     layerInfo.value.heatmapCircleMinzoom = 14;
-    layerInfo.value.intensity = [
-      { zoom: 12, intensity: 3 },
-      { zoom: 14, intensity: 4 },
-      { zoom: 17, intensity: 1 }
-    ];
-    layerInfo.value.color = [
-      { density: 0, color: 'rgba(33,102,172,0)' },
-      { density: 0.2, color: 'rgb(103,169,207)' },
-      { density: 0.4, color: 'rgb(211, 239, 205)' },
-      { density: 0.6, color: 'rgb(253,219,199)' },
-      { density: 0.8, color: 'rgb(239,138,98)' },
-      { density: 1, color: 'rgb(178,24,43)' }
-    ];
-    layerInfo.value.heatmapCircleColor = [
-      { value: 1, color: 'rgba(255, 0, 0, 0)' },
-      { value: 2, color: 'rgba(183, 219, 249, 1)' },
-      { value: 3, color: 'rgba(202, 251, 103, 1)' },
-      { value: 4, color: 'rgba(232, 148, 115, 1)' },
-      { value: 5, color: 'rgba(237, 93, 35, 1)' },
-      { value: 6, color: 'rgba(183, 14, 35, 1)' }
-    ];
-    layerInfo.value.radius = [
-      { zoom: 12, radius: 20 },
-      { zoom: 14, radius: 30 },
-      { zoom: 17, radius: 4 }
-    ];
-    layerInfo.value.heatmapCircleRadius = [
-      {
-        zoom: 14,
-        minValue: 1,
-        minRadius: 1,
-        maxValue: 1,
-        maxRadius: 6
-      },
-      {
-        zoom: 16,
-        minValue: 1,
-        minRadius: 4,
-        maxValue: 1,
-        maxRadius: 30
-      }
-    ];
-    layerInfo.value.opacity = [
-      { zoom: 11, opacity: 0.9 },
-      { zoom: 14, opacity: 0.6 },
-      { zoom: 17, opacity: 0.1 }
-    ];
+    layerInfo.value.intensity = initProps.intensity;
+    layerInfo.value.color = initProps.color;
+    layerInfo.value.heatmapCircleColor = initProps.heatmapCircleColor;
+    layerInfo.value.radius = initProps.radius;
+    layerInfo.value.heatmapCircleRadius = initProps.heatmapCircleRadius;
+    layerInfo.value.opacity = initProps.opacity;
+    layerInfo.value.associationList = initProps.associationList; // 关联图层设置列表
   }
   if (type === 1) {
     const _item: any = JSON.parse(JSON.stringify(item));
     if (_item.isSystemLayer === 1) {
       _item.isSystemData = 1;
     }
+    const initProps = JSON.parse(JSON.stringify(layerInfoInitKeyValue));
+    !Array.isArray(_item.associationList) &&
+      (_item.associationList = initProps.associationList);
     if (_item.layerType === 40) {
       // 处理热图权重
       const _weight = JSON.parse(_item.weight);
@@ -285,53 +260,12 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
       _item.heatmapCircleMinzoom = parseInt(_item.heatmapCircleMinzoom || '14');
     } else {
       _item.weight = 1;
-      _item.intensity = [
-        { zoom: 12, intensity: 3 },
-        { zoom: 14, intensity: 4 },
-        { zoom: 17, intensity: 1 }
-      ];
-      _item.color = [
-        { density: 0, color: 'rgba(33,102,172,0)' },
-        { density: 0.2, color: 'rgb(103,169,207)' },
-        { density: 0.4, color: 'rgb(211, 239, 205)' },
-        { density: 0.6, color: 'rgb(253,219,199)' },
-        { density: 0.8, color: 'rgb(239,138,98)' },
-        { density: 1, color: 'rgb(178,24,43)' }
-      ];
-      _item.heatmapCircleColor = [
-        { value: 1, color: 'rgba(255, 0, 0, 0)' },
-        { value: 2, color: 'rgba(183, 219, 249, 1)' },
-        { value: 3, color: 'rgba(202, 251, 103, 1)' },
-        { value: 4, color: 'rgba(232, 148, 115, 1)' },
-        { value: 5, color: 'rgba(237, 93, 35, 1)' },
-        { value: 6, color: 'rgba(183, 14, 35, 1)' }
-      ];
-      _item.radius = [
-        { zoom: 12, radius: 20 },
-        { zoom: 14, radius: 30 },
-        { zoom: 17, radius: 4 }
-      ];
-      _item.heatmapCircleRadius = [
-        {
-          zoom: 14,
-          minValue: 1,
-          minRadius: 1,
-          maxValue: 1,
-          maxRadius: 6
-        },
-        {
-          zoom: 16,
-          minValue: 1,
-          minRadius: 4,
-          maxValue: 1,
-          maxRadius: 30
-        }
-      ];
-      _item.opacity = [
-        { zoom: 11, opacity: 0.9 },
-        { zoom: 14, opacity: 0.6 },
-        { zoom: 17, opacity: 0.1 }
-      ];
+      _item.intensity = initProps.intensity;
+      _item.color = initProps.color;
+      _item.heatmapCircleColor = initProps.heatmapCircleColor;
+      _item.radius = initProps.radius;
+      _item.heatmapCircleRadius = initProps.heatmapCircleRadius;
+      _item.opacity = initProps.opacity;
     }
     layerInfo.value = _item;
   }
@@ -371,20 +305,6 @@ const handleGetSystemLayerData = (layerType: 10 | 20 | 30) => {
 const handleLayerInfoTypeChange = (type: 10 | 20 | 30) => {
   handleGetSystemLayerData(type);
 };
-
-// // 图层信息编辑- 选择系统内置数据时绑定设置信息
-// const handleChangeLayerSystemData = (dataCode: string) => {
-//   const sysData = sysDataOption.value.find(item => item.dataCode === dataCode);
-//   if (sysData) {
-//     layerInfo.value.layerName = sysData.layerName; // Icon，DataCode，SelectSQL，AddSQL，DeleteSQL，UpdateSQL
-//     layerInfo.value.icon = sysData.icon;
-//     layerInfo.value.selectSQL = sysData.selectSQL;
-//     layerInfo.value.addSQL = sysData.addSQL;
-//     layerInfo.value.deleteSQL = sysData.deleteSQL;
-//     layerInfo.value.updateSQL = sysData.updateSQL;
-//     layerInfo.value.brandCode = sysData.brandCode;
-//   }
-// };
 
 // 图层图标上传前约束
 const beforeAvatarUpload: UploadProps['beforeUpload'] = rawFile => {
@@ -753,25 +673,6 @@ export default {
               <el-radio :label="0" :disabled="true">否</el-radio>
             </el-radio-group>
           </el-form-item>
-          <!--          <el-form-item-->
-          <!--            v-if="layerInfo.isSystemData === 1"-->
-          <!--            label="选择数据："-->
-          <!--            prop="dataCode"-->
-          <!--          >-->
-          <!--            <el-select-->
-          <!--              v-model="layerInfo.dataCode"-->
-          <!--              :disabled="layerInfo.isSystemLayer === 1"-->
-          <!--              style="width: 100%"-->
-          <!--              @change="handleChangeLayerSystemData"-->
-          <!--            >-->
-          <!--              <el-option-->
-          <!--                v-for="item in sysDataOption"-->
-          <!--                :key="item.brandCode"-->
-          <!--                :label="item.brandCode"-->
-          <!--                :value="item.dataCode"-->
-          <!--              />-->
-          <!--            </el-select>-->
-          <!--          </el-form-item>-->
           <el-form-item label="图层名称：" prop="layerName">
             <el-input v-model="layerInfo.layerName" />
           </el-form-item>
@@ -1254,6 +1155,61 @@ export default {
             >
               <el-input v-model="layerInfo.exclusiveRange" type="number" />
             </el-form-item>
+            <el-form-item label="是否关联图层：">
+              <el-radio-group v-model="layerInfo.isAssociation">
+                <el-radio :label="1">是</el-radio>
+                <el-radio :label="0">否</el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item
+              v-show="layerInfo.isAssociation === 1"
+              label="选择关联图层："
+            >
+              <el-select v-model="layerInfo.associationId" style="width: 100%">
+                <el-option
+                  v-for="item in linkPolygonLayer"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item
+              v-show="layerInfo.isAssociation === 1"
+              label="关联图层绘制："
+            >
+              <el-table
+                :data="layerInfo.associationList"
+                style="width: 100%"
+                border
+                size="small"
+              >
+                <el-table-column label="选择" width="80">
+                  <template #default="scope">
+                    <el-switch
+                      v-model="scope.row.isSelected"
+                      :active-value="1"
+                      :inactive-value="0"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="绘制类型" prop="name" />
+                <el-table-column label="范围">
+                  <template #default="scope">
+                    <el-input
+                      v-model="scope.row.time"
+                      type="number"
+                      placeholder=" "
+                      :min="0"
+                    >
+                      <template #append>
+                        {{ scope.row.code === 'bufferArea' ? 'm' : 'min' }}
+                      </template>
+                    </el-input>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-form-item>
             <el-form-item label="图标：" prop="icon">
               <el-input v-show="false" v-model="layerInfo.icon" />
               <el-upload
@@ -1354,6 +1310,10 @@ export default {
 
     .el-descriptions--small .el-descriptions__header {
       margin-bottom: 5px !important;
+    }
+
+    .el-input-group__append {
+      width: 50px !important;
     }
   }
 }
