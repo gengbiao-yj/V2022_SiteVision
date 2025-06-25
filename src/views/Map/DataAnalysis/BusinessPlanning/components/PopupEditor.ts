@@ -1,5 +1,6 @@
 /* eslint-disable */
 import { defineComponent, h, type VNode } from 'vue';
+import './PopupEditor.scss';
 // @ts-ignore
 import echarts from '@/plugin/Echarts';
 

@@ -21,6 +21,9 @@ import {
 import { basicStore } from '@/pinia';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import { calculateCenter } from '@/utils';
+import { createPopupPolygonList } from '@/views/Map/components/HandleChoosePolygon/PopupPolygonList';
+import { App } from 'vue';
+import mapboxgl, { Popup } from 'mapbox-gl';
 
 type NodeType = {
   id: number;
@@ -46,6 +49,9 @@ const defaultExpandedKeys = reactive<number[]>([]); // 默认展开的节点
 const checkedNodes = reactive<NodeType[]>([]); // 当前选中的节点
 const treeLoading = ref(false); // 数据查询中执行加载动画，避免操作时序问题
 const defaultCheckedKeys = reactive<number[]>([]); // 图例筛选 tree 默认选中的节点
+const { PopupPolygonList } = createPopupPolygonList();
+const popupPolygonListApp = ref<App | null>(null);
+let mapboxPopup: Popup;
 
 // 递归获取树形节点上被禁用的sourceId
 const getDisabled = (arr: any) => {
@@ -422,18 +428,38 @@ const handleCreatePolygonLayer = (
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
       if (e.defaultPrevented) return;
-      if (treeNode.isConfigAttribute === 1) {
-        const centerPoint = calculateCenter(
-          e.features[0].geometry.coordinates[0]
-        ) as any;
-        e.features[0].properties.layerId = e.features[0].properties.layerid;
-        e.features[0].properties.layerType = e.features[0].properties.layertype;
-        e.features[0].properties.isReport = treeNode.isReport;
-        layerInfoFeature.value = e.features[0];
-        layerInfoFeature.value.properties.centerPoint = centerPoint;
-        !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-        MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-        ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+      const fnc = (feature: any) => {
+        if (treeNode.isConfigAttribute === 1) {
+          const centerPoint = calculateCenter(
+            feature.geometry.coordinates[0]
+          ) as any;
+          feature.properties.layerId = feature.properties.layerid;
+          feature.properties.layerType = feature.properties.layertype;
+          feature.properties.isReport = treeNode.isReport;
+          layerInfoFeature.value = feature;
+          layerInfoFeature.value.properties.centerPoint = centerPoint;
+          !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+          MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+          ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+        }
+      };
+      if (e.features.length > 1) {
+        popupPolygonListApp.value?.unmount();
+        mapboxPopup && mapboxPopup.remove();
+        const container = document.createElement('div');
+        popupPolygonListApp.value = createApp(PopupPolygonList, {
+          features: e.features,
+          handleClick: (feature: any) => {
+            fnc(feature);
+          }
+        });
+        popupPolygonListApp.value.mount(container);
+        mapboxPopup = new mapboxgl.Popup()
+          .setLngLat(e.lngLat) // 使用省的中心坐标
+          .setDOMContent(container)
+          .addTo(map.value);
+      } else {
+        fnc(e.features[0]);
       }
     });
   }

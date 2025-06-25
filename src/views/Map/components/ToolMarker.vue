@@ -207,7 +207,6 @@ const handlePointExclusive = (e: MapMouseEvent) => {
       return getLengthM([start, end]);
     });
     if (distances.some(e => e < exclusiveRange)) {
-      ElMessage.warning(`周围${exclusiveRange}米范围内已存在标注点`);
       return isExclusive;
     } else {
       return 0;
@@ -219,7 +218,28 @@ const handlePointExclusive = (e: MapMouseEvent) => {
 const handleMarkerPointClick = (e: MapMouseEvent) => {
   const res = handlePointExclusive(e);
   if (res === 2) {
+    ElMessage.warning(`周围${layerConfig.exclusiveRange}米范围内已存在标注点`);
     map.value.once('click', handleMarkerPointClick);
+  } else if (res === 1) {
+    ElMessageBox.confirm(
+      `周围${layerConfig.exclusiveRange}米范围内已存在标注点，是否继续？`,
+      '警告',
+      {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+      .then(() => {
+        markerPointClick(e, layerId.value);
+      })
+      .catch(() => {
+        ElMessage({
+          type: 'info',
+          message: '已取消'
+        });
+        map.value.once('click', handleMarkerPointClick);
+      });
   } else {
     markerPointClick(e, layerId.value);
   }
@@ -912,6 +932,7 @@ const markerPolygon = () => {
       map.value.setCursor('');
     });
     map.value.on('click', 'maFillLayer', (e: any) => {
+      if (e.defaultPrevented) return;
       if (!isMarkerFillLayer) {
         const centerPoint = calculateCenter(
           e.features[0].geometry.coordinates[0]
