@@ -13,6 +13,14 @@ function login(Data: UserLoginParams) {
     data: Data
   });
 }
+// 内嵌免登录
+function authLogin(params: { code: string; cusNo: string }) {
+  return http.request<ResponseResult<UserLogin>>({
+    url: '/SitesVision-system/user/auth',
+    method: 'post',
+    params: params
+  });
+}
 // 注册用户
 function addUser(Data: {
   industry: string;
@@ -276,7 +284,7 @@ function saveCusCity(Data: { cityCode: string; cusNo: string }) {
   });
 }
 
-// 获取字典表
+// 获取用户字典表
 function getDistList(Data: {
   cusNo: string;
   param: string;
@@ -292,6 +300,37 @@ function getDistList(Data: {
   });
 }
 
+// 获取用户工具栏展示模式列表
+function getCusModeList(Data: {
+  cusNo: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/customer/getCusModeList',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取系统字典表
+function getDataTypeList(Data: {
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-mapdata/dictionary/getDataTypeList',
+    method: 'post',
+    data: Data
+  });
+}
+
 // 获取字典表根据状态查，不带分页，用于所属上级，字典tab项
 function getCustDistList(Data: { cusNo: string }) {
   return http.request<ResponseResult<Array<Dictionary>>>({
@@ -301,10 +340,28 @@ function getCustDistList(Data: { cusNo: string }) {
   });
 }
 
-// 保存字典设置
+// 保存用户字典
 function saveCustDist(Data: Dictionary) {
   return http.request<ResponseResult<Array<Dictionary>>>({
     url: '/SitesVision-system/cusDictionary/saveCusDict',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 保存客户工具栏模式
+function saveCusModeInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/saveCusModeInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 保存系统字典
+function saveDataType(Data: Dictionary) {
+  return http.request<ResponseResult<Array<Dictionary>>>({
+    url: '/SitesVision-mapdata/dictionary/saveDataType',
     method: 'post',
     data: Data
   });
@@ -319,10 +376,28 @@ function saveCustDistItemInfo(Data: DictionaryItem) {
   });
 }
 
-// 删除字典
+// 删除用户字典
 function delCustDist(Data: { distId: number }) {
   return http.request<ResponseResult<number>>({
     url: '/SitesVision-system/cusDictionary/delCusDictById',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除工具栏展现模式
+function delCusMode(Data: { modeId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-system/customer/delCusMode',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除系统字典-字典项
+function delDataType(Data: { dataId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-mapdata/dictionary/delDataType',
     method: 'post',
     data: Data
   });
@@ -928,6 +1003,15 @@ function calculationIndicatorInfo(Data: {
   });
 }
 
+// 获取客户模式信息
+function getCusModeInfo(Data: { cusNo: string; modeCode: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/getCusModeInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -1016,5 +1100,13 @@ export {
   getConfigIndicatorListByBusiness,
   calculationConfigIndicator,
   calculationIndicatorInfo,
-  saveAssociationPointInfo
+  saveAssociationPointInfo,
+  getDataTypeList,
+  delDataType,
+  saveDataType,
+  authLogin,
+  getCusModeList,
+  delCusMode,
+  saveCusModeInfo,
+  getCusModeInfo
 };

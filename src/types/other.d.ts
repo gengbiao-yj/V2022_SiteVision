@@ -25,7 +25,8 @@ declare const storageKey = [
   'screenshotLst', // 截图暂存列表
   'isAutoLogin', // 是否自动登录
   'authority', // 权限数据
-  'isLogin' // 权限数据
+  'isLogin', // 权限数据
+  'embeddedDisplayMode' // 嵌入时显示模式
 ] as const;
 declare type StorageKeyType = typeof storageKey[number];
 

@@ -44,7 +44,8 @@ const filterForm = ref({
   ribbon: '', // 色带基础色
   borderStyle: '', // 边框样式
   borderWidth: '2', // 边框粗细
-  ranking: 10 // 排名数量（默认展示前十）
+  ranking: 10, // 排名数量（默认展示前十）
+  isGlobalIndicator: 2 // 数据范围 1-全国指标 2-区域指标
 });
 const districtRef = ref();
 const businessDataList = ref<Array<Dictionary>>([]); // 商圈数据列表
@@ -210,7 +211,8 @@ const handleResetFilter = () => {
     ribbon: '', // 色带基础色
     borderStyle: '', // 边框样式
     borderWidth: '2',
-    ranking: 10 // 排名数量（默认展示前十）
+    ranking: 10, // 排名数量（默认展示前十）
+    isGlobalIndicator: 2
   };
   if (map.value && map.value.getLayer(fillLayerId)) {
     map.value.removeLayer(fillLayerId);
@@ -238,7 +240,8 @@ const handleCalculation = async () => {
         indicatorId: filterForm.value.id,
         districtCode: filterForm.value.districtCode,
         queryList: _queryList,
-        segments: filterForm.value.number + ''
+        segments: filterForm.value.number + '',
+        isGlobalIndicator: filterForm.value.isGlobalIndicator
       }).finally(() => {
         loading.value = false;
       });
@@ -483,6 +486,15 @@ export default {
                   />
                 </el-select>
               </el-form-item>
+              <el-form-item label="数据范围">
+                <el-switch
+                  v-model="filterForm.isGlobalIndicator"
+                  :active-value="1"
+                  :inactive-value="2"
+                  active-text="全国指标"
+                  inactive-text="区域指标"
+                />
+              </el-form-item>
             </div>
             <!-- 过滤设置 -->
             <div class="config-card">
@@ -498,6 +510,7 @@ export default {
                   <FastFilter
                     ref="fastFilterRef"
                     :indicator="selectedIndicator"
+                    :is-global-indicator="filterForm.isGlobalIndicator"
                   />
                 </el-tab-pane>
                 <el-tab-pane label="高级过滤" name="2">

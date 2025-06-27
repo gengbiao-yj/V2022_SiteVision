@@ -8,9 +8,9 @@ const routes = [
     meta: {}
   },
   {
-    path: `/swSitesVision`,
-    name: `swSitesVision`,
-    component: () => import('@/views/Login.vue'),
+    path: `/embedded`,
+    name: `embedded`,
+    component: () => import('@/views/EmbeddedLogin.vue'),
     meta: {}
   },
   /*  商圈报告

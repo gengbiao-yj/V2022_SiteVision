@@ -25,7 +25,12 @@ import { basicStore } from '@/pinia';
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
 import LayerFeaturesItemInfo from '@/views/Map/components/LayerFeaturesItemInfo.vue';
 import DataAnalysisMenu from '@/views/Map/DataAnalysis/index.vue';
+import { getCusModeInfo } from '@/apis/user';
+import { storage } from '@/utils';
+import { isIframe } from '@/utils';
 
+const _isIframe = isIframe();
+const userInfo = basicStore.getUserInfo();
 const systemSettings = ref(basicStore.systemParams);
 const { map, mapContainer } = UseInitMap();
 // const router = useRouter();
@@ -55,6 +60,7 @@ const bookmark = ref({
   visible: false
 });
 const dataAnalysisMenu = ref(false);
+const toolDisplayMode = ref<string[]>([]);
 
 const toolAccordion = (index: number) => {
   const tools = [
@@ -75,6 +81,7 @@ const toolAccordion = (index: number) => {
     }
   });
 };
+
 // 图层单个 feature 数据删除
 const handleFeatureDel = (id: number, layerId: number) => {
   try {
@@ -88,6 +95,23 @@ const handleFeatureDel = (id: number, layerId: number) => {
     layerInfoDrawer.value && (layerInfoDrawer.value = false);
   } catch (error) {
     console.log(error);
+  }
+};
+
+getCusModeInfo({
+  cusNo: userInfo.cusNo,
+  modeCode: storage.getSession('embeddedDisplayMode').value
+}).then(res => {
+  const { code, data } = res;
+  if (code === 200) {
+    toolDisplayMode.value = data.permissionList;
+  }
+});
+
+const handleToolDisplay = (modeCode: string) => {
+  if (!_isIframe) return true;
+  else {
+    return toolDisplayMode.value.includes(modeCode);
   }
 };
 </script>
@@ -111,9 +135,14 @@ export default {
     <!-- 定位到当前所在城市 -->
     <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
     <!-- 切换地图 -->
-    <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
+    <tool-change-style
+      v-if="handleToolDisplay('466010')"
+      ref="changeStyle"
+      @toolAccordion="toolAccordion"
+    />
     <!-- 书签 -->
     <toolBox
+      v-if="handleToolDisplay('466009')"
       ref="bookmark"
       tooltip="书签"
       title="标注书签"
@@ -127,6 +156,7 @@ export default {
     </toolBox>
     <!-- 标绘 -->
     <toolBox
+      v-if="handleToolDisplay('466008')"
       ref="plotting"
       tooltip="标绘"
       title="标绘工具"
@@ -147,6 +177,7 @@ export default {
     </toolBox>
     <!-- 测量工具 -->
     <toolBox
+      v-if="handleToolDisplay('466007')"
       ref="measure"
       tooltip="测量"
       title="测量工具"
@@ -162,6 +193,7 @@ export default {
     </toolBox>
     <!-- 截图工具 -->
     <toolBox
+      v-if="handleToolDisplay('466006')"
       ref="mapImg"
       tooltip="截图"
       title="截图工具"
@@ -174,6 +206,7 @@ export default {
     </toolBox>
     <!-- 评估报告 -->
     <toolBox
+      v-if="handleToolDisplay('466004')"
       ref="createReport"
       tooltip="评估"
       title="生成评估报告"
@@ -190,6 +223,7 @@ export default {
     </toolBox>
     <!-- 数据分析 -->
     <toolIcon
+      v-if="handleToolDisplay('466005')"
       tooltip="数据分析"
       svg="#analysis"
       :top="245"
@@ -200,6 +234,7 @@ export default {
     </toolIcon>
     <!-- 图例筛选 -->
     <toolBox
+      v-if="handleToolDisplay('466003')"
       ref="layerFilter"
       tooltip="图层筛选"
       title="图层筛选"
@@ -213,6 +248,7 @@ export default {
     </toolBox>
     <!-- 图例标注 -->
     <toolBox
+      v-if="handleToolDisplay('466002')"
       ref="layerMarked"
       tooltip="图层标注"
       title="图层标注"
@@ -230,6 +266,7 @@ export default {
     </toolBox>
     <!-- 搜索 -->
     <toolBox
+      v-if="handleToolDisplay('466001')"
       ref="searchData"
       tooltip="搜索"
       title="搜索"

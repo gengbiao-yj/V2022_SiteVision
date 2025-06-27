@@ -40,4 +40,6 @@ declare interface IndicatorAdvanceFilterItem {
   connectionMethod: string;
   groupCode: number;
   max?: number;
+  total?: number;
+  configIndicator?: number;
 }

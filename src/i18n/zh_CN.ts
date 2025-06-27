@@ -56,7 +56,8 @@ export default {
     addDictionary: '新增字典',
     layerWorkshop: '图层工坊',
     builtInLayer: '内置图层',
-    indicatorConfig: '指标配置'
+    indicatorConfig: '指标配置',
+    displayMode: '模式配置'
   },
   // 路由元信息 title 字段对应语言
   metaTitle: {
@@ -147,6 +148,7 @@ export default {
     load: '加载中...',
     searchCriteria: '搜索条件',
     confirmDeleteRow: '是否删除该条数据？',
+    confirmDisabledeRow: '是否禁用该条数据？',
     deletionCompletion: '删除完成',
     operationCancel: '操作取消',
     warning: '警告！',

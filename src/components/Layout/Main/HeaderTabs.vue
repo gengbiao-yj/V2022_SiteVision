@@ -25,7 +25,7 @@ watch(route, newV => {
   const isRecord = editableTabs.value.some(e => e.path === newV.path);
   if (
     !isRecord &&
-    ['/404', '/Refresh', '/Login', '/swSitesVision'].every(
+    ['/404', '/Refresh', '/Login', '/embedded'].every(
       r => newV.path.indexOf(r) === -1
     )
   ) {

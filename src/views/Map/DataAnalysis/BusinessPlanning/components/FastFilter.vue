@@ -3,11 +3,16 @@
 type IndicatorItem = {
   code: string;
   name: string;
+  configIndicator: string;
   total: number;
 };
 const props = defineProps({
   indicator: {
     type: Array,
+    required: true
+  },
+  isGlobalIndicator: {
+    type: Number,
     required: true
   }
 });
@@ -31,7 +36,12 @@ watch(
         value: 0,
         connectionMethod: 'AND',
         groupCode: 1,
-        max: e.total || 10
+        max:
+          props.isGlobalIndicator === 1
+            ? parseFloat(e.configIndicator)
+            : e.total, // configIndicator
+        total: e.total,
+        configIndicator: parseFloat(e.configIndicator)
       };
       const list = [];
       list.push(JSON.parse(JSON.stringify(item)));
@@ -43,6 +53,24 @@ watch(
         name: e.name,
         list
       });
+    });
+  }
+);
+
+watch(
+  () => props.isGlobalIndicator,
+  (val: number) => {
+    advancedFilterList.value.forEach(e => {
+      Array.isArray(e.list) &&
+        e.list.forEach((item, i) => {
+          item.max = val === 1 ? item.configIndicator : item.total;
+          // i 是奇数
+          if (i % 2 === 1 && item.max) {
+            item.value = item.max;
+          } else {
+            item.value = 0;
+          }
+        });
     });
   }
 );

@@ -242,7 +242,7 @@ export default {
         <el-tooltip
           effect="dark"
           :content="$t(`tooltip.refresh`)"
-          placement="top-start"
+          placement="bottom-start"
         >
           <Refresh class="svg-18" @click="searchTable" />
         </el-tooltip>
@@ -250,7 +250,7 @@ export default {
         <el-tooltip
           effect="dark"
           :content="$t(`tooltip.stripe`)"
-          placement="top-start"
+          placement="bottom-start"
         >
           <div style="display: flex; align-items: center">
             <svg

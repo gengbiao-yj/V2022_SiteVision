@@ -5,6 +5,7 @@ import DictionaryValueList from '@/views/EnterpriseSettings/components/Dictionar
 import LayerSetting from '@/views/EnterpriseSettings/components/LayerSetting.vue';
 import EnterpriseSet from '@/views/EnterpriseSettings/components/EnterpriseSet.vue';
 import IndicatorConfig from '@/views/EnterpriseSettings/components/IndicatorConfig.vue';
+import DisplayMode from '@/views/EnterpriseSettings/components/DisplayMode.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -29,7 +30,8 @@ const isComponent = [
   DictionaryList,
   DictionaryValueList,
   LayerSetting,
-  IndicatorConfig
+  IndicatorConfig,
+  DisplayMode
 ];
 </script>
 <script lang="ts">
@@ -78,6 +80,12 @@ export default {
           <li @click="asideMenuChange(4)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 4 }">{{
+              $t(`enterpriseSet.indicatorConfig`)
+            }}</span>
+          </li>
+          <li @click="asideMenuChange(5)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 5 }">{{
               $t(`enterpriseSet.indicatorConfig`)
             }}</span>
           </li>
