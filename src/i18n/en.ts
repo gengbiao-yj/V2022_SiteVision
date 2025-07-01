@@ -57,6 +57,7 @@ export default {
     layerWorkshop: 'Layer Workshop',
     builtInLayer: 'SYS Layer Workshop',
     indicatorConfig: 'Indicator Config',
+    externallyHttpRequest: 'Externally Http Request',
     displayMode: 'Display Mode'
   },
   // 路由元信息 title 字段对应语言

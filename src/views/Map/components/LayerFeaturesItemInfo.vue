@@ -16,6 +16,8 @@ import BusinessDistrictSimpleAnalysis from '@/views/Map/Report/BusinessDistrictS
 import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue';
 import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
 import PopulationPassengerFlowSimpleAnalysis from '@/views/Map/Report/PopulationPassengerFlowSimpleAnalysis.vue';
+import axios from 'axios';
+import { isIframe } from '@/utils';
 
 const userInfo = basicStore.getUserInfo();
 
@@ -39,6 +41,7 @@ const watcher = watch(
   }
 );
 
+const _isIframe = isIframe();
 const { t: $t } = useI18n();
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
@@ -121,6 +124,25 @@ const handleSave = () => {
         savePointInfo(form.value).then(res => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
+            const apiList = props.feature.properties.apiList;
+
+            if (Array.isArray(apiList) && _isIframe) {
+              const config = apiList.find(
+                (e: any) =>
+                  e.layerId === parseInt(layerId.value) && e.action === '465001'
+              );
+              if (config) {
+                axios({
+                  url: config.url,
+                  method: config.method,
+                  data: {
+                    data: res.data,
+                    projectId: userInfo.swProjectId,
+                    platuserid: userInfo.swPlatuserid
+                  }
+                });
+              }
+            }
           }
         });
       } else {

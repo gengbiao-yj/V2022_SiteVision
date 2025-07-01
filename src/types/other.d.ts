@@ -9,7 +9,8 @@ declare const names = [
   'leftRightWidth800', // 左右布局，浏览器宽度800px判定
   'leftRightWidth700', // 左右布局，浏览器宽度700px判定
   'layerFeaturesItemDel', // 图层数据删除成功
-  'getSwUserInfo' // 获取sw-render 用户登录信息
+  'getSwUserInfo', // 获取sw-render 用户登录信息
+  'findPointLayerItem' // 外部系统传入数据，跳转到指定点位图层坐标并展示图标
 ] as const;
 declare type eventBusName = typeof names[number];
 
@@ -26,7 +27,8 @@ declare const storageKey = [
   'isAutoLogin', // 是否自动登录
   'authority', // 权限数据
   'isLogin', // 权限数据
-  'embeddedDisplayMode' // 嵌入时显示模式
+  'embeddedDisplayMode', // 嵌入时显示模式
+  'pendingEvent' // 外部系统传入数据,持久化事件数据
 ] as const;
 declare type StorageKeyType = typeof storageKey[number];
 

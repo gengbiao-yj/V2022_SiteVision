@@ -5,6 +5,8 @@ import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import type { UploadProps, FormInstance } from 'element-plus';
 import { basicStore } from '@/pinia';
 import { getRegeo } from '@/apis/amap';
+import axios from 'axios';
+import { isIframe } from '@/utils';
 
 const props = defineProps({
   feature: {
@@ -26,6 +28,7 @@ const watcher = watch(
   }
 );
 
+const _isIframe = isIframe();
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
@@ -121,6 +124,26 @@ const handleSave = () => {
         savePointInfo(form.value).then(res => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
+            const apiList = props.feature.properties.apiList;
+
+            if (Array.isArray(apiList) && _isIframe) {
+              const config = apiList.find(
+                (e: any) =>
+                  e.layerId === parseInt(layerId.value) && e.action === '465001'
+              );
+              if (config) {
+                axios({
+                  url: config.url,
+                  method: config.method,
+                  data: {
+                    data: res.data,
+                    projectId: userInfo.swProjectId,
+                    platuserid: userInfo.swPlatuserid
+                  }
+                });
+              }
+            }
+
             form.value = {};
             emit('submitSuccess', res.data);
             layerId.value = 0;

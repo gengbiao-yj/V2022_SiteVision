@@ -28,6 +28,8 @@ declare interface UserLogin {
   leader: string; // 直属领导
   dept: string; // 部门名称
   position: string; // 职务名称
+  swProjectId: string; // 思问项目id
+  swPlatuserid: string; // 思问项目当前登录用户id
 }
 
 /*  业务 - 通用模块各接口返回数据泛型

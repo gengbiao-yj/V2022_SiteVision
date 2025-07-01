@@ -84,6 +84,9 @@ const markerPoint = () => {
       e.features[0].properties.centerPoint = JSON.parse(
         e.features[0].properties.centerPoint
       );
+      e.features[0].properties.apiList = JSON.parse(
+        JSON.stringify(layerConfig.apiList || [])
+      );
       MarkerFeature.value = e.features[0];
       !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
       layerInfoDrawer.value = false; // 关闭点位详情弹窗
@@ -453,6 +456,9 @@ const markerPointClick = (e: MapMouseEvent, currentLayerId: number) => {
   layerId.value = 0;
 
   // 默认打开标注编辑弹窗
+  fes.properties.apiList = JSON.parse(
+    JSON.stringify(layerConfig.apiList || [])
+  );
   MarkerFeature.value = fes;
   !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
   layerInfoDrawer.value = false; // 关闭点位详情弹窗
@@ -840,6 +846,9 @@ const markerPolygonRightClick = () => {
   const centerPoint = calculateCenter(
     MAFillLayer.features[index].geometry.coordinates[0]
   ) as any;
+  MAFillLayer.features[index].properties.apiList = JSON.parse(
+    JSON.stringify(layerConfig.apiList || [])
+  );
   MarkerFeature.value = MAFillLayer.features[index];
   MarkerFeature.value.properties.centerPoint = centerPoint;
   !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);
@@ -937,6 +946,9 @@ const markerPolygon = () => {
         const centerPoint = calculateCenter(
           e.features[0].geometry.coordinates[0]
         ) as any;
+        e.features[0].properties.apiList = JSON.parse(
+          JSON.stringify(layerConfig.apiList || [])
+        );
         MarkerFeature.value = e.features[0];
         MarkerFeature.value.properties.centerPoint = centerPoint;
         !MPLayerInfoDrawer.value && (MPLayerInfoDrawer.value = true);

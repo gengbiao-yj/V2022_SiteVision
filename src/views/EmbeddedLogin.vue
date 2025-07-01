@@ -27,11 +27,28 @@ if (auth) {
   const phone = valArr[0];
   const cusNo = valArr[1];
   const displayMode = valArr[2];
+  const projectId = valArr[3];
+  const platuserid = valArr[4];
   const timetamp = new Date().getTime();
   const code = `${timetamp}${md5(timetamp + 'sitesvision' + phone)}${phone}`;
+  let _message;
+
+  if (route.query.message) {
+    const match = window.location.href.match(/message=([^&]*)/);
+    const msg = match ? decodeURIComponent(match[1]) : null;
+    const decryptedMsg = CryptoJS.AES.decrypt(msg, key, {
+      iv: iv,
+      mode: CryptoJS.mode.CBC,
+      padding: CryptoJS.pad.ZeroPadding
+    });
+    const decryptedMessageText = decryptedMsg.toString(CryptoJS.enc.Utf8);
+    _message = JSON.parse(decryptedMessageText);
+  }
   authLogin({
     code,
-    cusNo
+    cusNo,
+    projectId,
+    platuserid
   }).then(res => {
     const { code, data, message } = res;
     if (code === 200) {
@@ -40,6 +57,7 @@ if (auth) {
       storage.setSession('embeddedDisplayMode', displayMode);
       const ti = setTimeout(() => {
         router.replace('/Main');
+        if (_message) storage.setSession('pendingEvent', _message);
         clearTimeout(ti);
       }, 800);
     } else {

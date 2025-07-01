@@ -24,6 +24,7 @@ import { calculateCenter } from '@/utils';
 import { createPopupPolygonList } from '@/views/Map/components/HandleChoosePolygon/PopupPolygonList';
 import { App } from 'vue';
 import mapboxgl, { Popup } from 'mapbox-gl';
+import { handleFindPointLayerItem } from '@/views/Map/ExternalCommunicationProcessing';
 
 type NodeType = {
   id: number;
@@ -117,7 +118,8 @@ const handleGetLegendList = () => {
               heatmapCircleMinzoom: t2.heatmapCircleMinzoom || 14,
               radius: t2.radius || '',
               opacity: t2.opacity || '',
-              isConfigAttribute: t2.isConfigAttribute || 0 // 是否启用信息编辑弹窗
+              isConfigAttribute: t2.isConfigAttribute || 0, // 是否启用信息编辑弹窗
+              apiList: t2.apiList // 对外接口配置
             };
             root.children.push(item);
             if (t2.isChoose === 1) {
@@ -139,6 +141,7 @@ const handleGetLegendList = () => {
           if (val) {
             nextTick(() => {
               filterTreeRef.value!.setCheckedKeys(defaultCheckedKeys);
+              handleFindPointLayerItem();
               nextTick(handleNodeCheck);
               watcher();
             });
@@ -369,6 +372,7 @@ const handleCreatePointerLayer = (
       if (treeNode.isConfigAttribute === 1) {
         e.features[0].properties.layerId = e.features[0].properties.layerid;
         e.features[0].properties.layerType = e.features[0].properties.layertype;
+        e.features[0].properties.apiList = treeNode.apiList;
         layerInfoFeature.value = e.features[0];
         !layerInfoDrawer.value && (layerInfoDrawer.value = true);
         MPLayerInfoDrawer.value = false; // 关闭点位标记，点位信息录入抽屉
@@ -436,6 +440,7 @@ const handleCreatePolygonLayer = (
           feature.properties.layerId = feature.properties.layerid;
           feature.properties.layerType = feature.properties.layertype;
           feature.properties.isReport = treeNode.isReport;
+          feature.properties.apiList = treeNode.apiList;
           layerInfoFeature.value = feature;
           layerInfoFeature.value.properties.centerPoint = centerPoint;
           !layerInfoDrawer.value && (layerInfoDrawer.value = true);

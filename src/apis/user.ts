@@ -14,7 +14,12 @@ function login(Data: UserLoginParams) {
   });
 }
 // 内嵌免登录
-function authLogin(params: { code: string; cusNo: string }) {
+function authLogin(params: {
+  code: string;
+  cusNo: string;
+  projectId: string;
+  platuserid: string;
+}) {
   return http.request<ResponseResult<UserLogin>>({
     url: '/SitesVision-system/user/auth',
     method: 'post',
@@ -316,6 +321,20 @@ function getCusModeList(Data: {
   });
 }
 
+// 获取对外接口列表
+function getCusApiList(Data: {
+  cusNo: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<ResponseResult<{ total: number; data: Array<any> }>>({
+    url: '/SitesVision-system/customer/getCusApiList',
+    method: 'post',
+    data: Data
+  });
+}
+
 // 获取系统字典表
 function getDataTypeList(Data: {
   param: string;
@@ -358,6 +377,15 @@ function saveCusModeInfo(Data: any) {
   });
 }
 
+// 保存对外接口配置
+function saveCusApiInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/customer/saveCusApiInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
 // 保存系统字典
 function saveDataType(Data: Dictionary) {
   return http.request<ResponseResult<Array<Dictionary>>>({
@@ -389,6 +417,15 @@ function delCustDist(Data: { distId: number }) {
 function delCusMode(Data: { modeId: number }) {
   return http.request<ResponseResult<number>>({
     url: '/SitesVision-system/customer/delCusMode',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除对外接口配置
+function delCusApi(Data: { apiId: number }) {
+  return http.request<ResponseResult<number>>({
+    url: '/SitesVision-system/customer/delCusApi',
     method: 'post',
     data: Data
   });
@@ -1108,5 +1145,8 @@ export {
   getCusModeList,
   delCusMode,
   saveCusModeInfo,
-  getCusModeInfo
+  getCusModeInfo,
+  getCusApiList,
+  saveCusApiInfo,
+  delCusApi
 };
