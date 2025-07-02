@@ -108,7 +108,7 @@ export default {
                   @click.stop="router.push('/Main/SystemManagement')"
                 >
                   <Setting class="svg-16" />
-                  <span>{{ $t(`system.title`) }}</span>
+                  <span>{{ $t(`system.platformManagement`) }}</span>
                 </div>
                 <!-- 退出系统 -->
                 <div @click="quitSystem">

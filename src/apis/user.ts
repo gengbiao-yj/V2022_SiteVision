@@ -14,7 +14,7 @@ function login(Data: UserLoginParams) {
   });
 }
 // 内嵌免登录
-function authLogin(params: {
+function authLogin(data: {
   code: string;
   cusNo: string;
   projectId: string;
@@ -23,7 +23,7 @@ function authLogin(params: {
   return http.request<ResponseResult<UserLogin>>({
     url: '/SitesVision-system/user/auth',
     method: 'post',
-    params: params
+    data
   });
 }
 // 注册用户

@@ -52,7 +52,7 @@ export default {
   @include box-size(30px, 61px);
   position: absolute;
   right: 10px;
-  bottom: 35px;
+  bottom: 86px;
   border-radius: 10px;
   overflow: hidden;
   background: #fff;

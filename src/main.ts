@@ -11,9 +11,12 @@ import 'element-plus/theme-chalk/el-loading.css';
 import 'element-plus/theme-chalk/el-message.css';
 import 'element-plus/theme-chalk/el-message-box.css';
 import 'mapbox-gl/dist/mapbox-gl.css';
-
 async function bootstrap() {
   const app = createApp(App);
+  // @ts-ignore
+  app.config.productionTip = false;
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  app.config.warnHandler = () => {};
   app.use(createPinia());
   setupPiniaStore();
   setupAllIcon(app); // 全量注册 element plus 图标

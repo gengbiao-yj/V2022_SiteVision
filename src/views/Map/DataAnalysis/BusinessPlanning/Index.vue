@@ -42,8 +42,8 @@ const filterForm = ref({
   classification: '', // 分级方式
   number: 6, //  分级段落数量
   ribbon: '', // 色带基础色
-  borderStyle: '', // 边框样式
-  borderWidth: '2', // 边框粗细
+  borderStyle: 'solid', // 边框样式
+  borderWidth: '1', // 边框粗细
   ranking: 10, // 排名数量（默认展示前十）
   isGlobalIndicator: 2 // 数据范围 1-全国指标 2-区域指标
 });
@@ -209,8 +209,8 @@ const handleResetFilter = () => {
     classification: '', // 分级方式
     number: 6, //  分级段落数量
     ribbon: '', // 色带基础色
-    borderStyle: '', // 边框样式
-    borderWidth: '2',
+    borderStyle: 'solid', // 边框样式
+    borderWidth: '1',
     ranking: 10, // 排名数量（默认展示前十）
     isGlobalIndicator: 2
   };
@@ -450,17 +450,6 @@ export default {
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item label="分析区域" prop="districtCode">
-                <el-select
-                  ref="districtRef"
-                  v-model="filterForm.districtName"
-                  style="width: 100%"
-                >
-                  <template #empty>
-                    <sv-area-tree @selected="handleAreaSelected" />
-                  </template>
-                </el-select>
-              </el-form-item>
               <el-form-item label="指标配置" prop="id">
                 <el-select
                   v-model="filterForm.id"
@@ -494,6 +483,17 @@ export default {
                   active-text="全国指标"
                   inactive-text="区域指标"
                 />
+              </el-form-item>
+              <el-form-item label="分析区域" prop="districtCode">
+                <el-select
+                  ref="districtRef"
+                  v-model="filterForm.districtName"
+                  style="width: 100%"
+                >
+                  <template #empty>
+                    <sv-area-tree @selected="handleAreaSelected" />
+                  </template>
+                </el-select>
               </el-form-item>
             </div>
             <!-- 过滤设置 -->

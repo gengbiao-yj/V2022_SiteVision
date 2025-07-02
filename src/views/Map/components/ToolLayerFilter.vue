@@ -448,12 +448,13 @@ const handleCreatePolygonLayer = (
           ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
         }
       };
-      if (e.features.length > 1) {
+      const features = map.value.queryRenderedFeatures(e.point);
+      if (features.length > 1) {
         popupPolygonListApp.value?.unmount();
         mapboxPopup && mapboxPopup.remove();
         const container = document.createElement('div');
         popupPolygonListApp.value = createApp(PopupPolygonList, {
-          features: e.features,
+          features: features,
           handleClick: (feature: any) => {
             fnc(feature);
           }
@@ -464,7 +465,7 @@ const handleCreatePolygonLayer = (
           .setDOMContent(container)
           .addTo(map.value);
       } else {
-        fnc(e.features[0]);
+        fnc(features[0]);
       }
     });
   }

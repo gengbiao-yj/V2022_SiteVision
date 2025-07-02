@@ -60,7 +60,7 @@ export const createPopupPolygonList = () => {
                   {
                     class: 'block-info__item--info'
                   },
-                  `【${layerName}】-${name ? name : id}`
+                  `${layerName}-${name ? name : id}`
                 )
               ]
             );

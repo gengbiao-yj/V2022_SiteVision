@@ -127,7 +127,7 @@ export default {
 </script>
 
 <template>
-  <el-tooltip effect="dark" content="切换地图" placement="right-start">
+  <el-tooltip effect="dark" content="切换地图" placement="left-start">
     <div
       v-show="showBox"
       class="tool-item-btn cur-pointer"
@@ -139,7 +139,7 @@ export default {
     </div>
   </el-tooltip>
   <transition name="fromLeft">
-    <div v-show="visibleStyleBox" class="map-style-box left-bottom">
+    <div v-show="visibleStyleBox" class="map-style-box right-bottom">
       <div
         v-for="(e, i) in rasterSource"
         :key="i"
@@ -185,8 +185,12 @@ export default {
 <style scoped lang="scss">
 @import 'style';
 .tool-item-btn {
-  left: 10px;
-  bottom: 165px;
+  right: 15px;
+  bottom: 45px;
+  left: unset !important;
+  background: #fff !important;
+  color: var(--primary-color);
+  border: 1px solid #d5d5d5;
 }
 .map-style-box {
   //$bgc: rgba(0, 0, 0, 0.38);
@@ -195,8 +199,8 @@ export default {
   @include pseudo-element-striangle(12px, $bgc);
   @include flex(row, flex-start, center);
   position: fixed;
-  left: 60px;
-  bottom: 165px;
+  right: 60px;
+  bottom: 45px;
   background: $bgc;
   border-radius: 5px;
   padding: 0 8px;

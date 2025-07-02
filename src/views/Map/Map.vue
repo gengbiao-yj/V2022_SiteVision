@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import {
   filterTreeRef,
-  getNode,
   layerInfoDrawer,
   layerInfoFeature,
   UseInitMap
@@ -86,27 +85,29 @@ const toolAccordion = (index: number) => {
 const handleFeatureDel = (id: number, layerId: number) => {
   try {
     // 更新图层
-    const treeNode = getNode(layerId, filterTreeRef.value?.data);
-    filterTreeRef.value!.setChecked(treeNode.id, false, true);
+    const checked = filterTreeRef.value!.getCheckedKeys();
+    filterTreeRef.value!.setCheckedKeys([]);
     const ti = setTimeout(() => {
-      filterTreeRef.value!.setChecked(treeNode.id, true, true);
+      filterTreeRef.value!.setCheckedKeys(checked);
       clearTimeout(ti);
-    }, 50);
+    }, 80);
     layerInfoDrawer.value && (layerInfoDrawer.value = false);
   } catch (error) {
     console.log(error);
   }
 };
 
-getCusModeInfo({
-  cusNo: userInfo.cusNo,
-  modeCode: storage.getSession('embeddedDisplayMode').value
-}).then(res => {
-  const { code, data } = res;
-  if (code === 200) {
-    toolDisplayMode.value = data.permissionList;
-  }
-});
+if (_isIframe) {
+  getCusModeInfo({
+    cusNo: userInfo.cusNo,
+    modeCode: storage.getSession('embeddedDisplayMode').value
+  }).then(res => {
+    const { code, data } = res;
+    if (code === 200) {
+      toolDisplayMode.value = data.permissionList;
+    }
+  });
+}
 
 const handleToolDisplay = (modeCode: string) => {
   if (!_isIframe) return true;
@@ -149,7 +150,7 @@ export default {
       :click-away="false"
       svg="#bookmark"
       :show-header="true"
-      :bottom="210"
+      :bottom="145"
       @toolAccordion="toolAccordion(8)"
     >
       <toolBookmark :visible="bookmark.visible" />
@@ -163,7 +164,7 @@ export default {
       :click-away="false"
       svg="#anchor"
       :show-header="false"
-      :bottom="255"
+      :bottom="190"
       width="380px"
       @toolAccordion="toolAccordion(9)"
     >
@@ -184,7 +185,7 @@ export default {
       :click-away="false"
       svg="#ruler"
       :show-header="false"
-      :bottom="300"
+      :bottom="235"
       @toolAccordion="toolAccordion(2)"
     >
       <template #default="{ onClose }">
@@ -199,7 +200,7 @@ export default {
       title="截图工具"
       :click-away="false"
       svg="#screenshot"
-      :bottom="345"
+      :bottom="280"
       @toolAccordion="toolAccordion(3)"
     >
       <tool-map-img :map="mapContainer" />

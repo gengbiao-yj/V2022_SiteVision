@@ -53,7 +53,7 @@ export default {
 .tool-item-btn {
   right: 15px !important;
   left: unset !important;
-  bottom: 125px;
+  bottom: 170px;
   background-color: #fff !important;
   color: var(--primary-color) !important;
   border: 1px solid #d5d5d5;

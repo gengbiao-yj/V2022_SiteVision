@@ -15,7 +15,8 @@ export default {
     upDown: 'Up&Down',
     sideBar: 'primarySide',
     topBar: 'darkHeader',
-    cancel: 'cancel'
+    cancel: 'cancel',
+    platformManagement: 'Platform Management'
   },
   // 菜单栏 | 数据管理，对应语言
   tableType: {

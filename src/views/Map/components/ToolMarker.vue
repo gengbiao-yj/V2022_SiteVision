@@ -107,8 +107,8 @@ const markerPoint = () => {
           type: 'fill',
           source: 'MPPointLayer_exclusive_source',
           paint: {
-            'fill-color': 'rgba(253,53,27,0.35)',
-            'fill-outline-color': '#f80404'
+            'fill-color': ['get', 'fillColor'], // 'rgba(253,53,27,0.35)',
+            'fill-outline-color': '#494242'
           }
         },
         'backgroundLayer'
@@ -182,7 +182,12 @@ const markerMovePointerTip = (e: MapMouseEvent) => {
           type: 'Polygon',
           coordinates: [ret]
         },
-        properties: {}
+        properties: {
+          fillColor:
+            layerConfig.isExclusive === 2
+              ? 'rgba(253,53,27,0.35)'
+              : 'rgba(250,150,2,0.35)'
+        }
       }
     ];
     const _source = map.value.getSource('MPPointLayer_exclusive_source');
@@ -221,11 +226,13 @@ const handlePointExclusive = (e: MapMouseEvent) => {
 const handleMarkerPointClick = (e: MapMouseEvent) => {
   const res = handlePointExclusive(e);
   if (res === 2) {
-    ElMessage.warning(`周围${layerConfig.exclusiveRange}米范围内已存在标注点`);
+    ElMessage.warning(
+      `周围${layerConfig.exclusiveRange}米范围内已存在排他点位`
+    );
     map.value.once('click', handleMarkerPointClick);
   } else if (res === 1) {
     ElMessageBox.confirm(
-      `周围${layerConfig.exclusiveRange}米范围内已存在标注点，是否继续？`,
+      `周围${layerConfig.exclusiveRange}米范围内已存在排他点位，是否继续？`,
       '警告',
       {
         confirmButtonText: '确认',
@@ -253,7 +260,9 @@ const addAssociationLayerFeature = (
   e: MapMouseEvent,
   layerId: any,
   positions: Position[],
-  associatedLayerFeatureId: any
+  associatedLayerFeatureId: any,
+  associatedTypeName: string,
+  associatedLayerConfig: any
 ) => {
   MApoints = positions;
   ppPosition = [[...MApoints, MApoints[0]]];
@@ -271,7 +280,11 @@ const addAssociationLayerFeature = (
       type: 'Polygon',
       coordinates: ppPosition
     },
-    properties: {}
+    properties: {
+      lineColor: associatedLayerConfig.borderColor,
+      lineWidth: associatedLayerConfig.borderThickness,
+      lineDasharray: [5, associatedLayerConfig.borderLine === 'line' ? 0 : 5]
+    }
   });
   MAFillLayer.features.push({
     type: 'Feature',
@@ -284,7 +297,9 @@ const addAssociationLayerFeature = (
       avg: 10,
       layerType: 30,
       layerId: layerId,
-      associatedLayerFeatureId // 面关联的点位图层id
+      associatedLayerFeatureId, // 面关联的点位图层id
+      associatedTypeName, // 关联面的类型名称：缓冲区、等时圈（步行、骑行、驾驶）
+      fillColor: associatedLayerConfig.fillColor
     }
   });
   MAPointLayer.changeFeatures();
@@ -301,38 +316,39 @@ const addAssociationLayerFeature = (
 };
 const handleCreateAssociationLayer = (e: MapMouseEvent, id) => {
   const associationList = layerConfig.associationList;
-  const associationId = layerConfig.associationId;
   const isAssociation = layerConfig.isAssociation;
   const layerList = groupLayerList.value
     .map((item: any) => item.layerList || [])
     .flat();
-  const associationLayer = layerList.find(
-    (item: any) => item.id === associationId
-  );
-  if (isAssociation === 1 && associationLayer) {
-    // 新建图层
-    if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
-      MAPointLayer = new CreateCycleLayer('maPointLayer', {
-        'circle-color': '#ffffff',
-        'circle-radius': 4.5,
-        'circle-stroke-width': associationLayer.borderThickness || 2,
-        'circle-stroke-color': associationLayer.borderColor || '#ff0000'
-      });
-      MALineLayer = new CreateLineLayer('maLineLayer', {
-        'line-color': associationLayer.borderColor || '#ff0000',
-        'line-width': associationLayer.borderThickness || 1,
-        'line-dasharray': [5, associationLayer.borderLine === 'line' ? 0 : 5]
-      });
-      MAFillLayer = new CreateFillLayer(
-        'maFillLayer',
-        {
-          'fill-color': associationLayer.fillColor || '#ff0000'
-        },
-        'backgroundLayer'
-      );
-    }
+  if (isAssociation === 1) {
     // 填充图层数据
     associationList.forEach(async (a: any) => {
+      // 创建图层
+      const associationLayer = layerList.find(
+        (item: any) => item.id === a.layerId
+      );
+      // 新建图层
+      if (!MAPointLayer && !MALineLayer && !MAFillLayer) {
+        MAPointLayer = new CreateCycleLayer('maPointLayer', {
+          'circle-color': '#ffffff',
+          'circle-radius': 4.5,
+          'circle-stroke-width': associationLayer.borderThickness || 2,
+          'circle-stroke-color': associationLayer.borderColor || '#ff0000'
+        });
+        MALineLayer = new CreateLineLayer('maLineLayer', {
+          'line-color': ['get', 'lineColor'], // associationLayer.borderColor || '#ff0000',
+          'line-width': ['get', 'lineWidth'], // associationLayer.borderThickness || 1,
+          'line-dasharray': ['get', 'lineDasharray'] // [5, associationLayer.borderLine === 'line' ? 0 : 5]
+        });
+        MAFillLayer = new CreateFillLayer(
+          'maFillLayer',
+          {
+            'fill-color': ['get', 'fillColor'] // associationLayer.fillColor || '#ff0000'
+          },
+          'backgroundLayer'
+        );
+      }
+
       if (a.isSelected === 1 && a.time) {
         if (a.code === 'bufferArea') {
           const ret = createGeoJSONCircle(
@@ -340,7 +356,14 @@ const handleCreateAssociationLayer = (e: MapMouseEvent, id) => {
             a.time / 1000,
             32
           );
-          addAssociationLayerFeature(e, associationId, ret, id);
+          addAssociationLayerFeature(
+            e,
+            a.layerId,
+            ret,
+            id,
+            a.name,
+            associationLayer
+          );
         } else {
           const loading = ElLoading.service({
             lock: true,
@@ -368,9 +391,11 @@ const handleCreateAssociationLayer = (e: MapMouseEvent, id) => {
             });
             addAssociationLayerFeature(
               e,
-              associationId,
+              a.layerId,
               features[0].geometry.coordinates[0],
-              id
+              id,
+              a.name,
+              associationLayer
             );
           }
         }
@@ -492,7 +517,6 @@ const handleMPSuccess = (data: any) => {
           MarkerFeature.value.properties.id
       );
       if (features.length > 0) {
-        const _layerId = features[0].properties.layerId;
         const _data = features.map((item: any) => {
           return {
             Latitude: data.Latitude,
@@ -500,8 +524,9 @@ const handleMPSuccess = (data: any) => {
             Creator: data.Creator,
             Location: JSON.stringify(item.geometry.coordinates),
             associationId: data.ID,
-            layerId: _layerId,
-            Address: data.Address
+            layerId: item.properties.layerId,
+            Address: data.Address,
+            Name: item.properties.associatedTypeName
           };
         });
         saveAssociationPointInfo(_data).then(res => {
@@ -517,12 +542,21 @@ const handleMPSuccess = (data: any) => {
               }
             });
             // 更新点位图层
-            const treeNode = getNode(_layerId + '', filterTreeRef.value?.data);
-            filterTreeRef.value!.setChecked(treeNode.id, false, true);
+            const _treeNodeId: number[] = [];
+            features.forEach((c: any) => {
+              const _treeNode = getNode(
+                c.properties.layerId + '',
+                filterTreeRef.value?.data
+              );
+              _treeNodeId.push(_treeNode.id);
+            });
+            const checked = filterTreeRef.value!.getCheckedKeys();
+            _treeNodeId.push(...checked);
+            filterTreeRef.value!.setCheckedKeys([]);
             const ti = setTimeout(() => {
-              filterTreeRef.value!.setChecked(treeNode.id, true, true);
+              filterTreeRef.value!.setCheckedKeys(_treeNodeId);
               clearTimeout(ti);
-            }, 50);
+            }, 80);
           }
         });
       }
@@ -1008,8 +1042,7 @@ let layerConfig = {
   zoomLevelMax: 18,
   isExclusive: 0, // 0-不判断排他 1-弱排他 2-强排他
   exclusiveRange: 0, // 排他判断范围
-  associationList: [],
-  associationId: 0,
+  associationList: [], // 关联商圈配置列表
   isAssociation: 0
 };
 let groupId = 0;

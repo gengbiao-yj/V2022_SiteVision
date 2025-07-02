@@ -1163,19 +1163,6 @@ export default {
             </el-form-item>
             <el-form-item
               v-show="layerInfo.isAssociation === 1"
-              label="选择关联图层："
-            >
-              <el-select v-model="layerInfo.associationId" style="width: 100%">
-                <el-option
-                  v-for="item in linkPolygonLayer"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item
-              v-show="layerInfo.isAssociation === 1"
               label="关联图层绘制："
             >
               <el-table
@@ -1184,7 +1171,7 @@ export default {
                 border
                 size="small"
               >
-                <el-table-column label="选择" width="80">
+                <el-table-column label="选择" width="70">
                   <template #default="scope">
                     <el-switch
                       v-model="scope.row.isSelected"
@@ -1206,6 +1193,18 @@ export default {
                         {{ scope.row.code === 'bufferArea' ? 'm' : 'min' }}
                       </template>
                     </el-input>
+                  </template>
+                </el-table-column>
+                <el-table-column label="关联图层">
+                  <template #default="scope">
+                    <el-select v-model="scope.row.layerId" style="width: 100%">
+                      <el-option
+                        v-for="item in linkPolygonLayer"
+                        :key="item.id"
+                        :label="item.name"
+                        :value="item.id"
+                      />
+                    </el-select>
                   </template>
                 </el-table-column>
               </el-table>

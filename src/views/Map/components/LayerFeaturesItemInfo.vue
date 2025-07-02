@@ -16,8 +16,7 @@ import BusinessDistrictSimpleAnalysis from '@/views/Map/Report/BusinessDistrictS
 import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue';
 import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
 import PopulationPassengerFlowSimpleAnalysis from '@/views/Map/Report/PopulationPassengerFlowSimpleAnalysis.vue';
-import axios from 'axios';
-import { isIframe } from '@/utils';
+import { callTheExternalInterface } from '@/views/Map/ExternalCommunicationProcessing';
 
 const userInfo = basicStore.getUserInfo();
 
@@ -41,7 +40,6 @@ const watcher = watch(
   }
 );
 
-const _isIframe = isIframe();
 const { t: $t } = useI18n();
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
@@ -125,24 +123,11 @@ const handleSave = () => {
           if (res.code === 200) {
             ElMessage.success('保存成功！');
             const apiList = props.feature.properties.apiList;
-
-            if (Array.isArray(apiList) && _isIframe) {
-              const config = apiList.find(
-                (e: any) =>
-                  e.layerId === parseInt(layerId.value) && e.action === '465001'
-              );
-              if (config) {
-                axios({
-                  url: config.url,
-                  method: config.method,
-                  data: {
-                    data: res.data,
-                    projectId: userInfo.swProjectId,
-                    platuserid: userInfo.swPlatuserid
-                  }
-                });
-              }
-            }
+            callTheExternalInterface(apiList, layerId.value, '465001', {
+              data: res.data,
+              projectId: userInfo.swProjectId,
+              platuserid: userInfo.swPlatuserid
+            });
           }
         });
       } else {
@@ -164,6 +149,13 @@ const handleDelete = () => {
         layerId: layerId.value
       });
       if (code === 200) {
+        const apiList = props.feature.properties.apiList;
+        callTheExternalInterface(apiList, layerId.value, '465002', {
+          data,
+          projectId: userInfo.swProjectId,
+          platuserid: userInfo.swPlatuserid
+        });
+
         emit('delSuccess', id.value, layerId.value);
         // 触发图层数据删除成功事件，给搜索栏删除对应数据
         busEmit('layerFeaturesItemDel', id.value, layerId.value);
