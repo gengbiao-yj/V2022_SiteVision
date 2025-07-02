@@ -76,7 +76,7 @@ const toolAccordion = (index: number) => {
   ];
   tools.forEach((e, i) => {
     if (i !== index) {
-      !!e && (e.value.visible = false);
+      !!e && !!e.value && (e.value.visible = false);
     }
   });
 };

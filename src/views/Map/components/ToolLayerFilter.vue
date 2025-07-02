@@ -369,6 +369,7 @@ const handleCreatePointerLayer = (
       e.preventDefault(); // 阻止事件继续传播
       // 强化拦截逻辑
       if (e.originalEvent) e.originalEvent.stopPropagation();
+      if (e.stopPropagation) e.stopPropagation();
       if (treeNode.isConfigAttribute === 1) {
         e.features[0].properties.layerId = e.features[0].properties.layerid;
         e.features[0].properties.layerType = e.features[0].properties.layertype;
@@ -431,42 +432,49 @@ const handleCreatePolygonLayer = (
     });
     // 点击打开点位详情弹窗
     map.value.on('click', layerId, (e: any) => {
-      if (e.defaultPrevented) return;
-      const fnc = (feature: any) => {
-        if (treeNode.isConfigAttribute === 1) {
-          const centerPoint = calculateCenter(
-            feature.geometry.coordinates[0]
-          ) as any;
-          feature.properties.layerId = feature.properties.layerid;
-          feature.properties.layerType = feature.properties.layertype;
-          feature.properties.isReport = treeNode.isReport;
-          feature.properties.apiList = treeNode.apiList;
-          layerInfoFeature.value = feature;
-          layerInfoFeature.value.properties.centerPoint = centerPoint;
-          !layerInfoDrawer.value && (layerInfoDrawer.value = true);
-          MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
-          ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
-        }
-      };
-      const features = map.value.queryRenderedFeatures(e.point);
-      if (features.length > 1) {
-        popupPolygonListApp.value?.unmount();
-        mapboxPopup && mapboxPopup.remove();
-        const container = document.createElement('div');
-        popupPolygonListApp.value = createApp(PopupPolygonList, {
-          features: features,
-          handleClick: (feature: any) => {
-            fnc(feature);
+      const ti = setTimeout(() => {
+        if (!!e.defaultPrevented || !!e._defaultPrevented) {
+          return;
+        } else {
+          const fnc = (feature: any) => {
+            if (treeNode.isConfigAttribute === 1) {
+              const centerPoint = calculateCenter(
+                feature.geometry.coordinates[0]
+              ) as any;
+              feature.properties.layerId = feature.properties.layerid;
+              feature.properties.layerType = feature.properties.layertype;
+              feature.properties.isReport = treeNode.isReport;
+              feature.properties.apiList = treeNode.apiList;
+              layerInfoFeature.value = feature;
+              layerInfoFeature.value.properties.centerPoint = centerPoint;
+              !layerInfoDrawer.value && (layerInfoDrawer.value = true);
+              MPLayerInfoDrawer.value = false; // 关闭标记，图层信息录入抽屉
+              ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
+            }
+          };
+          const features = map.value.queryRenderedFeatures(e.point);
+          if (features.length > 1) {
+            popupPolygonListApp.value?.unmount();
+            mapboxPopup && mapboxPopup.remove();
+            const container = document.createElement('div');
+            popupPolygonListApp.value = createApp(PopupPolygonList, {
+              features: features,
+              handleClick: (feature: any) => {
+                fnc(feature);
+                mapboxPopup && mapboxPopup.remove();
+              }
+            });
+            popupPolygonListApp.value.mount(container);
+            mapboxPopup = new mapboxgl.Popup()
+              .setLngLat(e.lngLat) // 使用省的中心坐标
+              .setDOMContent(container)
+              .addTo(map.value);
+          } else {
+            fnc(features[0]);
           }
-        });
-        popupPolygonListApp.value.mount(container);
-        mapboxPopup = new mapboxgl.Popup()
-          .setLngLat(e.lngLat) // 使用省的中心坐标
-          .setDOMContent(container)
-          .addTo(map.value);
-      } else {
-        fnc(features[0]);
-      }
+        }
+        clearTimeout(ti);
+      }, 20);
     });
   }
 };

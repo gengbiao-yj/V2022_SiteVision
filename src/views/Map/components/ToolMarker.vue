@@ -828,7 +828,11 @@ const markerPolygonLeftClick = (e: MapMouseEvent) => {
         type: 'Polygon',
         coordinates: ppPosition
       },
-      properties: {}
+      properties: {
+        lineColor: layerConfig.borderColor || '#ff0000',
+        lineWidth: layerConfig.borderThickness || 1,
+        lineDasharray: [5, layerConfig.borderLine === 'line' ? 0 : 5]
+      }
     });
     MAFillLayer.features.push({
       type: 'Feature',
@@ -840,7 +844,8 @@ const markerPolygonLeftClick = (e: MapMouseEvent) => {
         id: Date.now(),
         avg: 10,
         layerType: 30,
-        layerId: layerId.value
+        layerId: layerId.value,
+        fillColor: layerConfig.fillColor || '#ff0000'
       }
     });
     MAPointLayer.changeFeatures();
@@ -956,14 +961,18 @@ const markerPolygon = () => {
       'circle-stroke-color': layerConfig.borderColor || '#ff0000'
     });
     MALineLayer = new CreateLineLayer('maLineLayer', {
-      'line-color': layerConfig.borderColor || '#ff0000',
-      'line-width': layerConfig.borderThickness || 1,
-      'line-dasharray': [5, layerConfig.borderLine === 'line' ? 0 : 5]
+      'line-color': ['get', 'lineColor'],
+      'line-width': ['get', 'lineWidth'],
+      'line-dasharray': ['get', 'lineDasharray']
+      // 'line-color': layerConfig.borderColor || '#ff0000',
+      // 'line-width': layerConfig.borderThickness || 1,
+      // 'line-dasharray': [5, layerConfig.borderLine === 'line' ? 0 : 5]
     });
     MAFillLayer = new CreateFillLayer(
       'maFillLayer',
       {
-        'fill-color': layerConfig.fillColor || '#ff0000'
+        'fill-color': ['get', 'fillColor']
+        // 'fill-color': layerConfig.fillColor || '#ff0000'
       },
       'backgroundLayer'
     );
