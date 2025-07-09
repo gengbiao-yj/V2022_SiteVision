@@ -656,7 +656,7 @@ export default {
         <template #default="{ node, data }">
           <div class="tree-node-item">
             <el-image
-              v-if="!!data.treeNodeIcon"
+              v-if="!!data.treeNodeIcon && data.type === 10"
               :src="data.treeNodeIcon"
               style="height: 30px"
             />

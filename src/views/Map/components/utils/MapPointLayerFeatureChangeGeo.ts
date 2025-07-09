@@ -238,6 +238,6 @@ export const handleInitPointLayerChangeGeo = (start: [number, number]) => {
         });
     }
   }
-  MapFlyTo(16, _start);
+  MapFlyTo(15, _start);
   return newEndPoint;
 };

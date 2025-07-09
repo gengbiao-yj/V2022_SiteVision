@@ -1,5 +1,6 @@
 import type { App, DirectiveBinding } from 'vue';
 import { storage } from '@/utils';
+import { addUserOperate } from '@/apis/user';
 
 export function setupGlobalDirective(app: App) {
   //  页面级展示权限（用于菜单栏等涉及页面的显示隐藏）
@@ -116,5 +117,45 @@ export function setupGlobalDirective(app: App) {
       el.style.width = openW + openOffSetW + 'px';
     }
     el = null;
+  });
+
+  /**
+   * 操作按钮-日志记录
+   */
+  app.directive('logOperation', {
+    beforeMount(el: HTMLElement, binding: DirectiveBinding) {
+      // 将事件处理函数绑定到元素上
+      // @ts-ignore
+      el._logOperationHandler = async () => {
+        try {
+          const { type, pageCode, pageName, objectId } = binding.value;
+          const userInfo = storage.getLocal('userInfo').value;
+
+          const logData = {
+            userId: userInfo?.userId,
+            userName: userInfo?.userName,
+            operateType: typeof type === 'function' ? type() : type,
+            pageCode,
+            pageName,
+            objectId: typeof objectId === 'function' ? objectId() : objectId
+          };
+
+          await addUserOperate(logData);
+        } catch (error) {
+          console.error('操作日志记录失败:', error);
+        }
+      };
+    },
+    mounted(el: HTMLElement) {
+      // @ts-ignore
+      el.addEventListener('click', el._logOperationHandler);
+    },
+    unmounted(el: HTMLElement) {
+      // @ts-ignore
+      el.removeEventListener('click', el._logOperationHandler);
+      // 清理自定义属性
+      // @ts-ignore
+      delete el._logOperationHandler;
+    }
   });
 }

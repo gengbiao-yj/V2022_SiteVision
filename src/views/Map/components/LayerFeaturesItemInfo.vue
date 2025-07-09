@@ -11,7 +11,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { busEmit } from '@/utils/hooks';
 import { basicStore } from '@/pinia';
-import { storage } from '@/utils';
+import { logOperation, storage } from '@/utils';
 import BusinessDistrictSimpleAnalysis from '@/views/Map/Report/BusinessDistrictSimpleAnalysis.vue';
 import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue';
 import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
@@ -23,6 +23,7 @@ import {
   resetFillLayerChangeGeo,
   updatedCoordinates
 } from '@/views/Map/components/utils/MapFillLayerFeatureChangeGeo';
+import { filterTreeRef } from '@/views/Map/utils';
 
 const userInfo = basicStore.getUserInfo();
 
@@ -137,13 +138,17 @@ const handleSave = () => {
 
             if (newPointGeo) {
               newPointGeo.reset();
-              emit('delSuccess', id.value, layerId.value);
             }
 
             if (updatedCoordinates.value) {
               resetFillLayerChangeGeo();
-              emit('delSuccess', id.value, layerId.value);
             }
+            const checked = filterTreeRef.value!.getCheckedKeys();
+            filterTreeRef.value!.setCheckedKeys([]);
+            const ti = setTimeout(() => {
+              filterTreeRef.value!.setCheckedKeys(checked);
+              clearTimeout(ti);
+            }, 80);
           }
         });
       } else {
@@ -160,6 +165,7 @@ const handleDelete = () => {
     type: 'warning'
   })
     .then(async () => {
+      logOperation('删除图层信息', 'MainMap', '主页面-图层筛选', id.value);
       const { code, data } = await delPointInfo({
         pointId: id.value,
         layerId: layerId.value
@@ -252,7 +258,16 @@ export default {
 <template>
   <div class="info-container">
     <el-row>
-      <el-button v-if="form.isSystemData === 0" size="small" @click="handleSave"
+      <el-button
+        v-if="form.isSystemData === 0"
+        v-log-operation="{
+          type: '图层信息编辑',
+          pageCode: 'MainMap',
+          pageName: '主页面-图层筛选',
+          objectId: () => form.ID
+        }"
+        size="small"
+        @click="handleSave"
         >保 存</el-button
       >
       <el-button

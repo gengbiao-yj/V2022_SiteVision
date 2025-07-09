@@ -128,7 +128,16 @@ export default {
           @click="visible = false"
           >关闭</el-button
         >
-        <el-button size="small" type="primary" @click="handleSave"
+        <el-button
+          v-log-operation="{
+            type: '编辑群组列表',
+            pageCode: 'EnterpriseSettings',
+            pageName: '图层工坊',
+            objectId: 0
+          }"
+          size="small"
+          type="primary"
+          @click="handleSave"
           >确认</el-button
         >
       </div>

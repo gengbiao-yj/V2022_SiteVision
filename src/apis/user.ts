@@ -1049,6 +1049,22 @@ function getCusModeInfo(Data: { cusNo: string; modeCode: string }) {
   });
 }
 
+// 增加按钮操作日志记录
+function addUserOperate(Data: {
+  userId: string;
+  userName: string;
+  objectId: string;
+  operateType: string;
+  pageCode: string;
+  pageName: string;
+}) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-system/user/addUserOperate',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -1148,5 +1164,6 @@ export {
   getCusModeInfo,
   getCusApiList,
   saveCusApiInfo,
-  delCusApi
+  delCusApi,
+  addUserOperate
 };

@@ -8,6 +8,7 @@ import {
   getLength,
   createGeoJSONCircle
 } from '@/utils/map';
+import { addUserOperate } from '@/apis/user';
 
 const cryptoData = new DataCrypto();
 const storage = new StorageUtils();
@@ -365,6 +366,31 @@ const hslToRgb = (h: number, s: number, l: number) => {
   )})`;
 };
 
+/**
+ * 记录操作日志
+ * @param operateType 操作类型
+ * @param pageCode 页面编码
+ * @param pageName 页面名称
+ * @param objectId 操作对象ID
+ */
+const logOperation = (
+  operateType: string,
+  pageCode: string,
+  pageName: string,
+  objectId: string | number
+) => {
+  const userInfo = storage.getLocal('userInfo').value;
+  const logData: any = {
+    userId: userInfo?.userId,
+    userName: userInfo?.userName,
+    operateType,
+    pageCode,
+    pageName,
+    objectId
+  };
+  addUserOperate(logData);
+};
+
 export {
   dataType,
   cryptoData,
@@ -384,5 +410,6 @@ export {
   createGeoJSONCircle,
   getDictLabel,
   isIframe,
-  generateColorBand
+  generateColorBand,
+  logOperation
 };

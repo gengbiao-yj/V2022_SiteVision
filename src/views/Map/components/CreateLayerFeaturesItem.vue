@@ -168,7 +168,16 @@ export default {
   <div class="info-container">
     <!-- 功能按钮组 -->
     <el-row>
-      <el-button size="small" type="primary" @click="handleSave"
+      <el-button
+        v-log-operation="{
+          type: '图层标注信息录入',
+          pageCode: 'MainMap',
+          pageName: '主页面-图层标注',
+          objectId: () => form.layerId
+        }"
+        size="small"
+        type="primary"
+        @click="handleSave"
         >保 存</el-button
       >
     </el-row>

@@ -164,6 +164,12 @@ export default {
         >
         <el-button
           v-if="layerInfo.isSystemData === 0"
+          v-log-operation="{
+            type: '编辑图层属性字段',
+            pageCode: 'EnterpriseSettings',
+            pageName: '图层工坊',
+            objectId: () => layerInfo.id
+          }"
           size="small"
           type="primary"
           @click="handleSave"

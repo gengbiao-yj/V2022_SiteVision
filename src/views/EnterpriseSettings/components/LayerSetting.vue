@@ -18,6 +18,7 @@ import type { FormInstance } from 'element-plus';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import * as vuedraggable from 'vuedraggable';
 import layerInfoInitKeyValue from './LayerInfoInitKeyValue.json';
+import { logOperation } from '@/utils';
 
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
@@ -144,6 +145,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     const initProps = JSON.parse(JSON.stringify(layerInfoInitKeyValue));
     layerInfo.value = {};
     layerInfo.value.cusNo = userInfo.cusNo;
+    layerInfo.value.id = 0;
     layerInfo.value.groupId = item.id;
     layerInfo.value.layerType = layerType.value;
     layerInfo.value.isSystemData = 0;
@@ -359,6 +361,8 @@ const handleDeleteLayer = (id: number) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
+    logOperation('删除图层', 'EnterpriseSettings', '图层工坊', id);
+
     delLayersInfo({
       layerId: id
     }).then(res => {
@@ -780,7 +784,16 @@ export default {
             @click="editDialog = false"
             >关闭</el-button
           >
-          <el-button size="small" type="primary" @click="handleSaveLayerInfo"
+          <el-button
+            v-log-operation="{
+              type: () => (layerInfo.id ? '编辑图层' : '新建图层'),
+              pageCode: 'EnterpriseSettings',
+              pageName: '图层工坊',
+              objectId: () => layerInfo.id
+            }"
+            size="small"
+            type="primary"
+            @click="handleSaveLayerInfo"
             >确认</el-button
           >
         </div>
