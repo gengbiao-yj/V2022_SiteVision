@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { generateColorBand } from '@/utils';
+
 const props = defineProps({
   colorList: {
     type: Array,
@@ -13,7 +15,24 @@ const props = defineProps({
 const emits = defineEmits(['change']);
 
 const _number = computed(() => parseInt(props.number));
-const _colorList = computed(() => props.colorList);
+const _colorList = computed(() => {
+  return props.colorList.map((e: any) => {
+    const color = e.def1;
+    const colors = generateColorBand(color, _number.value, {
+      hueRange: e.def2,
+      satChange: e.def3,
+      lumChange: e.def4,
+      alphaRange: [
+        // 1 / _number.value <= 0.2 ? 0.5 : 1 / _number.value,
+        0.3, 1
+      ]
+    });
+    return {
+      ...e,
+      colors
+    };
+  });
+});
 </script>
 <script lang="ts">
 export default {
@@ -30,11 +49,11 @@ export default {
       @click="emits('change', e)"
     >
       <div
-        v-for="k in _number"
+        v-for="k in e.colors"
         :key="k"
         class="ribbon-row_item"
         :style="{
-          '--color': e.def1.replace(')', `, ${(1 / _number) * k})`)
+          '--color': k
         }"
       ></div>
     </div>
@@ -58,16 +77,16 @@ export default {
 
     .ribbon-row_item {
       flex: 1;
-      height: 6px;
+      height: 8px;
       background-color: var(--color);
 
       &:first-child {
-        border-top-left-radius: 3px;
-        border-bottom-left-radius: 3px;
+        border-top-left-radius: 4px;
+        border-bottom-left-radius: 4px;
       }
       &:last-child {
-        border-top-right-radius: 3px;
-        border-bottom-right-radius: 3px;
+        border-top-right-radius: 4px;
+        border-bottom-right-radius: 4px;
       }
     }
   }

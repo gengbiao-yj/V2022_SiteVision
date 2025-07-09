@@ -1,6 +1,7 @@
 <!-- 商圈等级占比 -->
 <script setup lang="ts">
 import echarts from '@/plugin/Echarts';
+import { generateColorBand } from '@/utils';
 
 const props = defineProps({
   data: {
@@ -23,7 +24,17 @@ watch(
   () => props.data,
   (val: any[]) => {
     const _list = [];
-    const colors = [];
+    const _color = props.colorList[0] as any;
+    let colors = generateColorBand(_color.def1, props.number, {
+      hueRange: _color.def2,
+      satChange: _color.def3,
+      lumChange: _color.def4,
+      alphaRange: [
+        // 1 / props.number <= 0.2 ? 0.5 : 1 / props.number,
+        0.3, 1
+      ]
+    });
+    colors = colors.reverse();
     for (let i = 1; i <= props.number; i++) {
       const num = val.filter(item => item.level === i).length;
       if (num === 0) {
@@ -37,14 +48,13 @@ watch(
           value: num
         });
       }
-      console.log(props.colorList);
-      props.colorList[0] &&
-        colors.push(
-          props.colorList[0].def1.replace(
-            ')',
-            `, ${(1 / props.number) * (props.number - i + 1)})`
-          )
-        );
+      // props.colorList[0] &&
+      //   colors.push(
+      //     props.colorList[0].def1.replace(
+      //       ')',
+      //       `, ${(1 / props.number) * (props.number - i + 1)})`
+      //     )
+      //   );
     }
     createChart(_list, colors);
   }

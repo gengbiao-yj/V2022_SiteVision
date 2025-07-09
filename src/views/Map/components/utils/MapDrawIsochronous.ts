@@ -14,7 +14,6 @@ import { mapBoxIsochrone } from '@/apis/amap';
 import type { Position } from 'geojson';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 import { Ref } from 'vue';
-import { cancelBufferArea } from '@/views/Map/components/ToolCreareReport/BufferAreaLayer';
 type Type = '455001' | '455002' | '455003';
 type Marks = '1min' | '5min' | '10min' | '30min';
 

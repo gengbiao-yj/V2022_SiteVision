@@ -66,6 +66,7 @@ const handleGetPointInfo = () => {
       form.value.Latitude = props.feature.properties.centerPoint[1];
       form.value.CreateDate = new Date().toLocaleString();
       form.value.Creator = userInfo.userName;
+      form.value.CreateUserId = userInfo.userId;
       const layerType = props.feature.properties.layerType;
       if (layerType === 30) {
         form.value.Location = props.feature.geometry.coordinates;

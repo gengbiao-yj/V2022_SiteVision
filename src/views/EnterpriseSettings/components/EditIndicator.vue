@@ -229,7 +229,7 @@ export default {
       :model="_data"
       label-width="100px"
       label-position="left"
-      style="height: 205px"
+      style="height: 320px"
     >
       <div v-show="step === 1">
         <h3 class="sub-title">基础信息</h3>
@@ -253,7 +253,10 @@ export default {
       </div>
       <div v-show="step === 2">
         <h3 class="sub-title">项目配置</h3>
-        <el-tabs tab-position="left" style="height: 200px">
+        <el-tabs
+          tab-position="left"
+          style="height: 100%; overflow-y: auto; padding-top: 10px"
+        >
           <el-tab-pane
             v-for="(item, i) in indicatorTreeList"
             :key="i"
@@ -286,7 +289,7 @@ export default {
           <span>权重配置</span>
           <span>总权重：{{ totalWeight }}</span>
         </h3>
-        <el-row>
+        <el-row style="height: 300px; overflow-y: auto; padding-top: 10px">
           <el-col
             v-for="(item, i) in _data.weightList"
             :key="i"

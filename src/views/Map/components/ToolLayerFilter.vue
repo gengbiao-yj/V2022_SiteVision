@@ -452,7 +452,9 @@ const handleCreatePolygonLayer = (
               ReportLayerInfoDrawer.value = false; // 关闭区域报告，点位信息录入抽屉
             }
           };
-          const features = map.value.queryRenderedFeatures(e.point);
+          const features = map.value.queryRenderedFeatures(e.point).filter(
+            (item: any) => item.layer.id.indexOf('gl-draw-polygon') <= -1 // 忽略面图层范围编辑用相关图层
+          );
           if (features.length > 1) {
             popupPolygonListApp.value?.unmount();
             mapboxPopup && mapboxPopup.remove();

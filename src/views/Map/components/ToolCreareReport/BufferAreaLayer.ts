@@ -6,7 +6,6 @@ import {
   CreateImgMarkerLayer,
   CreateLineLayer,
   map,
-  MapFlyTo,
   ReportLayerInfoDrawer
 } from '@/views/Map/utils';
 import type { MapMouseEvent } from 'mapbox-gl';
@@ -146,7 +145,6 @@ const mapClick = async (e: MapMouseEvent) => {
     bufferAreaFillLayer?.changeFeatures();
     bufferAreaLineLayer?.features.push(...features);
     bufferAreaLineLayer?.changeFeatures();
-    MapFlyTo(4, [e.lngLat.lng, e.lngLat.lat]);
     map.value.off('click', mapClick);
     // 直接打开抽屉
     const _feature: any = features[0];

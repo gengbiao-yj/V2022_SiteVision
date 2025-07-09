@@ -25,7 +25,8 @@ const fileUrl = `${baseURLArr[0]}.cn/`;
 const layerSetRootRef = ref<HTMLElement>();
 const userInfo = basicStore.getUserInfo();
 const layerType = ref<10 | 20 | 30 | ''>(''); // 图层类型切换
-const layerGroup = ref<any[]>([]); // 图层列表
+const layerGroup = ref<any[]>([]); // 图层列表-卡片用
+const layerGroupTable = ref<any[]>([]); // 图层列表-table用
 const linkPolygonLayer = ref<any[]>([]); // 关联面图层
 const layerDisplayContainerH = ref<number>(500); // 图层列表容器高度
 const editDialog = ref<boolean>(false); // 编辑图层信息弹窗
@@ -51,6 +52,7 @@ const dragOptions = reactive({
   },
   sort: true
 });
+const showModel = ref<boolean>(false); // 图层展示模式，false: 卡片；true: 列表
 // 遍历生成编辑图层信息表单验证规则
 const layerEditRuleProps = [
   'icon',
@@ -82,6 +84,21 @@ const handleGetLayerList = async () => {
   });
   if (code === 200) {
     layerGroup.value = data;
+    layerGroupTable.value = data
+      .map((e: any) => {
+        e.layerList.forEach((layer: any, i: number) => {
+          layer.groupName = e.groupName;
+          if (i === 0) {
+            layer.rowspan = e.layerList.length;
+            layer.colspan = 1;
+          } else {
+            layer.rowspan = 0;
+            layer.colspan = 0;
+          }
+        });
+        return e.layerList;
+      })
+      .flat();
     if (!layerType.value) {
       linkPolygonLayer.value = [];
       data.map((group: any) => {
@@ -109,6 +126,14 @@ handleGetLayerList().then(() => {
   });
 });
 
+const handleLayerGroupTableSpan = ({ row, column, rowIndex, columnIndex }) => {
+  if (columnIndex === 1) {
+    return [row.rowspan, row.colspan];
+  } else {
+    return [1, 1];
+  }
+};
+
 /*
  * 新建图层
  * @param type 0：新建，1：编辑
@@ -122,6 +147,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     layerInfo.value.groupId = item.id;
     layerInfo.value.layerType = layerType.value;
     layerInfo.value.isSystemData = 0;
+    layerInfo.value.icon = 'staticfile/icon/1751868085292.png';
     layerInfo.value.isConfigAttribute = 1;
     layerInfo.value.weight = 1;
     layerInfo.value.heatmapCircleMinzoom = 14;
@@ -522,9 +548,32 @@ export default {
         @click="addGroupVisible = true"
         >群组管理</el-button
       >
+      <div class="show-model">
+        <svg
+          class="icon svg-19"
+          aria-hidden="true"
+          @click="showModel = !showModel"
+        >
+          <use href="#waterfalls-h"></use>
+        </svg>
+        <svg
+          class="icon svg-19"
+          aria-hidden="true"
+          @click="showModel = !showModel"
+        >
+          <use href="#list-view"></use>
+        </svg>
+        <div
+          :style="{
+            left: !showModel ? '4px' : '35px'
+          }"
+        ></div>
+      </div>
     </el-row>
     <el-divider />
+    <!-- 卡片列表 -->
     <div
+      v-show="!showModel"
       class="layer-display-container"
       :style="{ height: layerDisplayContainerH + 'px' }"
     >
@@ -621,6 +670,104 @@ export default {
         </vuedraggable>
       </div>
     </div>
+    <!-- table -->
+    <el-table
+      v-if="showModel"
+      :data="layerGroupTable"
+      border
+      :height="layerDisplayContainerH"
+      :span-method="handleLayerGroupTableSpan"
+    >
+      <el-table-column type="index" width="60px" label="序号" align="center" />
+      <el-table-column
+        label="群组名称"
+        width="240px"
+        show-overflow-tooltip
+        prop="groupName"
+      >
+      </el-table-column>
+      <el-table-column
+        label="图层名称"
+        width="240px"
+        show-overflow-tooltip
+        prop="layerName"
+      >
+      </el-table-column>
+      <el-table-column
+        label="图层类型"
+        align="center"
+        width="90px"
+        show-overflow-tooltip
+        prop="layerTypeName"
+      >
+      </el-table-column>
+      <el-table-column label="简要信息" width="240px" show-overflow-tooltip>
+        <template #default="{ row }">
+          <div v-show="row.systemDataName || row.isSystemDataName">
+            <span v-if="row.isSystemData === 1">{{ row.systemDataName }}</span>
+            <span v-else>{{ row.isSystemDataName }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="图层示意" width="90px" align="center">
+        <template #default="{ row }">
+          <div style="display: flex; justify-content: center">
+            <el-image
+              v-if="row.layerType === 10"
+              :src="fileUrl + row.icon"
+              style="width: 30px"
+            />
+            <div
+              v-else-if="row.layerType === 30"
+              class="fill-layer"
+              style="width: 30px; height: 30px; border-radius: 50%"
+              :style="{
+                border: `${row.borderLine === 'line' ? 'solid' : 'dashed'} ${
+                  row.borderThickness
+                }px ${row.borderColor}`,
+                backgroundColor: row.fillColor
+              }"
+            ></div>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="center" width="auto">
+        <template #default="{ row }">
+          <div>
+            <el-button
+              size="small"
+              plain
+              type="warning"
+              @click="handleEditLayer(1, row)"
+              ><el-icon><Edit /></el-icon> 编辑图层信息</el-button
+            >
+            <el-button
+              v-if="row.isSystemData === 0"
+              size="small"
+              plain
+              type="warning"
+              @click="handleEditLayerFields(row)"
+              ><el-icon><SetUp /></el-icon> 编辑属性字段</el-button
+            >
+            <el-button
+              v-if="row.isSystemData !== 0"
+              size="small"
+              plain
+              type="success"
+              @click="handleEditLayerFields(row)"
+              ><el-icon><View /></el-icon> 查看属性字段</el-button
+            >
+            <el-button
+              size="small"
+              plain
+              type="danger"
+              @click="handleDeleteLayer(row.id)"
+              ><el-icon><Delete /></el-icon> 删除图层</el-button
+            >
+          </div>
+        </template>
+      </el-table-column>
+    </el-table>
 
     <!-- 编辑、新建图层 -->
     <el-dialog v-model="editDialog" width="680px" :show-close="false">
@@ -1290,8 +1437,36 @@ export default {
   height: 100%;
 
   .type-change-row {
+    @include flex(row, flex-start, center);
     //padding-top: 20px;
     padding-left: 20px;
+
+    .show-model {
+      width: 64px;
+      height: 30px;
+      margin-left: auto;
+      margin-right: 20px;
+      @include flex(row, space-around, center);
+      position: relative;
+      background-color: #eee;
+      border-radius: 5px;
+
+      > svg {
+        cursor: pointer;
+        color: #333333;
+        z-index: 2;
+      }
+
+      > div {
+        position: absolute;
+        height: 24px;
+        width: 26px;
+        background-color: white;
+        transition: all 0.2s ease-in-out;
+        border-radius: 2.5px;
+        z-index: 1;
+      }
+    }
   }
 
   &::v-deep {

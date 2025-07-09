@@ -17,6 +17,12 @@ import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue'
 import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
 import PopulationPassengerFlowSimpleAnalysis from '@/views/Map/Report/PopulationPassengerFlowSimpleAnalysis.vue';
 import { callTheExternalInterface } from '@/views/Map/ExternalCommunicationProcessing';
+import { handleInitPointLayerChangeGeo } from '@/views/Map/components/utils/MapPointLayerFeatureChangeGeo';
+import {
+  handleInitFillLayerChangeGeo,
+  resetFillLayerChangeGeo,
+  updatedCoordinates
+} from '@/views/Map/components/utils/MapFillLayerFeatureChangeGeo';
 
 const userInfo = basicStore.getUserInfo();
 
@@ -128,6 +134,16 @@ const handleSave = () => {
               projectId: userInfo.swProjectId,
               platuserid: userInfo.swPlatuserid
             });
+
+            if (newPointGeo) {
+              newPointGeo.reset();
+              emit('delSuccess', id.value, layerId.value);
+            }
+
+            if (updatedCoordinates.value) {
+              resetFillLayerChangeGeo();
+              emit('delSuccess', id.value, layerId.value);
+            }
           }
         });
       } else {
@@ -155,7 +171,8 @@ const handleDelete = () => {
           projectId: userInfo.swProjectId,
           platuserid: userInfo.swPlatuserid
         });
-
+        newPointGeo && newPointGeo.reset();
+        resetFillLayerChangeGeo();
         emit('delSuccess', id.value, layerId.value);
         // 触发图层数据删除成功事件，给搜索栏删除对应数据
         busEmit('layerFeaturesItemDel', id.value, layerId.value);
@@ -192,6 +209,36 @@ const handleReport = () => {
   }, 50);
 };
 
+// 变更坐标
+let newPointGeo: any;
+const handleChangeFeatureGeo = () => {
+  if (form.value.layerType === 10) {
+    const start: [number, number] = [form.value.Longitude, form.value.Latitude];
+    newPointGeo = handleInitPointLayerChangeGeo(start);
+
+    watch(
+      () => newPointGeo.value,
+      (val: any) => {
+        form.value.Longitude = val[0];
+        form.value.Latitude = val[1];
+      }
+    );
+  } else if (form.value.layerType === 30) {
+    const center: [number, number] = [
+      form.value.Longitude,
+      form.value.Latitude
+    ];
+    const location = form.value.Location ? JSON.parse(form.value.Location) : [];
+    handleInitFillLayerChangeGeo(location, center);
+    watch(
+      () => updatedCoordinates.value,
+      (val: any) => {
+        form.value.Location = JSON.stringify(val);
+      }
+    );
+  }
+};
+
 onUnmounted(() => {
   watcher();
 });
@@ -222,6 +269,16 @@ export default {
         style="margin-left: auto"
         @click="handleReport"
         >报 告</el-button
+      >
+      <el-button
+        v-if="
+          userInfo.isManageAccount === 1 ||
+          form.CreateUserId === userInfo.userId
+        "
+        size="small"
+        style="margin-left: auto"
+        @click="handleChangeFeatureGeo"
+        >{{ form.layerType === 10 ? '变更坐标' : '变更范围' }}</el-button
       >
     </el-row>
     <!-- 信息表单 -->

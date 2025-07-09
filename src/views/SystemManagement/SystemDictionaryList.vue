@@ -380,6 +380,12 @@ export default {
         <el-form-item label="字典项编码">
           <el-input v-model="editRow.dictCode" placeholder=" " type="number" />
         </el-form-item>
+        <el-form-item v-show="true" label="def1-def4">
+          <el-input v-model="editRow.def1" placeholder=" " />
+          <el-input v-model="editRow.def2" placeholder=" " />
+          <el-input v-model="editRow.def3" placeholder=" " />
+          <el-input v-model="editRow.def4" placeholder=" " />
+        </el-form-item>
         <el-form-item label="排序">
           <el-input v-model="editRow.sortNo" placeholder=" " type="number" />
         </el-form-item>

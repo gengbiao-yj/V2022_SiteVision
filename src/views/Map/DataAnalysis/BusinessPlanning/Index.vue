@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { generateColorBand } from '@/utils';
 import {
   dataTypeByTypeID,
   getConfigIndicatorListByBusiness,
@@ -39,8 +40,8 @@ const filterForm = ref({
   businessData: '', // 商圈数据 461
   id: '', // 指标id
   districtCenter: [], // 区县中心点
-  classification: '', // 分级方式
-  number: 6, //  分级段落数量
+  classification: '464001', // 分级方式
+  number: 4, //  分级段落数量
   ribbon: '', // 色带基础色
   borderStyle: 'solid', // 边框样式
   borderWidth: '1', // 边框粗细
@@ -206,8 +207,8 @@ const handleResetFilter = () => {
     businessData: '', // 商圈数据 461
     id: '', // 指标id
     districtCenter: [],
-    classification: '', // 分级方式
-    number: 6, //  分级段落数量
+    classification: '464001', // 分级方式
+    number: 4, //  分级段落数量
     ribbon: '', // 色带基础色
     borderStyle: 'solid', // 边框样式
     borderWidth: '1',
@@ -268,16 +269,22 @@ const handleCreateLayer = (data: any) => {
     type: 'FeatureCollection',
     features: []
   };
+  const _color = selectedRibbon.value[0];
+  let colors = generateColorBand(_color.def1, filterForm.value.number, {
+    hueRange: _color.def2,
+    satChange: _color.def3,
+    lumChange: _color.def4,
+    alphaRange: [
+      // 1 / filterForm.value.number <= 0.2 ? 0.5 : 1 / filterForm.value.number,
+      0.3, 1
+    ]
+  });
+  colors = colors.reverse();
   _data.features = data.map((e: any, i) => {
     const _geom = JSON.parse(e.Geom);
     e.center = calculateCenter(_geom[0]);
     delete e.Geom;
-    e.color = filterForm.value.ribbon.replace(
-      ')',
-      `, ${
-        (1 / filterForm.value.number) * (filterForm.value.number - e.level + 1)
-      })`
-    );
+    e.color = colors[e.level - 1];
     e.ranking = i + 1 > parseInt(filterForm.value.ranking) ? 0 : i + 1;
     return {
       type: 'Feature',
@@ -292,6 +299,7 @@ const handleCreateLayer = (data: any) => {
     type: 'geojson',
     data: _data
   });
+  const _borderWidth = parseInt(filterForm.value.borderWidth) || 0;
   map.value.addLayer(
     {
       id: fillLayerId,
@@ -299,7 +307,7 @@ const handleCreateLayer = (data: any) => {
       source: sourceId,
       paint: {
         'fill-color': ['get', 'color'],
-        'fill-outline-color': 'rgb(26,12,45)'
+        'fill-outline-color': _borderWidth >= 1 ? 'rgb(0,0,0)' : 'rgba(0,0,0,0)'
       },
       minzoom: 10,
       maxzoom: 18
@@ -343,8 +351,8 @@ const handleCreateLayer = (data: any) => {
       type: 'line',
       source: sourceId,
       paint: {
-        'line-color': 'rgb(26,12,45)',
-        'line-width': parseInt(filterForm.value.borderWidth) || 1,
+        'line-color': _borderWidth >= 1 ? 'rgb(0,0,0)' : 'rgba(0,0,0,0)',
+        'line-width': _borderWidth,
         'line-dasharray': _borderStyle
       },
       minzoom: 10,
@@ -373,7 +381,7 @@ const handleBorderStyleClick = () => {
 const handleRibbonChange = (e: any) => {
   filterForm.value.ribbon = e.def1;
   ribbonSelectRef.value?.blur();
-  selectedRibbon.value = [{ def1: e.def1 }];
+  selectedRibbon.value = [e];
 };
 
 // 样式设置-触发色带选择框
@@ -475,15 +483,6 @@ export default {
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item label="数据范围">
-                <el-switch
-                  v-model="filterForm.isGlobalIndicator"
-                  :active-value="1"
-                  :inactive-value="2"
-                  active-text="全国指标"
-                  inactive-text="区域指标"
-                />
-              </el-form-item>
               <el-form-item label="分析区域" prop="districtCode">
                 <el-select
                   ref="districtRef"
@@ -494,6 +493,15 @@ export default {
                     <sv-area-tree @selected="handleAreaSelected" />
                   </template>
                 </el-select>
+              </el-form-item>
+              <el-form-item label="数据范围">
+                <el-switch
+                  v-model="filterForm.isGlobalIndicator"
+                  :active-value="1"
+                  :inactive-value="2"
+                  active-text="全国指标"
+                  inactive-text="区域指标"
+                />
               </el-form-item>
             </div>
             <!-- 过滤设置 -->
@@ -568,6 +576,7 @@ export default {
                   v-model="filterForm.ribbon"
                   style="width: 100%"
                   clearable
+                  @clear="selectedRibbon = []"
                 >
                   <template #empty>
                     <Ribbon
