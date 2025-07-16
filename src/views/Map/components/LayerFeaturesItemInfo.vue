@@ -81,6 +81,9 @@ const handleGetPointInfo = async () => {
   if (code === 200) {
     config.value = data.config.filter((e: any) => e.isShow === 1);
     form.value = data.data;
+    form.value._Longitude = data.data.Longitude;
+    form.value._Latitude = data.data.Latitude;
+    form.value._Location = data.data.Location;
     config.value.forEach((e: any) => {
       if (e.isRequired === 1) {
         rules.value[e.joinColName] = [
@@ -155,6 +158,18 @@ const handleSave = () => {
         return false;
       }
     });
+};
+
+const resetGeo = () => {
+  if (newPointGeo) {
+    newPointGeo.reset();
+  }
+  if (updatedCoordinates.value) {
+    resetFillLayerChangeGeo();
+  }
+  form.value.Longitude = form.value._Longitude;
+  form.value.Latitude = form.value._Latitude;
+  form.value.Location = form.value._Location;
 };
 
 // 删除信息
@@ -277,7 +292,7 @@ export default {
         @click="handleDelete"
         >删 除</el-button
       >
-      <!--      && form.isReport === 1-->
+      <!--      && form.isReport === 1  -->
       <el-button
         v-if="isReport === 1"
         size="small"
@@ -285,16 +300,20 @@ export default {
         @click="handleReport"
         >报 告</el-button
       >
-      <el-button
+      <el-button-group
         v-if="
           userInfo.isManageAccount === 1 ||
           form.CreateUserId === userInfo.userId
         "
-        size="small"
         style="margin-left: auto"
-        @click="handleChangeFeatureGeo"
-        >{{ form.layerType === 10 ? '变更坐标' : '变更范围' }}</el-button
       >
+        <el-button size="small" @click.stop="handleChangeFeatureGeo">{{
+          form.layerType === 10 ? '变更坐标' : '变更范围'
+        }}</el-button>
+        <el-button size="small" type="warning" @click.stop="resetGeo"
+          >重置</el-button
+        >
+      </el-button-group>
     </el-row>
     <!-- 信息表单 -->
     <div class="collapse-container">
