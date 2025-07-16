@@ -42,7 +42,7 @@ const filterForm = ref({
   districtCenter: [], // 区县中心点
   classification: '464001', // 分级方式
   number: 4, //  分级段落数量
-  ribbon: '', // 色带基础色
+  ribbon: 'rgb(255,80,80)', // 色带基础色
   borderStyle: 'solid', // 边框样式
   borderWidth: '1', // 边框粗细
   ranking: 10, // 排名数量（默认展示前十）
@@ -70,7 +70,14 @@ const DASH_PATTERNS = [
   { label: '虚线', value: [5, 3], code: 'dashed' },
   { label: '点划线', value: [5, 3, 1, 3], code: 'dashDot' }
 ];
-const selectedRibbon = ref<any[]>([]);
+const selectedRibbon = ref<any[]>([
+  {
+    def1: 'rgb(255,80,80)',
+    def2: '65',
+    def3: '0.35',
+    def4: '0.25'
+  }
+]);
 const calculationResult = ref<any[]>([]); // 计算结果
 const resultVisible = ref(false);
 const filterFormRef = ref<FormInstance>();
@@ -209,7 +216,7 @@ const handleResetFilter = () => {
     districtCenter: [],
     classification: '464001', // 分级方式
     number: 4, //  分级段落数量
-    ribbon: '', // 色带基础色
+    ribbon: 'rgb(255,80,80)', // 色带基础色
     borderStyle: 'solid', // 边框样式
     borderWidth: '1',
     ranking: 10, // 排名数量（默认展示前十）

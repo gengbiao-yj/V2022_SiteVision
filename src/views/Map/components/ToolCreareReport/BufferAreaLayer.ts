@@ -14,7 +14,7 @@ import type { Position } from 'geojson';
 import { Marker, MarkerOptions } from 'mapbox-gl';
 import type { Feature, GeoJsonProperties, Polygon } from 'geojson';
 
-export const bufferAreaRadius = ref<number>(100); // 缓冲区半径
+export const bufferAreaRadius = ref<number>(500); // 缓冲区半径
 export const bufferAreaMin = ref<number>(100); // 半径最小值
 export const bufferAreaMax = ref<number>(5000); // 半径最大值
 export const bufferAreaMarks = ref({
