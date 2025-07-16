@@ -6,7 +6,8 @@ import {
   dataTypeByTypeID,
   saveCustomerInfo,
   settingCustomerDuration,
-  disableOrEnableCustomer
+  disableOrEnableCustomer,
+  getCategoryListByCode
 } from '@/apis/user';
 import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
 import { ElMessage, type FormRules } from 'element-plus';
@@ -128,14 +129,14 @@ const checkedTableColumn = reactive({
       width: '120',
       prop: 'statusName'
     },
-    {
-      id: 6,
-      label: '关注POI',
-      fixed: false,
-      minWidth: '',
-      width: '160',
-      prop: 'poiName'
-    },
+    // {
+    //   id: 6,
+    //   label: '关注POI',
+    //   fixed: false,
+    //   minWidth: '',
+    //   width: '160',
+    //   prop: 'poiName'
+    // },
     {
       id: 7,
       label: '开通时间',
@@ -194,6 +195,7 @@ const handleEdit = (row: any) => {
     : [];
   isEdit.value = true;
   editDialog.value = true;
+  handleGetBrandList();
 };
 const endData = ref('');
 const optionDialog = ref(false);
@@ -287,20 +289,30 @@ const handleDisabled = (row: any) => {
   });
 };
 
-onBeforeMount(() => {
-  // 数据查询
-  searchTableData();
-  getBrandList().then(e => {
+// 由行业获取竞品
+const handleGetBrandList = () => {
+  getBrandList({
+    industryCode: editRow.value.busCode
+  }).then(e => {
     if (e.code === 200) {
       brandList.value = e.data;
     }
   });
+};
+
+onBeforeMount(() => {
+  // 数据查询
+  searchTableData();
   dataTypeByTypeID({
-    typeID: '99,446' // 行业、状态
+    typeID: '446' // 行业、状态
   }).then(res => {
     if (res.code === 200) {
-      busCodeList.value = res.data['99'];
-      statusList.value = res.data['446'];
+      statusList.value = res.data;
+    }
+  });
+  getCategoryListByCode().then(res => {
+    if (res.code === 200) {
+      busCodeList.value = res.data;
     }
   });
 });
@@ -532,12 +544,13 @@ export default {
                 :disabled="editRow.id > 0"
                 style="width: 100%"
                 clearable
+                @change="handleGetBrandList"
               >
                 <el-option
                   v-for="(e, i) in busCodeList"
                   :key="i"
-                  :label="e.typeName"
-                  :value="e.dictCode"
+                  :label="e.name"
+                  :value="e.code"
                 />
               </el-select>
             </el-form-item>
@@ -560,11 +573,11 @@ export default {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item label="关注POI" prop="poiCode">
-              <el-input v-model="editRow.poiCode" placeholder=" " />
-            </el-form-item>
-          </el-col>
+          <!--          <el-col :span="8">-->
+          <!--            <el-form-item label="关注POI" prop="poiCode">-->
+          <!--              <el-input v-model="editRow.poiCode" placeholder=" " />-->
+          <!--            </el-form-item>-->
+          <!--          </el-col>-->
           <el-col :span="8">
             <el-form-item label="状态" prop="status">
               <el-select

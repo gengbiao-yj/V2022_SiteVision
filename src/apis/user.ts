@@ -161,6 +161,14 @@ function dataTypeByTypeID(Data: { typeID: number | string }) {
   });
 }
 
+// 获取行业下拉项
+function getCategoryListByCode() {
+  return http.request<ResponseResult<Array<any>>>({
+    url: '/SitesVision-mapdata/dictionary/getCategoryListByCode',
+    method: 'post'
+  });
+}
+
 // 查询图例筛选数据
 function getLegendList(Data: { cusNo: string; userId?: number }) {
   return http.request<ResponseResult<any>>({
@@ -1184,5 +1192,6 @@ export {
   saveCusApiInfo,
   delCusApi,
   addUserOperate,
-  getUserOperateList
+  getUserOperateList,
+  getCategoryListByCode
 };

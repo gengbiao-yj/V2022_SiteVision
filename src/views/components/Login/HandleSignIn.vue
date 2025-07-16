@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addUser, dataTypeByTypeID } from '@/apis/user';
+import { addUser, getCategoryListByCode } from '@/apis/user';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import MD5 from 'js-md5';
@@ -115,9 +115,7 @@ const loginBtnClick = () => {
 };
 
 const handleGetProfession = async () => {
-  const { data, code, message } = await dataTypeByTypeID({
-    typeID: 99
-  });
+  const { data, code, message } = await getCategoryListByCode();
   if (code === 200) {
     professionOptions.value = data;
   } else {
@@ -215,9 +213,9 @@ export default {
         >
           <el-option
             v-for="item in professionOptions"
-            :key="item.dictCode"
-            :label="item.typeName"
-            :value="item.dictCode"
+            :key="item.code"
+            :label="item.name"
+            :value="item.code"
           >
           </el-option>
         </el-select>

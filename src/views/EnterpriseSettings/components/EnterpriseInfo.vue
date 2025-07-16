@@ -1,7 +1,7 @@
 <!-- name: 企业信息 -->
 <script setup lang="ts">
 import {
-  dataTypeByTypeID,
+  getCategoryListByCode,
   getBrandList,
   getCustInfo,
   saveCustomerInfo
@@ -33,17 +33,23 @@ const handleGetInfo = async () => {
     info.value.cusBrand = data.cusBrandList ? data.cusBrandList.split(',') : [];
   }
 };
-handleGetInfo();
-getBrandList().then(e => {
-  if (e.code === 200) {
-    brandList.value = e.data;
-  }
+
+const handleGetBrandList = () => {
+  getBrandList({
+    industryCode: info.value.busCode
+  }).then(e => {
+    if (e.code === 200) {
+      brandList.value = e.data;
+    }
+  });
+};
+
+handleGetInfo().then(() => {
+  handleGetBrandList();
 });
-dataTypeByTypeID({
-  typeID: '99,446' // 行业、状态
-}).then(res => {
+getCategoryListByCode().then(res => {
   if (res.code === 200) {
-    busCodeList.value = res.data['99'];
+    busCodeList.value = res.data;
   }
 });
 
@@ -85,18 +91,19 @@ export default {
         </el-form-item>
         <el-form-item label="行业：">
           <el-select
-            v-model="info.busCodeName"
+            v-model="info.busCode"
             :disabled="userInfo.isManageAccount !== 1"
             clearable
             filterable
             style="margin-left: auto; width: 300px"
             size="small"
+            @change="handleGetBrandList"
           >
             <el-option
               v-for="(e, i) in busCodeList"
               :key="i"
-              :label="e.typeName"
-              :value="e.dictCode"
+              :label="e.name"
+              :value="e.code"
             />
           </el-select>
         </el-form-item>
