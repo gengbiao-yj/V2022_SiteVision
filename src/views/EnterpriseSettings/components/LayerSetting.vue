@@ -1,21 +1,20 @@
 <!-- 图层设置 -->
 <script setup lang="ts">
 import {
-  getLayersList,
+  dataTypeByTypeID,
+  delLayersInfo,
   getGroupList,
+  getLayersList,
   getSystemLayerData,
   saveLayersBasicInfo,
-  delLayersInfo,
-  dataTypeByTypeID,
   setGroupLayerSort
 } from '@/apis/user';
 import { basicStore } from '@/pinia';
-import type { UploadProps } from 'element-plus';
+import type { FormInstance, UploadProps } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import AddGroup from '@/views/EnterpriseSettings/components/AddGroup.vue';
 import EditLayerFields from '@/views/EnterpriseSettings/components/EditLayerFields.vue';
-import type { FormInstance } from 'element-plus';
-import { ElMessageBox, ElMessage } from 'element-plus';
 import * as vuedraggable from 'vuedraggable';
 import layerInfoInitKeyValue from './LayerInfoInitKeyValue.json';
 import { logOperation } from '@/utils';
@@ -26,6 +25,7 @@ const fileUrl = `${baseURLArr[0]}.cn/`;
 const layerSetRootRef = ref<HTMLElement>();
 const userInfo = basicStore.getUserInfo();
 const layerType = ref<10 | 20 | 30 | ''>(''); // 图层类型切换
+const dataType = ref<10 | 20 | ''>(''); // 数据类型切换
 const layerGroup = ref<any[]>([]); // 图层列表-卡片用
 const layerGroupTable = ref<any[]>([]); // 图层列表-table用
 const linkPolygonLayer = ref<any[]>([]); // 关联面图层
@@ -77,15 +77,48 @@ layerEditRuleProps.forEach(e => {
     }
   ];
 });
-// 根据图层类型获取图层列表
-const handleGetLayerList = async () => {
-  const { code, data } = await getLayersList({
-    layerType: layerType.value,
-    cusNo: userInfo.cusNo
-  });
-  if (code === 200) {
-    layerGroup.value = data;
-    layerGroupTable.value = data
+
+const _layerGroupTable = computed(() => {
+  if (dataType.value === 10) {
+    return layerGroupTable.value
+      .map((e: any) => {
+        const _layerList = e.layerList.filter(
+          (a: any) => a.isSystemLayer !== 1
+        );
+        _layerList.forEach((layer: any, i: number) => {
+          layer.groupName = e.groupName;
+          if (i === 0) {
+            layer.rowspan = _layerList.length;
+            layer.colspan = 1;
+          } else {
+            layer.rowspan = 0;
+            layer.colspan = 0;
+          }
+        });
+        return _layerList;
+      })
+      .flat();
+  } else if (dataType.value === 20) {
+    return layerGroupTable.value
+      .map((e: any) => {
+        const _layerList = e.layerList.filter(
+          (a: any) => a.isSystemLayer === 1
+        );
+        _layerList.forEach((layer: any, i: number) => {
+          layer.groupName = e.groupName;
+          if (i === 0) {
+            layer.rowspan = _layerList.length;
+            layer.colspan = 1;
+          } else {
+            layer.rowspan = 0;
+            layer.colspan = 0;
+          }
+        });
+        return _layerList;
+      })
+      .flat();
+  } else {
+    return layerGroupTable.value
       .map((e: any) => {
         e.layerList.forEach((layer: any, i: number) => {
           layer.groupName = e.groupName;
@@ -100,6 +133,37 @@ const handleGetLayerList = async () => {
         return e.layerList;
       })
       .flat();
+  }
+});
+
+const _layerGroup = computed(() => {
+  if (dataType.value === 10) {
+    return layerGroup.value.map((e: any) => {
+      const _layerList = e.layerList.filter((a: any) => a.isSystemLayer !== 1);
+      return { ...e, layerList: _layerList };
+    });
+  } else if (dataType.value === 20) {
+    return layerGroup.value.map((e: any) => {
+      const _layerList = e.layerList.filter((a: any) => a.isSystemLayer === 1);
+      return { ...e, layerList: _layerList };
+    });
+  } else {
+    return layerGroup.value;
+  }
+});
+
+// 根据图层类型获取图层列表
+const handleGetLayerList = async () => {
+  const { code, data } = await getLayersList({
+    layerType: layerType.value,
+    cusNo: userInfo.cusNo
+  });
+  if (code === 200) {
+    layerGroup.value = data.filter(
+      (e: any) => Array.isArray(e.layerList) && e.layerList.length > 0
+    );
+    layerGroup.value = JSON.parse(JSON.stringify(layerGroup.value));
+    layerGroupTable.value = JSON.parse(JSON.stringify(data));
     if (!layerType.value) {
       linkPolygonLayer.value = [];
       data.map((group: any) => {
@@ -526,16 +590,8 @@ export default {
       :closable="false"
     />
     <el-row class="type-change-row">
-      <label style="width: 120px; line-height: 32px">图层类型：</label>
-      <el-radio-group v-model="layerType" @change="handleGetLayerList">
-        <el-radio label="">全部</el-radio>
-        <el-radio :label="10">点</el-radio>
-        <el-radio :label="20">线</el-radio>
-        <el-radio :label="30">面</el-radio>
-        <el-radio :label="40">热力图</el-radio>
-      </el-radio-group>
       <el-button
-        class="mg-t-5 mg-l-25"
+        class="mg-t-5"
         plain
         icon="Plus"
         size="small"
@@ -574,14 +630,34 @@ export default {
         ></div>
       </div>
     </el-row>
-    <el-divider />
+    <el-row class="type-change-row">
+      <el-col :span="12">
+        <label style="width: 120px; line-height: 32px">图层类型：</label>
+        <el-radio-group v-model="layerType" @change="handleGetLayerList">
+          <el-radio label="">全部</el-radio>
+          <el-radio :label="10">点</el-radio>
+          <el-radio :label="20">线</el-radio>
+          <el-radio :label="30">面</el-radio>
+          <el-radio :label="40">热力图</el-radio>
+        </el-radio-group>
+      </el-col>
+      <el-col :span="12">
+        <label style="width: 120px; line-height: 32px">数据类型：</label>
+        <el-radio-group v-model="dataType">
+          <el-radio label="">全部</el-radio>
+          <el-radio :label="10">自有图层</el-radio>
+          <el-radio :label="20">系统图层</el-radio>
+        </el-radio-group>
+      </el-col>
+    </el-row>
+    <el-divider style="margin: 10px 0 0" />
     <!-- 卡片列表 -->
     <div
       v-show="!showModel"
       class="layer-display-container"
       :style="{ height: layerDisplayContainerH + 'px' }"
     >
-      <div v-for="(a, j) in layerGroup" :key="j" class="layer-group-container">
+      <div v-for="(a, j) in _layerGroup" :key="j" class="layer-group-container">
         <h3>{{ a.groupName }}</h3>
         <vuedraggable
           v-bind="dragOptions"
@@ -677,7 +753,7 @@ export default {
     <!-- table -->
     <el-table
       v-if="showModel"
-      :data="layerGroupTable"
+      :data="_layerGroupTable"
       border
       :height="layerDisplayContainerH"
       :span-method="handleLayerGroupTableSpan"

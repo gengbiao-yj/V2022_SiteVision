@@ -3,6 +3,9 @@ import { ElMessage } from 'element-plus';
 import { storage } from '@/utils/index';
 import md5 from 'js-md5';
 import qs from 'qs';
+import router from '@/router';
+
+const filterPath = ['/login', '/embedded'];
 
 export default class Axios {
   private instance; // 实例
@@ -36,10 +39,13 @@ export default class Axios {
     this.instance.interceptors.request.use(
       (config: AxiosRequestConfig) => {
         const { value, status } = storage.getLocal('userInfo');
+        const _fullPath = router.currentRoute.value.fullPath;
         if (status === 1) {
           config.headers!.token = value.token;
           config.headers!.timestamp = value.timestamp;
           config.headers!.time = new Date().getTime();
+        } else if (!filterPath.includes(_fullPath)) {
+          router.push('/login');
         }
         // url 参数加密
         const fullPath = window.location.hash.slice(1).toLowerCase();

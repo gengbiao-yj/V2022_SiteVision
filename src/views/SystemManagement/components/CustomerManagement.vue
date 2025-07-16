@@ -101,7 +101,7 @@ const checkedTableColumn = reactive({
       label: '客户编码',
       fixed: 'left',
       minWidth: '',
-      width: '140',
+      width: '220',
       prop: 'cusNo'
     },
     {
@@ -133,7 +133,7 @@ const checkedTableColumn = reactive({
       label: '关注POI',
       fixed: false,
       minWidth: '',
-      width: '140',
+      width: '160',
       prop: 'poiName'
     },
     {

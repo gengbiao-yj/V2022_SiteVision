@@ -7,6 +7,7 @@ import EnterpriseSet from '@/views/EnterpriseSettings/components/EnterpriseSet.v
 import IndicatorConfig from '@/views/EnterpriseSettings/components/IndicatorConfig.vue';
 import DisplayMode from '@/views/EnterpriseSettings/components/DisplayMode.vue';
 import ExternallyHttpRequest from '@/views/EnterpriseSettings/components/ExternallyHttpRequest.vue';
+import LogList from '@/views/EnterpriseSettings/components/LogList.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -33,7 +34,8 @@ const isComponent = [
   LayerSetting,
   IndicatorConfig,
   DisplayMode,
-  ExternallyHttpRequest
+  ExternallyHttpRequest,
+  LogList
 ];
 </script>
 <script lang="ts">
@@ -95,6 +97,12 @@ export default {
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 6 }">{{
               $t(`enterpriseSet.externallyHttpRequest`)
+            }}</span>
+          </li>
+          <li @click="asideMenuChange(7)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 7 }">{{
+              $t(`enterpriseSet.logList`)
             }}</span>
           </li>
           <li ref="tag"></li>

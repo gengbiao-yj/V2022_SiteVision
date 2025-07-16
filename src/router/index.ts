@@ -35,7 +35,7 @@ NProgress.configure({
 
 const routes: Array<RouteRecordRaw> = [...utilsRoutes, ...businessRoutes];
 
-const router = createRouter({
+export const router = createRouter({
   history: createWebHashHistory(process.env.BASE_URL),
   routes
 });

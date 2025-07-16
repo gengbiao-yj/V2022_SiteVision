@@ -20,6 +20,7 @@ declare interface UserLogin {
   positionID: number; // 职务ID
   token: string;
   userId: number; // 用户ID
+  isAdmin: number; // 用户ID
   userName: string;
   cusNo: string;
   loginName: string; // 姓名

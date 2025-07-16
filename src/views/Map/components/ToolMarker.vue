@@ -522,6 +522,7 @@ const handleMPSuccess = (data: any) => {
             Latitude: data.Latitude,
             Longitude: data.Longitude,
             Creator: data.Creator,
+            CreateUserId: userInfo.userId,
             Location: JSON.stringify(item.geometry.coordinates),
             associationId: data.ID,
             layerId: item.properties.layerId,

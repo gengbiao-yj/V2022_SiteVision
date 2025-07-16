@@ -1057,9 +1057,27 @@ function addUserOperate(Data: {
   operateType: string;
   pageCode: string;
   pageName: string;
+  cusNo: string;
 }) {
   return http.request<ResponseResult<any>>({
     url: '/SitesVision-system/user/addUserOperate',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 获取用户工具栏展示模式列表
+function getUserOperateList(Data: {
+  cusNo: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+  isAdmin: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-system/user/getUserOperateList',
     method: 'post',
     data: Data
   });
@@ -1165,5 +1183,6 @@ export {
   getCusApiList,
   saveCusApiInfo,
   delCusApi,
-  addUserOperate
+  addUserOperate,
+  getUserOperateList
 };

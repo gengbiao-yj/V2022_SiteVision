@@ -59,6 +59,7 @@ export default {
     builtInLayer: '内置图层',
     indicatorConfig: '指标配置',
     externallyHttpRequest: '对外接口',
+    logList: '日志列表',
     displayMode: '模式配置'
   },
   // 路由元信息 title 字段对应语言

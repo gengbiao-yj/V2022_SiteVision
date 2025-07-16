@@ -134,6 +134,7 @@ export function setupGlobalDirective(app: App) {
           const logData = {
             userId: userInfo?.userId,
             userName: userInfo?.userName,
+            cusNo: userInfo?.cusNo,
             operateType: typeof type === 'function' ? type() : type,
             pageCode,
             pageName,

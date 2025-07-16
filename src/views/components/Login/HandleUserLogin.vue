@@ -93,6 +93,7 @@ export default {
           prefix-icon="User"
           size="large"
           clearable
+          @keydown.enter="loginBtnClick"
         />
       </el-form-item>
       <el-form-item label=" " prop="passWord">
@@ -104,6 +105,7 @@ export default {
           type="password"
           show-password
           clearable
+          @keydown.enter="loginBtnClick"
         />
       </el-form-item>
     </el-form>

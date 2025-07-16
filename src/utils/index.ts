@@ -383,6 +383,7 @@ const logOperation = (
   const logData: any = {
     userId: userInfo?.userId,
     userName: userInfo?.userName,
+    cusNo: userInfo?.cusNo,
     operateType,
     pageCode,
     pageName,
