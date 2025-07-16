@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import SvDrawer from '@comps/PublicGlobal/SvDrawer.vue';
-import SvSegmented from '@/views/Map/UrbanInsight/components/SvSegmented.vue';
+import SvSegmented from './SvSegmented.vue';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
-import BrandFilter from '@/views/Map/UrbanInsight/components/BrandFilter.vue';
+import BrandFilter from './BrandFilter.vue';
 
 const props = defineProps({
   visible: {

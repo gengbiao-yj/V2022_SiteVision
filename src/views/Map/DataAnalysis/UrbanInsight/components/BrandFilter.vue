@@ -1,6 +1,10 @@
 <!-- 系统设置- 客户管理 -->
 <script lang="ts" setup>
-import { dataTypeByTypeID, getBrandList } from '@/apis/user';
+import {
+  getAllCategory,
+  getBrandList,
+  getCategoryListByCode
+} from '@/apis/user';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
@@ -108,13 +112,12 @@ const checkedTableColumn = reactive({
 });
 const stripe = ref(false);
 
-const handleChangeBuscode = (code: string) => {
-  industryCode.value = code;
+const handleChangeBuscode = () => {
+  categoryCode.value = '';
   searchTableData();
 };
 
-const handleChangeBusType = (code: string) => {
-  categoryCode.value = code;
+const handleChangeBusType = () => {
   searchTableData();
 };
 
@@ -128,12 +131,14 @@ const handleConfirmCheck = () => {
 onBeforeMount(() => {
   // 数据查询
   searchTableData();
-  dataTypeByTypeID({
-    typeID: '99,454' // 行业、行业类别
-  }).then(res => {
+  getAllCategory().then(res => {
     if (res.code === 200) {
-      busCodeList.value = res.data['99'];
-      busTypeList.value = res.data['454'];
+      busTypeList.value = res.data.two;
+    }
+  });
+  getCategoryListByCode().then(res => {
+    if (res.code === 200) {
+      busCodeList.value = res.data;
     }
   });
 });
@@ -175,11 +180,12 @@ export default {
         </svg>
         <span>{{ location ? location : '全国' }}</span>
       </div>
-      <el-button>门店总数排行</el-button>
+      <el-button size="small">门店总数排行</el-button>
       <el-input
         placeholder=""
         prefix-icon="Search"
         style="width: 320px; margin-left: auto"
+        size="small"
         @keydown.enter="searchTable"
       >
         <template #suffix>
@@ -199,40 +205,42 @@ export default {
       <div class="filter-label">
         <span>行业</span>
       </div>
-      <el-button
+      <el-select
+        v-model="industryCode"
+        clearable
+        filterable
+        style="width: 320px"
         size="small"
-        :type="!industryCode ? 'primary' : ''"
-        @click="handleChangeBuscode('')"
-        >全部</el-button
+        @change="handleChangeBuscode"
       >
-      <el-button
-        v-for="(e, i) in busCodeList"
-        :key="i"
-        size="small"
-        :type="industryCode === e.dictCode ? 'primary' : ''"
-        @click="handleChangeBuscode(e.dictCode)"
-        >{{ e.typeName }}</el-button
-      >
-    </div>
-    <div class="filter-row">
-      <div class="filter-label">
+        <el-option label="全部" :value="''" />
+        <el-option
+          v-for="(e, i) in busCodeList"
+          :key="i"
+          :label="e.name"
+          :value="e.code"
+        />
+      </el-select>
+      <div class="filter-label" style="margin-left: 20px">
         <span>类别</span>
       </div>
-      <el-button
+      <el-select
+        v-model="categoryCode"
+        clearable
+        filterable
+        style="width: 320px"
         size="small"
-        :type="!categoryCode ? 'primary' : ''"
-        @click="handleChangeBusType('')"
-        >全部</el-button
+        @change="handleChangeBusType"
       >
-      <el-button
-        v-for="(e, i) in busTypeList"
-        v-show="!industryCode || industryCode === e.parentDictCode"
-        :key="i"
-        size="small"
-        :type="categoryCode === e.dictCode ? 'primary' : ''"
-        @click="handleChangeBusType(e.dictCode)"
-        >{{ e.typeName }}</el-button
-      >
+        <el-option label="全部" :value="''" />
+        <el-option
+          v-for="(e, i) in busTypeList"
+          v-show="!industryCode || industryCode === e.parentCode"
+          :key="i"
+          :label="e.name"
+          :value="e.code"
+        />
+      </el-select>
     </div>
     <div
       v-loading="loading"
@@ -334,6 +342,8 @@ export default {
   justify-content: flex-start;
   align-items: center;
   margin-bottom: 10px;
+  width: 100%;
+  overflow-x: auto;
 
   .filter-label {
     display: flex;

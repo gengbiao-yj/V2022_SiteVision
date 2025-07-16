@@ -3,7 +3,7 @@ import mapboxgl, { MapMouseEvent, Marker, Popup } from 'mapbox-gl';
 import axios from 'axios';
 import { getBrandCount } from '@/apis/user';
 import echarts from '@/plugin/Echarts';
-import BrandComparisonAnalysis from '@/views/Map/UrbanInsight/components/BrandComparisonAnalysis.vue';
+import BrandComparisonAnalysis from './components/BrandComparisonAnalysis.vue';
 import { map, MapFlyTo } from '@/views/Map/utils';
 
 const drawerVisible = ref(false);
@@ -285,7 +285,9 @@ defineExpose({
       checkBrandList.value = [];
       location.value = '';
       provinceCode.value = 0;
-      brandComparisonAnalysisRef.value?.brandListReset();
+      brandComparisonAnalysisRef.value &&
+        brandComparisonAnalysisRef.value.brandListReset &&
+        brandComparisonAnalysisRef.value.brandListReset();
     }
   }
 });

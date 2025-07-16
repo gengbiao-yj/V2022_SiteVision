@@ -108,36 +108,6 @@ const routes = [
           requireAuth: true
         }
       },
-      {
-        path: 'DataAnalysis',
-        name: 'DataAnalysis',
-        component: () => import('@/views/Map/DataAnalysis.vue'),
-        meta: {
-          title: 'metaTitle.dataAnalysis',
-          requireAuth: true
-        },
-        redirect: '/Main/DataAnalysis/UrbanInsight',
-        children: [
-          {
-            path: 'UrbanInsight',
-            name: 'UrbanInsight',
-            component: () => import('@/views/Map/UrbanInsight/Index.vue'),
-            meta: {
-              title: 'metaTitle.urbanInsight',
-              requireAuth: true
-            }
-          },
-          {
-            path: 'BusinessPlanning',
-            name: 'BusinessPlanning',
-            component: () => import('@/views/Map/BusinessPlanning/Index.vue'),
-            meta: {
-              title: 'metaTitle.businessPlanning',
-              requireAuth: true
-            }
-          }
-        ]
-      },
       /*  地图页面
       ------------------------------------------------ */
       {
