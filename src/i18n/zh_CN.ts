@@ -52,6 +52,7 @@ export default {
   enterpriseSet: {
     enterpriseInfo: '企业信息',
     dictionary: '数据字典',
+    brandList: '品牌列表',
     dictionaryVal: '字典值',
     editDictionary: '编辑字典',
     addDictionary: '新增字典',
@@ -93,7 +94,8 @@ export default {
     btnDelete: '删除',
     btnEdit: '编辑',
     btnAdd: '添加',
-    btnCancel: '取消'
+    btnCancel: '取消',
+    btnClose: '关闭'
   },
   // 文字提示对应语言
   tooltip: {
@@ -152,6 +154,7 @@ export default {
     searchCriteria: '搜索条件',
     confirmDeleteRow: '是否删除该条数据？',
     confirmDisabledeRow: '是否禁用该条数据？',
+    confirmUpdateBrandStoreList: '是否更新门店列表？',
     deletionCompletion: '删除完成',
     operationCancel: '操作取消',
     warning: '警告！',

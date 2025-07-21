@@ -52,6 +52,7 @@ export default {
   enterpriseSet: {
     enterpriseInfo: 'Enterprise Info',
     dictionary: 'Dictionary',
+    brandList: 'Brand List',
     dictionaryVal: 'Dictionary Values',
     editDictionary: 'Edit Dictionary',
     addDictionary: 'Add Dictionary',
@@ -93,7 +94,8 @@ export default {
     btnDelete: 'Delete',
     btnEdit: 'Edit',
     btnAdd: 'Add',
-    btnCancel: 'Cancel'
+    btnCancel: 'Cancel',
+    btnClose: 'Close'
   },
   // 文字提示对应语言
   tooltip: {
@@ -151,6 +153,7 @@ export default {
     searchCriteria: 'Search Criteria',
     confirmDeleteRow: 'Delete this data?',
     confirmDisabledeRow: 'Disable this data?',
+    confirmUpdateBrandStoreList: 'Update the list of brand stores?',
     deletionCompletion: 'Delete Completion',
     operationCancel: 'Operation Cancel',
     warning: 'warning!',

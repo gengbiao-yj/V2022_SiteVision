@@ -4,6 +4,7 @@ import SysLayerSetting from '@/views/EnterpriseSettings/components/SysLayerSetti
 import CustomerManagement from '@/views/SystemManagement/components/CustomerManagement.vue';
 import AccountManagement from '@/views/SystemManagement/components/AccountManagement.vue';
 import SystemDictionaryList from '@/views/SystemManagement/SystemDictionaryList.vue';
+import BrandList from '@/views/SystemManagement/BrandList.vue';
 import { basicStore } from '@/pinia';
 
 const systemSettings = ref(basicStore.systemParams);
@@ -27,7 +28,8 @@ const isComponent = [
   SysLayerSetting,
   CustomerManagement,
   AccountManagement,
-  SystemDictionaryList
+  SystemDictionaryList,
+  BrandList
 ];
 
 // 客户查看所属账号传参
@@ -77,6 +79,12 @@ export default {
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 3 }">{{
               $t(`enterpriseSet.dictionary`)
+            }}</span>
+          </li>
+          <li @click="asideMenuChange(4)">
+            <SetUp class="svg-16" />
+            <span :class="{ 'primary-color': manageType === 4 }">{{
+              $t(`enterpriseSet.brandList`)
             }}</span>
           </li>
           <li ref="tag"></li>

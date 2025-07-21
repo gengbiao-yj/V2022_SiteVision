@@ -35,6 +35,15 @@ const layerInfoForm = ref<FormInstance>(); // 编辑图层信息表单 ref
 const fillColorList = ref<DictionaryItem[]>([]); // 填充颜色
 const layerCategoryList = ref<DictionaryItem[]>([]); // 图层类别
 const weightTypeList = ref<DictionaryItem[]>([]); // 热图数据源
+const dragOptions = reactive({
+  animation: 600,
+  group: {
+    name: 'description',
+    pull: 'clone',
+    put: true
+  },
+  sort: true
+});
 const borderColorList = ref<DictionaryItem[]>([]); // 填充颜色
 // 遍历生成编辑图层信息表单验证规则
 const layerEditRuleProps = [
@@ -60,7 +69,6 @@ layerEditRuleProps.forEach(e => {
     }
   ];
 });
-
 // 根据图层类型获取图层列表
 const handleGetLayerList = async () => {
   const { code, data } = await getSysLayersList({
@@ -323,7 +331,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
     const max = layerInfo.value.zoomLevelMax || 18;
     layerInfo.value.zoomLevel = [min, max];
   }
-  handleGetSystemLayerData(layerType.value);
+  handleGetSystemLayerData(type === 0 ? layerType.value : item.layerType);
   editDialog.value = true;
   layerInfoForm.value?.clearValidate();
 };
@@ -675,7 +683,11 @@ export default {
             <el-input v-model="layerInfo.layerName" />
           </el-form-item>
           <el-form-item label="选择数据：" prop="dataCode">
-            <el-select v-model="layerInfo.dataCode" style="width: 100%">
+            <el-select
+              v-model="layerInfo.dataCode"
+              filterable
+              style="width: 100%"
+            >
               <el-option
                 v-for="item in sysDataOption"
                 :key="item.dataCode"

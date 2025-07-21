@@ -1099,6 +1099,63 @@ function getUserOperateList(Data: {
   });
 }
 
+// 获取门店品牌列表
+function getBrandInfoList(Data: {
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-mapdata/dictionary/getBrandInfoList',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 保存、编辑门店品牌信息
+function saveBrandInfo(Data: any) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/dictionary/saveBrandInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 删除门店品牌信息
+function delBrandInfo(Data: { brandCode: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/dictionary/delBrandInfo',
+    method: 'post',
+    data: Data
+  });
+}
+
+// 载入门店品牌信息
+function loadBrandDataInfo(Data: { brandCode: number }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/dictionary/loadBrandDataInfo',
+    method: 'post',
+    data: Data
+  });
+}
+// 获取品牌门店列表
+function getBrandStoreList(Data: {
+  brandCode: string;
+  param: string;
+  pageSize: number;
+  pageNum: number;
+}) {
+  return http.request<
+    ResponseResult<{ total: number; data: Array<Dictionary> }>
+  >({
+    url: '/SitesVision-mapdata/dictionary/getBrandStoreList',
+    method: 'post',
+    data: Data
+  });
+}
+
 export {
   login,
   dataArea,
@@ -1202,5 +1259,10 @@ export {
   addUserOperate,
   getUserOperateList,
   getCategoryListByCode,
-  getAllCategory
+  getAllCategory,
+  getBrandInfoList,
+  saveBrandInfo,
+  delBrandInfo,
+  loadBrandDataInfo,
+  getBrandStoreList
 };

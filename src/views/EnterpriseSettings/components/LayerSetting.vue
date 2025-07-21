@@ -369,6 +369,7 @@ const handleEditLayer = (type: 0 | 1, item: any) => {
   }
   handleGetGroupList();
   handleGetSystemLayerData(layerType.value);
+  console.log(layerInfo.value);
   editDialog.value = true;
   layerInfoForm.value?.clearValidate();
 };
@@ -916,6 +917,7 @@ export default {
             <el-select
               v-model="layerInfo.groupId"
               style="width: calc(100% - 90px)"
+              v-show="layerInfo.isReport !== 1"
             >
               <el-option
                 v-for="item in groupListOption"
@@ -925,10 +927,12 @@ export default {
               />
             </el-select>
             <el-button
+              v-show="layerInfo.isReport !== 1"
               style="width: 80px; margin-left: 10px"
               @click="addGroupVisible = true"
               >群组管理</el-button
             >
+            <span v-show="layerInfo.isReport === 1">报告</span>
           </el-form-item>
           <el-form-item label="启用信息编辑弹窗：">
             <el-radio-group v-model="layerInfo.isConfigAttribute">
