@@ -145,17 +145,22 @@ const handleUpdate = (row: Dictionary) => {
     }
   )
     .then(async () => {
+      row.isUpdate = true;
       loadBrandDataInfo({
         brandCode: row.brandCode
-      }).then(res => {
-        if (res.code === 200) {
-          searchTableData();
-          ElMessage({
-            type: 'success',
-            message: $t('others.operationSuccess')
-          });
-        }
-      });
+      })
+        .then(res => {
+          if (res.code === 200) {
+            searchTableData();
+            ElMessage({
+              type: 'success',
+              message: $t('others.operationSuccess')
+            });
+          }
+        })
+        .finally(() => {
+          row.isUpdate = false;
+        });
       // 更新品牌门店信息
     })
     .catch(e => {
@@ -375,6 +380,10 @@ export default {
                 style="color: #008fbe"
                 @click="handleCheckBrandStore(scope.row)"
               >
+                <!-- 旋转动画 -->
+                <el-icon v-show="scope.row.isUpdate">
+                  <Loading class="rotate-icon" />
+                </el-icon>
                 {{ scope.row.count || 0 }}
               </span>
               <span
@@ -549,6 +558,19 @@ export default {
     .table-box {
       margin-top: 0 !important;
     }
+  }
+}
+
+.rotate-icon {
+  animation: rotate 2s linear infinite;
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

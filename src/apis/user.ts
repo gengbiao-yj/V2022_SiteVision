@@ -1155,6 +1155,14 @@ function getBrandStoreList(Data: {
     data: Data
   });
 }
+// 删除品牌门店列表
+function delBrandStoreInfo(Data: { brandCode: string; dataId: string }) {
+  return http.request<ResponseResult<any>>({
+    url: '/SitesVision-mapdata/dictionary/delBrandStoreInfo',
+    method: 'post',
+    data: Data
+  });
+}
 
 export {
   login,
@@ -1264,5 +1272,6 @@ export {
   saveBrandInfo,
   delBrandInfo,
   loadBrandDataInfo,
-  getBrandStoreList
+  getBrandStoreList,
+  delBrandStoreInfo
 };

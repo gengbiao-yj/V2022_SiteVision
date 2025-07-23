@@ -1,8 +1,9 @@
 <!-- 系统设置- 品牌门店列表弹窗 -->
 <script lang="ts" setup>
-import { getBrandStoreList } from '@/apis/user';
+import { getBrandStoreList, delBrandStoreInfo } from '@/apis/user';
 import SvTableBox from '@comps/PublicGlobal/SvTableBox.vue';
 import { useI18n } from 'vue-i18n';
+import { ElMessageBox } from 'element-plus';
 
 const props = defineProps({
   visible: {
@@ -67,6 +68,23 @@ const searchTableData = async () => {
     console.log(error);
   }
 };
+// 删除
+const handleDelete = row => {
+  ElMessageBox.confirm('是否删除此条信息？', $t('others.warning'), {
+    confirmButtonText: $t('others.ok'),
+    cancelButtonText: $t('others.cancel'),
+    type: 'warning'
+  }).then(() => {
+    delBrandStoreInfo({
+      brandCode: props.brandCode,
+      dataId: row.ID
+    }).then(res => {
+      if (res.code === 200) {
+        searchTableData();
+      }
+    });
+  });
+};
 
 // 列表查询
 const searchTable = () => {
@@ -82,7 +100,7 @@ const checkedTableColumn = reactive({
       label: 'ID',
       fixed: false,
       minWidth: '',
-      width: '150',
+      width: '90',
       prop: 'ID'
     },
     {
@@ -98,7 +116,7 @@ const checkedTableColumn = reactive({
       label: '省份',
       fixed: false,
       minWidth: '',
-      width: '200px',
+      width: '140px',
       prop: 'Def12'
     },
     {
@@ -106,7 +124,7 @@ const checkedTableColumn = reactive({
       label: '城市',
       fixed: false,
       minWidth: '',
-      width: '200px',
+      width: '140px',
       prop: 'Def14'
     },
     {
@@ -114,7 +132,7 @@ const checkedTableColumn = reactive({
       label: '区县',
       fixed: false,
       minWidth: '',
-      width: '200px',
+      width: '140px',
       prop: 'Def16'
     },
     {
@@ -122,7 +140,7 @@ const checkedTableColumn = reactive({
       label: '地址',
       fixed: false,
       minWidth: '',
-      width: '320px',
+      width: 'auto',
       prop: 'Address'
     }
   ]
@@ -216,6 +234,16 @@ export default {
               <span>
                 {{ scope.row[item.prop] }}
               </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="100">
+            <template #default="scope">
+              <el-button
+                type="danger"
+                icon="Delete"
+                size="mini"
+                @click="handleDelete(scope.row)"
+              />
             </template>
           </el-table-column>
         </el-table>

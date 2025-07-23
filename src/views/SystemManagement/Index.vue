@@ -25,13 +25,12 @@ const asideMenuChange = (i: number) => {
 
 // 子组件集合
 const isComponent = [
-  SysLayerSetting,
   CustomerManagement,
   AccountManagement,
   SystemDictionaryList,
-  BrandList
+  BrandList,
+  SysLayerSetting
 ];
-
 // 客户查看所属账号传参
 const cusNo = ref('');
 const cusName = ref('');
@@ -60,31 +59,31 @@ export default {
           <li @click="asideMenuChange(0)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 0 }">{{
-              $t(`enterpriseSet.builtInLayer`)
+              $t(`SMS.customerManagement`)
             }}</span>
           </li>
           <li @click="asideMenuChange(1)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 1 }">{{
-              $t(`SMS.customerManagement`)
+              $t(`system.personInfo`)
             }}</span>
           </li>
           <li @click="asideMenuChange(2)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 2 }">{{
-              $t(`system.personInfo`)
+              $t(`enterpriseSet.dictionary`)
             }}</span>
           </li>
           <li @click="asideMenuChange(3)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 3 }">{{
-              $t(`enterpriseSet.dictionary`)
+              $t(`enterpriseSet.brandList`)
             }}</span>
           </li>
           <li @click="asideMenuChange(4)">
             <SetUp class="svg-16" />
             <span :class="{ 'primary-color': manageType === 4 }">{{
-              $t(`enterpriseSet.brandList`)
+              $t(`enterpriseSet.builtInLayer`)
             }}</span>
           </li>
           <li ref="tag"></li>
