@@ -118,7 +118,8 @@ const handleAvatarSuccess: UploadProps['onSuccess'] = (
   joinColName
 ) => {
   if (res.code === 200) {
-    form.value[joinColName] = res.data;
+    if (!form.value[joinColName]) form.value[joinColName] = '';
+    form.value[joinColName] += `,${res.data}`;
   }
 };
 
@@ -263,6 +264,22 @@ const handleChangeFeatureGeo = () => {
   }
 };
 
+// 处理附件多传
+let attachments: string[] = [];
+const handleGetAttachments = (joinColName: string) => {
+  const attachmentsStr = form.value[joinColName];
+  if (!attachmentsStr) return [];
+  else {
+    attachments = attachmentsStr.split(',');
+    return attachments;
+  }
+};
+
+const handleDeleteAttachment = (joinColName: string, index: number) => {
+  attachments.splice(index, 1);
+  form.value[joinColName] = attachments.join(',');
+};
+
 onUnmounted(() => {
   watcher();
 });
@@ -394,29 +411,33 @@ export default {
                       :action="`${baseURL}/SitesVision-system/layer/uploadIcon`"
                       :disabled="e.isReadOnly === 1"
                       :show-file-list="false"
+                      multiple
                       :on-success="
                         (res, uploadFile) =>
                           handleAvatarSuccess(res, uploadFile, e.joinColName)
                       "
                       :before-upload="beforeAvatarUpload"
                     >
-                      <el-image
-                        v-if="form[e.joinColName]"
-                        :src="fileUrl + form[e.joinColName]"
-                        class="avatar"
+                      <div
+                        v-for="(file, i) in handleGetAttachments(e.joinColName)"
+                        :key="i"
                         @click.stop
-                      />
-                      <el-icon
-                        v-if="form[e.joinColName] && e.isReadOnly === 0"
-                        class="delete-icon"
-                        @click.stop="form[e.joinColName] = ''"
-                        ><Delete
-                      /></el-icon>
-                      <el-icon
-                        v-if="!form[e.joinColName] && e.isReadOnly === 0"
-                        class="uploader-icon"
-                        ><Plus
-                      /></el-icon>
+                      >
+                        <el-image
+                          :src="fileUrl + file"
+                          class="avatar"
+                          :preview-src-list="[fileUrl + file]"
+                        />
+                        <el-icon
+                          v-if="e.isReadOnly === 0"
+                          class="delete-icon"
+                          @click.stop="handleDeleteAttachment(e.joinColName, i)"
+                          ><Delete
+                        /></el-icon>
+                      </div>
+                      <div v-if="e.isReadOnly === 0" class="uploader-icon-box">
+                        <el-icon class="uploader-icon"><Plus /></el-icon>
+                      </div>
                     </el-upload>
                     <!-- 文本域 -->
                     <el-input
@@ -516,18 +537,32 @@ export default {
   .icon-uploader {
     &::v-deep {
       .el-upload {
-        width: 100px;
-        height: 100px;
-        border: 1px dashed #3d3d3d;
-        border-radius: 6px;
-        cursor: pointer;
-        position: relative;
-        overflow: hidden;
-        transition: var(--el-transition-duration-fast);
-      }
+        flex-wrap: wrap;
+        justify-content: flex-start !important;
 
-      .el-upload:hover {
-        border-color: var(--el-color-primary);
+        > div {
+          width: 80px;
+          height: 80px;
+          border: 1px dashed #3d3d3d;
+          border-radius: 6px;
+          cursor: pointer;
+          position: relative;
+          overflow: hidden;
+          transition: var(--el-transition-duration-fast);
+          margin-right: 10px;
+          margin-bottom: 10px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+
+          &:hover {
+            border: 2px dashed #409eff;
+          }
+        }
+
+        > div:nth-last-child(2) {
+          margin-right: 0;
+        }
       }
 
       .el-icon.uploader-icon {
