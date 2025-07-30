@@ -305,8 +305,9 @@ export default {
       >
       <div
         v-if="
-          userInfo.isManageAccount === 1 ||
-          form.CreateUserId === userInfo.userId
+          (userInfo.isManageAccount === 1 ||
+            form.CreateUserId === userInfo.userId) &&
+          form.isSystemData === 0
         "
         style="margin-left: auto"
       >
