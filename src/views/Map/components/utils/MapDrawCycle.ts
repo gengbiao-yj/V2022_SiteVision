@@ -111,6 +111,22 @@ export const handleMarkCycle = () => {
       const newFixLinePoints = computeFixedLinePoints(currentPoints);
       radiusLineLayer.value.changeIndexFeature(index, newFixLinePoints);
     }
+
+    const index = radiusLineLayer.value.features.length - 1;
+    const feature = radiusLineLayer.value.features[index];
+    if ('coordinates' in feature.geometry) {
+      window.parent.postMessage(
+        {
+          origin: 'SitesVision',
+          type: 'cycle',
+          coordinates: JSON.parse(
+            JSON.stringify(feature.geometry.coordinates || [])
+          )
+        },
+        '*'
+      );
+    }
+
     // 清空缓存数据
     currentPoints = [];
     preCurrentPoints = [];

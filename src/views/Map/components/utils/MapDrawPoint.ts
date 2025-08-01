@@ -192,6 +192,14 @@ export const handleMarkPoint = () => {
     markers.push(currentEditPoint.value);
     needTogglePopup && marker.togglePopup();
     handleCancleDrawPoint();
+    window.parent.postMessage(
+      {
+        origin: 'SitesVision',
+        type: 'pointer',
+        lngLat: [e.lngLat.lng, e.lngLat.lat]
+      },
+      '*'
+    );
   };
 
   // 右键重置标注

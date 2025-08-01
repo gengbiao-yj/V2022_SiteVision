@@ -200,6 +200,21 @@ export const handleMarkDirections = () => {
       map.value.off('click', mapClick);
       map.value.on('mousemove', measureMoveDirections);
       points.length = 0;
+
+      const index = directionsLineLayer.value.features.length - 1;
+      const feature = directionsLineLayer.value.features[index];
+      if ('coordinates' in feature.geometry) {
+        window.parent.postMessage(
+          {
+            origin: 'SitesVision',
+            type: 'directions',
+            coordinates: JSON.parse(
+              JSON.stringify(feature.geometry.coordinates || [])
+            )
+          },
+          '*'
+        );
+      }
     } catch (e) {
       console.log(e);
       map.value.off('click', mapClick);

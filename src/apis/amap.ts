@@ -17,13 +17,21 @@ const amapIP = async () => {
     //   status: '1',
     //   info: 'OK',
     //   infocode: '10000',
-    //   province: '江苏省',
-    //   city: '南京市',
-    //   adcode: '320100',
+    //   // province: '江苏省',
+    //   // city: '南京市',
+    //   // adcode: '320100',
+    //   // rectangle: '118.4253323,31.80452471;119.050169,32.39401346',
+    //   // centerLngLat: {
+    //   //   lng: 118.73775065,
+    //   //   lat: 32.099269084999996
+    //   // }
+    //   province: '上海市',
+    //   city: '上海市',
+    //   adcode: '310000',
     //   rectangle: '118.4253323,31.80452471;119.050169,32.39401346',
     //   centerLngLat: {
-    //     lng: 118.73775065,
-    //     lat: 32.099269084999996
+    //     lng: 121.472644,
+    //     lat: 31.231706
     //   }
     // };
     return Promise.resolve(data) as Promise<AmapV3IP>;

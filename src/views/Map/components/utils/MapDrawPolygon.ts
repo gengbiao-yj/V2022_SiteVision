@@ -107,6 +107,20 @@ export const handleMarkPolygon = () => {
     tooltip && tooltip.remove();
     getMARes(true);
 
+    const feature = fillLayer.value.features[index];
+    if ('coordinates' in feature.geometry) {
+      window.parent.postMessage(
+        {
+          origin: 'SitesVision',
+          type: 'polygon',
+          coordinates: JSON.parse(
+            JSON.stringify(feature.geometry.coordinates || [])
+          )
+        },
+        '*'
+      );
+    }
+
     points = [] as Position[]; // 本次测量采集点集合
     ppPosition = [] as Position[][]; // 本次测量采集点集合
     map.value.off('click', measureAreaLeftClick);

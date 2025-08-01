@@ -165,7 +165,21 @@ export const handleMarkLine = () => {
       const newFixLinePoints = computeFixedLinePoints(currentPoints);
       fixLine.value.changeIndexFeature(index, newFixLinePoints);
     }
-    // 清空缓存数据
+    const index = fixLine.value.features.length - 1;
+    const feature = fixLine.value.features[index];
+    if ('coordinates' in feature.geometry) {
+      window.parent.postMessage(
+        {
+          origin: 'SitesVision',
+          type: 'line',
+          coordinates: JSON.parse(
+            JSON.stringify(feature.geometry.coordinates || [])
+          )
+        },
+        '*'
+      );
+    }
+    // 清空缓存数据 geometry.coordinates
     currentPoints = [];
     preCurrentPoints = [];
     currentTooltips = [];

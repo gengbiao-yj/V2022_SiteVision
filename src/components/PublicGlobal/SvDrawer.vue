@@ -65,8 +65,8 @@ export default {
   bottom: 0;
   background-color: rgba(255, 255, 255, 0.85);
   z-index: 100;
-  box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, 0.12),
-    0px 8px 20px rgba(0, 0, 0, 0.2);
+  //box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, 0.12),
+  //  0px 8px 20px rgba(0, 0, 0, 0.2);
   padding: 10px;
   border-top-left-radius: 8px;
   border-bottom-left-radius: 8px;
