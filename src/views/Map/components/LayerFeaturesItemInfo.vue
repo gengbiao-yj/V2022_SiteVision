@@ -1,5 +1,6 @@
 <!-- 图层数据信息编辑 -->
 <script setup lang="ts">
+/* eslint-disable */
 import { getPointInfo, savePointInfo, delPointInfo } from '@/apis/user';
 import { BASE_URL, urlKey } from '@/plugin/Axios/config';
 import {
@@ -11,7 +12,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { busEmit } from '@/utils/hooks';
 import { basicStore } from '@/pinia';
-import { logOperation, storage } from '@/utils';
+import { isIframe, logOperation, storage } from '@/utils';
 import BusinessDistrictSimpleAnalysis from '@/views/Map/Report/BusinessDistrictSimpleAnalysis.vue';
 import TrafficSimpleAnalysis from '@/views/Map/Report/TrafficSimpleAnalysis.vue';
 import CompetitiveSimpleAnalysis from '@/views/Map/Report/CompetitiveSimpleAnalysis.vue';
@@ -46,8 +47,19 @@ const watcher = watch(
     });
   }
 );
-
+const _isIframe = ref<boolean>(isIframe());
 const { t: $t } = useI18n();
+const dialogVisible = ref(false);
+const swPositionId = _isIframe.value ? userInfo.swPositionId.split('-') : [];
+const swPositionName = _isIframe.value
+  ? userInfo.swPositionName.split('-')
+  : [];
+const swPositions = _isIframe.value
+  ? swPositionId.map((e, i) => ({
+      value: e,
+      label: swPositionName[i]
+    }))
+  : [];
 const baseURL = BASE_URL.get(process.env.NODE_ENV as urlKey);
 const baseURLArr = baseURL?.split('.cn/') as string[];
 const fileUrl = `${baseURLArr[0]}.cn/`;
@@ -58,6 +70,7 @@ const config = ref<any>({}); // 配置项
 const form = ref<any>({}); // 表单数据
 const rules = ref<any>({});
 const formRef = ref<FormInstance>();
+const positionFormRef = ref<FormInstance>();
 const activeNames = ref(['1', '2', '3']);
 const colors = [
   '#106ffc',
@@ -95,6 +108,13 @@ const handleGetPointInfo = async () => {
         ];
       }
     });
+    rules.value.swPositionId = [
+      {
+        required: true,
+        message: '请选择岗位',
+        trigger: 'change'
+      }
+    ];
   }
 };
 
@@ -128,33 +148,57 @@ const handleSave = () => {
   formRef.value &&
     formRef.value.validate(valid => {
       if (valid) {
-        form.value.ID = id.value;
-        form.value.userId = userInfo.userId;
-        savePointInfo(form.value).then(res => {
-          if (res.code === 200) {
-            ElMessage.success('保存成功！');
-            const apiList = props.feature.properties.apiList;
-            callTheExternalInterface(apiList, layerId.value, '465001', {
-              data: res.data,
-              projectId: userInfo.swProjectId,
-              platuserid: userInfo.swPlatuserid
-            });
-
-            if (newPointGeo) {
-              newPointGeo.reset();
-            }
-
-            if (updatedCoordinates.value) {
-              resetFillLayerChangeGeo();
-            }
-            const checked = filterTreeRef.value!.getCheckedKeys();
-            filterTreeRef.value!.setCheckedKeys([]);
-            const ti = setTimeout(() => {
-              filterTreeRef.value!.setCheckedKeys(checked);
-              clearTimeout(ti);
-            }, 80);
+        if (_isIframe.value) {
+          if (swPositions.length > 1) {
+            dialogVisible.value = true;
+          } else {
+            form.value.swPositionId = swPositions[0].value;
+            handleSaveHttp();
           }
-        });
+        } else {
+          handleSaveHttp();
+        }
+      } else {
+        return false;
+      }
+    });
+};
+const handleSaveHttp = () => {
+  form.value.ID = id.value;
+  form.value.userId = userInfo.userId;
+  savePointInfo(form.value).then(res => {
+    if (res.code === 200) {
+      ElMessage.success('保存成功！');
+      const apiList = props.feature.properties.apiList;
+      callTheExternalInterface(apiList, layerId.value, '465001', {
+        data: res.data,
+        projectId: userInfo.swProjectId,
+        platuserid: userInfo.swPlatuserid
+      });
+
+      if (newPointGeo) {
+        newPointGeo.reset();
+      }
+
+      if (updatedCoordinates.value) {
+        resetFillLayerChangeGeo();
+      }
+      const checked = filterTreeRef.value!.getCheckedKeys();
+      filterTreeRef.value!.setCheckedKeys([]);
+      const ti = setTimeout(() => {
+        filterTreeRef.value!.setCheckedKeys(checked);
+        clearTimeout(ti);
+      }, 80);
+    }
+  });
+};
+
+const handleSwPositionConfirm = () => {
+  positionFormRef.value &&
+    positionFormRef.value.validate(valid => {
+      if (valid) {
+        dialogVisible.value = false;
+        handleSaveHttp();
       } else {
         return false;
       }
@@ -484,6 +528,51 @@ export default {
         </el-collapse>
       </el-scrollbar>
     </div>
+    <el-dialog
+      v-model="dialogVisible"
+      append-to-body
+      title="请确认本次操作执行岗位"
+      width="400px"
+      :before-close="handleClose"
+      style="width: 500px"
+    >
+      <el-form
+        ref="positionFormRef"
+        :model="form"
+        :rules="rules"
+        label-width="100px"
+        size="small"
+      >
+        <el-form-item label="选择操作岗位" prop="swPositionId">
+          <el-select
+            v-model="form.swPositionId"
+            placeholder="请选择"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in swPositions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button size="small" @click="dialogVisible = false"
+            >取消</el-button
+          >
+          <el-button
+            size="small"
+            type="primary"
+            @click="handleSwPositionConfirm"
+          >
+            确认
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 

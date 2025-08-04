@@ -104,13 +104,13 @@ if (_isIframe) {
   }).then(res => {
     const { code, data } = res;
     if (code === 200) {
-      toolDisplayMode.value = data.permissionList;
+      toolDisplayMode.value = data ? data.permissionList : data;
     }
   });
 }
 
 const handleToolDisplay = (modeCode: string) => {
-  if (!_isIframe) return true;
+  if (!_isIframe || !toolDisplayMode.value) return true;
   else {
     return toolDisplayMode.value.includes(modeCode);
   }

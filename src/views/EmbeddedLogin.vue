@@ -29,6 +29,8 @@ if (auth) {
   const displayMode = valArr[2];
   const projectId = valArr[3];
   const platuserid = valArr[4];
+  const positionId = valArr[5]; // .split('-');
+  const positionName = valArr[6];
   const timetamp = new Date().getTime();
   const code = `${timetamp}${md5(timetamp + 'sitesvision' + phone)}${phone}`;
   let _message;
@@ -52,6 +54,8 @@ if (auth) {
   }).then(res => {
     const { code, data, message } = res;
     if (code === 200) {
+      data.swPositionId = positionId;
+      data.swPositionName = positionName;
       setUserInfo(data);
       storage.setSession('isLogin', true);
       storage.setSession('embeddedDisplayMode', displayMode);

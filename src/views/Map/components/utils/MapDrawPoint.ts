@@ -195,7 +195,7 @@ export const handleMarkPoint = () => {
     window.parent.postMessage(
       {
         origin: 'SitesVision',
-        type: 'pointer',
+        type: 'point',
         lngLat: [e.lngLat.lng, e.lngLat.lat]
       },
       '*'

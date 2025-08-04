@@ -308,11 +308,11 @@ export default {
               </el-radio-group>
             </template>
           </el-table-column>
-          <!--          <el-table-column label="存储位置" align="center">-->
-          <!--            <template #default="{ row }">-->
-          <!--              <span>{{ row.joinColName }}</span>-->
-          <!--            </template>-->
-          <!--          </el-table-column>-->
+          <el-table-column label="存储字段" align="center">
+            <template #default="{ row }">
+              <span>{{ row.joinColName }}</span>
+            </template>
+          </el-table-column>
           <el-table-column
             v-if="layerInfo.isSystemData !== 1"
             label="操作"

@@ -31,6 +31,8 @@ declare interface UserLogin {
   position: string; // 职务名称
   swProjectId: string; // 思问项目id
   swPlatuserid: string; // 思问项目当前登录用户id
+  swPositionId: string; // 思问项目当前登录用户岗位id
+  swPositionName: string; // 思问项目当前登录用户岗位名称
 }
 
 /*  业务 - 通用模块各接口返回数据泛型
