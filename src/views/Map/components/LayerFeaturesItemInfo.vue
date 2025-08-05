@@ -108,7 +108,7 @@ const handleGetPointInfo = async () => {
         ];
       }
     });
-    rules.value.swPositionId = [
+    rules.value.positionId = [
       {
         required: true,
         message: '请选择岗位',
@@ -152,7 +152,7 @@ const handleSave = () => {
           if (swPositions.length > 1) {
             dialogVisible.value = true;
           } else {
-            form.value.swPositionId = swPositions[0].value;
+            form.value.positionId = swPositions[0].value;
             handleSaveHttp();
           }
         } else {
@@ -173,7 +173,8 @@ const handleSaveHttp = () => {
       callTheExternalInterface(apiList, layerId.value, '465001', {
         data: res.data,
         projectId: userInfo.swProjectId,
-        platuserid: userInfo.swPlatuserid
+        platuserid: userInfo.swPlatuserid,
+        positionId: form.value.positionId
       });
 
       if (newPointGeo) {
@@ -543,9 +544,9 @@ export default {
         label-width="100px"
         size="small"
       >
-        <el-form-item label="选择操作岗位" prop="swPositionId">
+        <el-form-item label="选择操作岗位" prop="positionId">
           <el-select
-            v-model="form.swPositionId"
+            v-model="form.positionId"
             placeholder="请选择"
             style="width: 100%"
           >

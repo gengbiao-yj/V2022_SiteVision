@@ -39,6 +39,22 @@ export const callTheExternalInterface = (
         url: config.url,
         method: config.method,
         data
+      }).then(res => {
+        if (res.status === 200 && !!config.callBackUrl) {
+          if (res.data.code === 10001) {
+            const params = {
+              ...res.data.data,
+              projectId: data.projectId,
+              userId: data.platuserid,
+              positionId: data.positionId
+            };
+            axios({
+              url: config.callBackUrl,
+              method: config.callBackMethod,
+              params
+            });
+          }
+        }
       });
     }
   }
