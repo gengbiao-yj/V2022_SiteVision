@@ -27,7 +27,9 @@ import DataAnalysisMenu from '@/views/Map/DataAnalysis/index.vue';
 import { getCusModeInfo } from '@/apis/user';
 import { storage } from '@/utils';
 import { isIframe } from '@/utils';
+import { handleMarkPoint } from '@/views/Map/components/utils/MapDrawPoint';
 
+const { drawPoint, handleCancleDrawPoint, clearAllPoint } = handleMarkPoint();
 const _isIframe = isIframe();
 const userInfo = basicStore.getUserInfo();
 const systemSettings = ref(basicStore.systemParams);
@@ -61,6 +63,7 @@ const bookmark = ref();
 const bookmarkVisible = computed(() => {
   return bookmark.value ? bookmark.value.visible : false;
 });
+const thrownPoint = ref();
 const dataAnalysisMenu = ref(false);
 const toolDisplayMode = ref<string[]>([]);
 const tools = reactive([
@@ -73,7 +76,7 @@ const tools = reactive([
   measure,
   plotting,
   bookmark,
-  loactionOrigin,
+  thrownPoint,
   changeStyle
 ]);
 const toolAccordion = (index: number) => {
@@ -120,10 +123,14 @@ if (_isIframe) {
   });
 }
 
-const handleToolDisplay = (modeCode: string) => {
-  if (!_isIframe || !toolDisplayMode.value) return true;
-  else {
-    return toolDisplayMode.value.includes(modeCode);
+const handleToolDisplay = (modeCode: string, iframeOnly = false) => {
+  if (iframeOnly) {
+    return _isIframe && toolDisplayMode.value.includes(modeCode);
+  } else {
+    if (!_isIframe || !toolDisplayMode.value) return true;
+    else {
+      return toolDisplayMode.value.includes(modeCode);
+    }
   }
 };
 const toolPosTopArr = ref<number[]>([]);
@@ -141,6 +148,12 @@ const handleToolPosTopArr = () => {
 onMounted(() => {
   handleToolPosTopArr();
 });
+
+const handleThrownPoint = () => {
+  handleCancleDrawPoint();
+  clearAllPoint();
+  drawPoint(false);
+};
 </script>
 <script lang="ts">
 export default {
@@ -163,7 +176,7 @@ export default {
     <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
     <!-- 切换底图 -->
     <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
-    <!-- 搜索 :top="60" -->
+    <!-- 搜索 -->
     <toolBox
       v-if="handleToolDisplay('466001')"
       ref="searchData"
@@ -299,6 +312,17 @@ export default {
     >
       <toolBookmark :visible="bookmarkVisible" />
     </toolBox>
+    <!-- 抛出点位信息 -->
+    <toolIcon
+      v-if="handleToolDisplay('466010', true)"
+      ref="thrownPoint"
+      tooltip="标定点位"
+      svg="#local-6l5af795"
+      :top="toolPosTopArr[9]"
+      striangle="left-top"
+      @toolClick="handleThrownPoint"
+    >
+    </toolIcon>
     <!-- 图层单个 feature 数据详情 -->
     <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">
       <LayerFeaturesItemInfo

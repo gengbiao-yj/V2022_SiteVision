@@ -6,6 +6,7 @@ import mapboxgl, {
   MarkerOptions
 } from 'mapbox-gl';
 import { map } from '@/views/Map/utils';
+import { getRegeo } from '@/apis/amap';
 
 export const handleMarkPoint = () => {
   let _needPopup = false;
@@ -192,14 +193,24 @@ export const handleMarkPoint = () => {
     markers.push(currentEditPoint.value);
     needTogglePopup && marker.togglePopup();
     handleCancleDrawPoint();
-    window.parent.postMessage(
-      {
-        origin: 'SitesVision',
-        type: 'point',
-        lngLat: [e.lngLat.lng, e.lngLat.lat]
-      },
-      '*'
-    );
+    getRegeo(`${e.lngLat.lng},${e.lngLat.lat}`).then((res: any) => {
+      if (res.status === '1') {
+        window.parent.postMessage(
+          {
+            origin: 'SitesVision',
+            type: 'point',
+            lngLat: [e.lngLat.lng, e.lngLat.lat],
+            address: res.regeocode.formatted_address,
+            province: res.regeocode.addressComponent.province,
+            city: res.regeocode.addressComponent.city,
+            citycode: res.regeocode.addressComponent.citycode,
+            district: res.regeocode.addressComponent.district,
+            adcode: res.regeocode.addressComponent.adcode
+          },
+          '*'
+        );
+      }
+    });
   };
 
   // 右键重置标注
