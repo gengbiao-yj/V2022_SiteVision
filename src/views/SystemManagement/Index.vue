@@ -37,7 +37,7 @@ const cusName = ref('');
 const handleCheckCusAccount = (cus: any) => {
   cusNo.value = cus.cusNo;
   cusName.value = cus.cusName;
-  asideMenuChange(2);
+  asideMenuChange(1);
 };
 </script>
 <script lang="ts">

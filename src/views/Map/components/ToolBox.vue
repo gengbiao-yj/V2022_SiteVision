@@ -83,17 +83,18 @@ onMounted(() => {
     mapStyleBox.value.style.left = '60px';
     toolItemBtn.value.style.left = '10px';
   }
-
-  if (props.top && !props.bottom) {
-    mapStyleBox.value.style.top = `${props.top}px`;
-    toolItemBtn.value.style.top = `${props.top}px`;
-  } else if (props.bottom && !props.top) {
-    mapStyleBox.value.style.bottom = `${props.bottom}px`;
-    toolItemBtn.value.style.bottom = `${props.bottom}px`;
-  } else if (props.bottom && props.top) {
-    mapStyleBox.value.style.bottom = `${props.bottom}px`;
-    toolItemBtn.value.style.bottom = `${props.bottom}px`;
-  }
+  watch([() => props.top, () => props.bottom], val => {
+    if (val[0] && !val[1]) {
+      mapStyleBox.value.style.top = `${props.top}px`;
+      toolItemBtn.value.style.top = `${props.top}px`;
+    } else if (val[1] && !val[0]) {
+      mapStyleBox.value.style.bottom = `${props.bottom}px`;
+      toolItemBtn.value.style.bottom = `${props.bottom}px`;
+    } else {
+      mapStyleBox.value.style.bottom = `100px`;
+      toolItemBtn.value.style.bottom = `100px`;
+    }
+  });
 
   const ti = setTimeout(() => {
     showStyleBox.value = true;

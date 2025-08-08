@@ -64,7 +64,7 @@ const checkedTableColumn = reactive({
   value: [
     {
       id: 1,
-      label: '接口名称',
+      label: '配置名称',
       fixed: false,
       minWidth: '',
       width: '260',
@@ -72,7 +72,7 @@ const checkedTableColumn = reactive({
     },
     {
       id: 2,
-      label: '接口地址',
+      label: '数据同步地址',
       fixed: false,
       minWidth: '',
       width: '260',
@@ -80,11 +80,11 @@ const checkedTableColumn = reactive({
     },
     {
       id: 3,
-      label: '接口方法',
+      label: '业务接口地址',
       fixed: false,
       minWidth: '',
-      width: '140',
-      prop: 'method'
+      width: '260',
+      prop: 'callBackUrl'
     },
     {
       id: 4,
@@ -412,18 +412,18 @@ export default {
         label-width="100px"
         label-position="left"
       >
-        <el-form-item label="接口名称">
+        <el-form-item label="配置名称">
           <el-input v-model="editRow.name" placeholder=" " />
         </el-form-item>
-        <el-form-item label="接口地址">
+        <el-form-item label="数据同步地址">
           <el-input v-model="editRow.url" placeholder=" " type="textarea" />
         </el-form-item>
-        <el-form-item label="接口方法">
-          <el-radio-group v-model="editRow.method">
-            <el-radio label="post" />
-            <el-radio label="get" />
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item label="接口方法">-->
+        <!--          <el-radio-group v-model="editRow.method">-->
+        <!--            <el-radio label="post" />-->
+        <!--            <el-radio label="get" />-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
         <el-form-item label="业务接口地址">
           <el-input
             v-model="editRow.callBackUrl"
@@ -431,12 +431,12 @@ export default {
             type="textarea"
           />
         </el-form-item>
-        <el-form-item label="业务接口方法">
-          <el-radio-group v-model="editRow.callBackMethod">
-            <el-radio label="post" />
-            <el-radio label="get" />
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item label="业务接口方法">-->
+        <!--          <el-radio-group v-model="editRow.callBackMethod">-->
+        <!--            <el-radio label="post" />-->
+        <!--            <el-radio label="get" />-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
         <el-form-item label="图层">
           <el-select v-model="editRow.layerId" style="width: 100%">
             <el-option

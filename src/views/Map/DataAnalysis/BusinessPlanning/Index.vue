@@ -696,7 +696,7 @@ export default {
 .filter-container {
   position: fixed;
   top: 0;
-  left: 115px;
+  left: 110px;
   width: 380px;
   z-index: 2;
 

@@ -37,7 +37,8 @@ export const callTheExternalInterface = (
     if (config) {
       axios({
         url: config.url,
-        method: config.method,
+        // method: config.method,
+        method: 'post',
         data
       }).then(res => {
         if (res.status === 200 && !!config.callBackUrl) {
@@ -50,7 +51,9 @@ export const callTheExternalInterface = (
             };
             axios({
               url: config.callBackUrl,
-              method: config.callBackMethod,
+              // method: config.callBackMethod,
+              method: 'post',
+              data: params,
               params
             });
           }

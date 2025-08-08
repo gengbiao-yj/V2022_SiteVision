@@ -51,13 +51,15 @@ onMounted(() => {
     toolItemBtn.value.style.left = props.posSideDistance;
   }
 
-  if (props.top && !props.bottom) {
-    toolItemBtn.value.style.top = `${props.top}px`;
-  } else if (props.bottom && !props.top) {
-    toolItemBtn.value.style.bottom = `${props.bottom}px`;
-  } else if (props.bottom && props.top) {
-    toolItemBtn.value.style.bottom = `${props.bottom}px`;
-  }
+  watch([() => props.top, () => props.bottom], val => {
+    if (val[0] && !val[1]) {
+      toolItemBtn.value.style.top = `${props.top}px`;
+    } else if (val[1] && !val[0]) {
+      toolItemBtn.value.style.bottom = `${props.bottom}px`;
+    } else {
+      toolItemBtn.value.style.bottom = `100px`;
+    }
+  });
 
   const ti = setTimeout(() => {
     showStyleBox.value = true;

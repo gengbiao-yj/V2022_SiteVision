@@ -50,7 +50,7 @@ export default {
 .tool-nav-root {
   $borderColor: #d5d5d5;
   @include box-size(30px, 61px);
-  position: absolute;
+  position: fixed;
   right: 10px;
   bottom: 86px;
   border-radius: 10px;

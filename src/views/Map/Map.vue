@@ -49,36 +49,46 @@ const changeStyle = ref();
 const measure = ref();
 const mapImg = ref();
 const createReport = ref();
+const dataAnalysis = ref();
 const layerFilter = ref();
 const layerMarked = ref();
 const searchData = ref();
-const plotting = ref({
-  visible: false
+const plotting = ref();
+const plottingVisible = computed(() => {
+  return plotting.value ? plotting.value.visible : false;
 });
-const bookmark = ref({
-  visible: false
+const bookmark = ref();
+const bookmarkVisible = computed(() => {
+  return bookmark.value ? bookmark.value.visible : false;
 });
 const dataAnalysisMenu = ref(false);
 const toolDisplayMode = ref<string[]>([]);
-
+const tools = reactive([
+  searchData,
+  layerMarked,
+  layerFilter,
+  createReport,
+  dataAnalysis,
+  mapImg,
+  measure,
+  plotting,
+  bookmark,
+  loactionOrigin,
+  changeStyle
+]);
 const toolAccordion = (index: number) => {
-  const tools = [
-    loactionOrigin,
-    changeStyle,
-    measure,
-    mapImg,
-    createReport,
-    layerFilter,
-    layerMarked,
-    searchData,
-    bookmark,
-    plotting
-  ];
   tools.forEach((e, i) => {
     if (i !== index) {
       !!e && !!e.value && (e.value.visible = false);
     }
   });
+  dataAnalysisMenu.value && (dataAnalysisMenu.value = false);
+};
+const toolIconAccordion = () => {
+  tools.forEach(e => {
+    !!e && !!e.value && (e.value.visible = false);
+  });
+  dataAnalysisMenu.value = !dataAnalysisMenu.value;
 };
 
 // 图层单个 feature 数据删除
@@ -105,6 +115,7 @@ if (_isIframe) {
     const { code, data } = res;
     if (code === 200) {
       toolDisplayMode.value = data ? data.permissionList : data;
+      nextTick(() => handleToolPosTopArr());
     }
   });
 }
@@ -115,6 +126,21 @@ const handleToolDisplay = (modeCode: string) => {
     return toolDisplayMode.value.includes(modeCode);
   }
 };
+const toolPosTopArr = ref<number[]>([]);
+const handleToolPosTopArr = () => {
+  let startTop = 15;
+  toolPosTopArr.value = tools.map(e => {
+    if (e.value) {
+      startTop += 45;
+      return startTop;
+    } else {
+      return -200;
+    }
+  });
+};
+onMounted(() => {
+  handleToolPosTopArr();
+});
 </script>
 <script lang="ts">
 export default {
@@ -135,117 +161,22 @@ export default {
     <tool-nav />
     <!-- 定位到当前所在城市 -->
     <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
-    <!-- 切换地图 -->
-    <tool-change-style
-      v-if="handleToolDisplay('466010')"
-      ref="changeStyle"
-      @toolAccordion="toolAccordion"
-    />
-    <!-- 书签 -->
+    <!-- 切换底图 -->
+    <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
+    <!-- 搜索 :top="60" -->
     <toolBox
-      v-if="handleToolDisplay('466009')"
-      ref="bookmark"
-      tooltip="书签"
-      title="标注书签"
+      v-if="handleToolDisplay('466001')"
+      ref="searchData"
+      tooltip="搜索"
+      title="搜索"
       :click-away="false"
-      svg="#bookmark"
-      :show-header="true"
-      :bottom="145"
-      @toolAccordion="toolAccordion(8)"
-    >
-      <toolBookmark :visible="bookmark.visible" />
-    </toolBox>
-    <!-- 标绘 -->
-    <toolBox
-      v-if="handleToolDisplay('466008')"
-      ref="plotting"
-      tooltip="标绘"
-      title="标绘工具"
-      :click-away="false"
-      svg="#anchor"
-      :show-header="false"
-      :bottom="190"
-      width="380px"
-      @toolAccordion="toolAccordion(9)"
-    >
-      <template #default="{ onClose }">
-        <tool-plotting
-          v-if="map"
-          :visible="plotting.visible"
-          @close="onClose"
-        />
-      </template>
-    </toolBox>
-    <!-- 测量工具 -->
-    <toolBox
-      v-if="handleToolDisplay('466007')"
-      ref="measure"
-      tooltip="测量"
-      title="测量工具"
-      :click-away="false"
-      svg="#ruler"
-      :show-header="false"
-      :bottom="235"
-      @toolAccordion="toolAccordion(2)"
-    >
-      <template #default="{ onClose }">
-        <tool-measure @close="onClose" />
-      </template>
-    </toolBox>
-    <!-- 截图工具 -->
-    <toolBox
-      v-if="handleToolDisplay('466006')"
-      ref="mapImg"
-      tooltip="截图"
-      title="截图工具"
-      :click-away="false"
-      svg="#screenshot"
-      :bottom="280"
-      @toolAccordion="toolAccordion(3)"
-    >
-      <tool-map-img :map="mapContainer" />
-    </toolBox>
-    <!-- 评估报告 -->
-    <toolBox
-      v-if="handleToolDisplay('466004')"
-      ref="createReport"
-      tooltip="评估"
-      title="生成评估报告"
-      :click-away="false"
-      svg="#chart-pie"
-      :top="200"
+      svg="#search"
+      :top="toolPosTopArr[0]"
       striangle="left-top"
-      :show-header="false"
-      @toolAccordion="toolAccordion(4)"
+      width="360px"
+      @toolAccordion="toolAccordion(0)"
     >
-      <template #default="{ onClose }">
-        <tool-create-report @close="onClose" />
-      </template>
-    </toolBox>
-    <!-- 数据分析 -->
-    <toolIcon
-      v-if="handleToolDisplay('466005')"
-      tooltip="数据分析"
-      svg="#analysis"
-      :top="245"
-      striangle="left-top"
-      :checked="dataAnalysisMenu"
-      @toolClick="dataAnalysisMenu = !dataAnalysisMenu"
-    >
-    </toolIcon>
-    <!-- 图例筛选 -->
-    <toolBox
-      v-if="handleToolDisplay('466003')"
-      ref="layerFilter"
-      tooltip="图层筛选"
-      title="图层筛选"
-      :click-away="false"
-      svg="#mindmap-list"
-      :top="155"
-      striangle="left-top"
-      @toolAccordion="toolAccordion(5)"
-    >
-      <tool-layer-filter />
+      <tool-filter />
     </toolBox>
     <!-- 图例标注 -->
     <toolBox
@@ -256,29 +187,117 @@ export default {
       :click-away="false"
       svg="#biaozhu"
       :show-header="true"
-      :top="110"
+      :top="toolPosTopArr[1]"
       striangle="left-top"
       width="320px"
-      @toolAccordion="toolAccordion(6)"
+      @toolAccordion="toolAccordion(1)"
     >
       <template #default="{ onClose }">
         <tool-marker @close="onClose" />
       </template>
     </toolBox>
-    <!-- 搜索 -->
+    <!-- 图例筛选 -->
     <toolBox
-      v-if="handleToolDisplay('466001')"
-      ref="searchData"
-      tooltip="搜索"
-      title="搜索"
+      v-if="handleToolDisplay('466003')"
+      ref="layerFilter"
+      tooltip="图层筛选"
+      title="图层筛选"
       :click-away="false"
-      svg="#search"
-      :top="65"
+      svg="#mindmap-list"
+      :top="toolPosTopArr[2]"
       striangle="left-top"
-      width="360px"
+      @toolAccordion="toolAccordion(2)"
+    >
+      <tool-layer-filter />
+    </toolBox>
+    <!-- 评估报告 -->
+    <toolBox
+      v-if="handleToolDisplay('466004')"
+      ref="createReport"
+      tooltip="评估"
+      title="生成评估报告"
+      :click-away="false"
+      svg="#chart-pie"
+      :top="toolPosTopArr[3]"
+      striangle="left-top"
+      :show-header="false"
+      @toolAccordion="toolAccordion(3)"
+    >
+      <template #default="{ onClose }">
+        <tool-create-report @close="onClose" />
+      </template>
+    </toolBox>
+    <!-- 数据分析 -->
+    <toolIcon
+      v-if="handleToolDisplay('466005')"
+      ref="dataAnalysis"
+      tooltip="数据分析"
+      svg="#analysis"
+      :top="toolPosTopArr[4]"
+      striangle="left-top"
+      :checked="dataAnalysisMenu"
+      @toolClick="toolIconAccordion()"
+    >
+    </toolIcon>
+    <!-- 截图工具 -->
+    <toolBox
+      v-if="handleToolDisplay('466006')"
+      ref="mapImg"
+      tooltip="截图"
+      title="截图工具"
+      :click-away="false"
+      svg="#screenshot"
+      :top="toolPosTopArr[5]"
+      @toolAccordion="toolAccordion(5)"
+    >
+      <tool-map-img :map="mapContainer" />
+    </toolBox>
+    <!-- 测量工具 -->
+    <toolBox
+      v-if="handleToolDisplay('466007')"
+      ref="measure"
+      tooltip="测量"
+      title="测量工具"
+      :click-away="false"
+      svg="#ruler"
+      :show-header="false"
+      :top="toolPosTopArr[6]"
+      @toolAccordion="toolAccordion(6)"
+    >
+      <template #default="{ onClose }">
+        <tool-measure @close="onClose" />
+      </template>
+    </toolBox>
+    <!-- 标绘工具 -->
+    <toolBox
+      v-if="handleToolDisplay('466008')"
+      ref="plotting"
+      tooltip="标绘"
+      title="标绘工具"
+      :click-away="false"
+      svg="#anchor"
+      :show-header="false"
+      :top="toolPosTopArr[7]"
+      width="380px"
       @toolAccordion="toolAccordion(7)"
     >
-      <tool-filter />
+      <template #default="{ onClose }">
+        <tool-plotting v-if="map" :visible="plottingVisible" @close="onClose" />
+      </template>
+    </toolBox>
+    <!-- 书签工具 -->
+    <toolBox
+      v-if="handleToolDisplay('466009')"
+      ref="bookmark"
+      tooltip="书签"
+      title="标注书签"
+      :click-away="false"
+      svg="#bookmark"
+      :show-header="true"
+      :top="toolPosTopArr[8]"
+      @toolAccordion="toolAccordion(8)"
+    >
+      <toolBookmark :visible="bookmarkVisible" />
     </toolBox>
     <!-- 图层单个 feature 数据详情 -->
     <SvDrawer v-model="layerInfoDrawer" title="信息详情" :width="450">

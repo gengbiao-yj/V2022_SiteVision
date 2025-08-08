@@ -51,9 +51,9 @@ export default {
 <style scoped lang="scss">
 @import 'style';
 .tool-item-btn {
-  right: 15px !important;
+  right: 10px !important;
   left: unset !important;
-  bottom: 170px;
+  bottom: 155px;
   background-color: #fff !important;
   color: var(--primary-color) !important;
   border: 1px solid #d5d5d5;
