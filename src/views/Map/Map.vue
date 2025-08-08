@@ -77,7 +77,8 @@ const tools = reactive([
   plotting,
   bookmark,
   thrownPoint,
-  changeStyle
+  changeStyle,
+  loactionOrigin
 ]);
 const toolAccordion = (index: number) => {
   tools.forEach((e, i) => {
@@ -173,9 +174,12 @@ export default {
     <!-- 地图缩放按钮 -->
     <tool-nav />
     <!-- 定位到当前所在城市 -->
-    <tool-loaction-origin ref="loactionOrigin" @toolAccordion="toolAccordion" />
+    <tool-loaction-origin
+      ref="loactionOrigin"
+      @toolAccordion="toolAccordion(11)"
+    />
     <!-- 切换底图 -->
-    <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion" />
+    <tool-change-style ref="changeStyle" @toolAccordion="toolAccordion(10)" />
     <!-- 搜索 -->
     <toolBox
       v-if="handleToolDisplay('466001')"

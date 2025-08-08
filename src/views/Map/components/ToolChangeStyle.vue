@@ -28,7 +28,7 @@ const showStyleBox = () => {
    * 侧边工具展示与隐藏为手风琴效果，通知父组件关闭其他工具框
    *    底图切换【*,_】
    */
-  emits('toolAccordion', 1);
+  emits('toolAccordion');
 };
 const showBox = ref(false);
 

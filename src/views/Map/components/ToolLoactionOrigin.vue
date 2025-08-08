@@ -17,7 +17,7 @@ const locationOrigin = () => {
    * 侧边工具展示与隐藏为手风琴效果，通知父组件关闭其他工具框
    *    测量工具【_,*】
    */
-  emits('toolAccordion', 0);
+  emits('toolAccordion');
 };
 
 const showStyleBox = ref(false);
